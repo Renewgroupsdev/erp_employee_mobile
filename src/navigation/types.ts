@@ -1,0 +1,46 @@
+import { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import { Routes } from './routes';
+
+/** Tabs are dynamic: any tab key, optional params */
+export type MainTabParamList = Record<string, Record<string, unknown> | undefined>;
+
+/**
+ * Params for every root stack screen.
+ * undefined = screen takes no params.
+ */
+export type RootStackParamList = {
+  [Routes.Splash]: undefined;
+  [Routes.Login]: undefined;
+  [Routes.MainTabs]: NavigatorScreenParams<MainTabParamList> | undefined;
+  [Routes.Profile]: { userId: string; name: string };
+  [Routes.Notifications]: undefined;
+  [Routes.AttendanceHistory]: undefined;
+  [Routes.SectionDetail]: { sectionKey: string };
+  /** type = which tab to open first */
+  [Routes.Approvals]: { type?: 'leave' | 'bill' | 'product' } | undefined;
+  [Routes.Leads]: undefined;
+  [Routes.AddLead]: undefined;
+  [Routes.FollowUps]: undefined;
+  [Routes.Appointments]: undefined;
+  [Routes.AddAppointment]: undefined;
+};
+
+/** Stack screen props: ({ route, navigation }: ScreenProps<'Profile'>) */
+export type ScreenProps<T extends keyof RootStackParamList> =
+  NativeStackScreenProps<RootStackParamList, T>;
+
+/** Tab screen props (a tab screen can also open stack screens like Profile) */
+export type TabScreenProps = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, string>,
+  NativeStackScreenProps<RootStackParamList>
+>;
+
+// Makes plain useNavigation() typed everywhere in the app
+declare global {
+  namespace ReactNavigation {
+    // eslint-disable-next-line @typescript-eslint/no-empty-interface
+    interface RootParamList extends RootStackParamList {}
+  }
+}
