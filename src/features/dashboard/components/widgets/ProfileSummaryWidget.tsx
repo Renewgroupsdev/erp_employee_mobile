@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 
-import ProfileSummaryCard from '../../../branchManager/view/components/ProfileSummaryCard';
+import ProfileSummaryCard from '../common/ProfileSummaryCard';
 import { useDashboardContext } from '../../viewmodel/DashboardContext';
 import { WidgetProps } from '../../types/DashboardTypes';
 

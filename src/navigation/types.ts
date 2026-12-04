@@ -21,10 +21,14 @@ export type RootStackParamList = {
   /** type = which tab to open first */
   [Routes.Approvals]: { type?: 'leave' | 'bill' | 'product' } | undefined;
   [Routes.Leads]: undefined;
-  [Routes.AddLead]: undefined;
+  /** leadId = open that lead (edit); none = add a new lead. readOnly = view only, no Save. */
+  [Routes.AddLead]: { leadId?: string; readOnly?: boolean } | undefined;
   [Routes.FollowUps]: undefined;
+  [Routes.FollowUpDetail]: { followUpId: string };
   [Routes.Appointments]: undefined;
   [Routes.AddAppointment]: undefined;
+  /** moduleKey = a key of MODULES (features/modules/model/modules.ts) */
+  [Routes.Module]: { moduleKey: string };
 };
 
 /** Stack screen props: ({ route, navigation }: ScreenProps<'Profile'>) */

@@ -33,6 +33,12 @@ apiClient.interceptors.request.use(config => {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
+  // Role id from login, sent on every API call
+  const roleId = TokenStorage.getRoleId();
+  if (roleId !== null && roleId !== undefined && roleId !== '') {
+    config.headers['X-Role-Id'] = String(roleId);
+  }
+
   if (__DEV__) {
     console.log("----->check method")
     console.log(config.params)

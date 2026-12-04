@@ -9,9 +9,9 @@ import {
   WalletIcon,
 } from '../../../../shared/icons/Icons';
 import { StatCard } from '../../../../shared/ui';
-import { TelecallerMetric, TelecallerMetricKey } from '../../../telecaller/model/telecaller.types';
+import { RevenueMetric, RevenueMetricKey } from '../../model/dashboard.types';
 
-const ICONS: Partial<Record<TelecallerMetricKey, ComponentType<IconProps>>> = {
+const ICONS: Partial<Record<RevenueMetricKey, ComponentType<IconProps>>> = {
   totalIncome: WalletIcon,
   totalExpense: CartIcon,
   profitMargin: PercentIcon,
@@ -19,7 +19,7 @@ const ICONS: Partial<Record<TelecallerMetricKey, ComponentType<IconProps>>> = {
 };
 
 interface Props {
-  metrics: readonly TelecallerMetric[];
+  metrics: readonly RevenueMetric[];
 }
 
 /** The four revenue stat cards, two per row (the reusable StatCard, one per metric) */

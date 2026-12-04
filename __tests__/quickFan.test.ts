@@ -1,5 +1,3 @@
-import { KNOWN_ROLES, KnownRole } from '../src/core/auth/roles';
-import { ROLE_PERMISSIONS } from '../src/core/permissions/rolePermissions';
 import { getDashboardQuickActions } from '../src/features/dashboard/registry/dashboardRegistry';
 import {
   arcPoint,
@@ -10,12 +8,10 @@ import {
   QUICK_SLOT,
   slotOfRoute,
 } from '../src/navigation/components/quickFanLayout';
-import { ROLE_NAV_CONFIGS } from '../src/navigation/dynamic/navConfigPresets';
-import { resolveNavConfig } from '../src/navigation/dynamic/resolveNavConfig';
+import { DEFAULT_NAV_CONFIG } from '../src/navigation/dynamic/navConfigPresets';
 
 const ITEM = 54;
 const MARGIN = 10;
-const grantedFor = (role: KnownRole) => new Set<string>(ROLE_PERMISSIONS[role]);
 const labels = (actions: readonly { label: string }[]) => actions.map(a => a.label);
 
 describe('quick action fan: curve geometry', () => {
@@ -120,58 +116,21 @@ describe('quick action fan: clockwise sweep animation', () => {
 });
 
 describe('the Quick button loads the dashboard quick actions', () => {
-  const TELECALLER = KNOWN_ROLES.TELECALLER;
-  const MANAGER = KNOWN_ROLES.BRANCH_MANAGER;
-
-  it('Branch Manager: the first six of its dashboard list fit the curve', () => {
-    const actions = getDashboardQuickActions('branchManager', grantedFor(MANAGER), MAX_FAN_ITEMS);
-    expect(labels(actions)).toEqual([
-      'Leads',
-      'Follow-ups',
-      'Appointments',
-      'Call center',
-      'Stock',
-      'Branch',
-    ]);
+  it('is the dashboard list, cut to what the curve can hold', () => {
+    const all = getDashboardQuickActions('main', 99);
+    expect(all).toHaveLength(10);
+    expect(getDashboardQuickActions('main', MAX_FAN_ITEMS)).toEqual(all.slice(0, MAX_FAN_ITEMS));
   });
 
-  it('is exactly the dashboard list when it is allowed to hold them all', () => {
-    expect(getDashboardQuickActions('branchManager', grantedFor(MANAGER), 99)).toHaveLength(10);
-  });
-
-  it('Telecaller: its four dashboard actions, nothing more', () => {
-    expect(
-      labels(getDashboardQuickActions('telecaller', grantedFor(TELECALLER), MAX_FAN_ITEMS)),
-    ).toEqual(['Leads', 'Follow-ups', 'Appointments', 'Call center']);
-  });
-
-  it('a role never gets what its permissions do not allow (no Stock / Branch / Approvals)', () => {
-    const visible = labels(getDashboardQuickActions('branchManager', grantedFor(TELECALLER), 99));
-    expect(visible).not.toContain('Stock');
-    expect(visible).not.toContain('Branch');
-    expect(visible).not.toContain('Approvals');
-  });
-
-  it('shows nothing without the dashboard permission, or for an unknown dashboard', () => {
-    expect(getDashboardQuickActions('telecaller', new Set(['leads.view']), 6)).toEqual([]);
-    expect(getDashboardQuickActions('nope', grantedFor(MANAGER), 6)).toEqual([]);
-    expect(getDashboardQuickActions('restricted', grantedFor(MANAGER), 6)).toEqual([]);
+  it('shows nothing for an unknown dashboard', () => {
+    expect(getDashboardQuickActions('nope', 6)).toEqual([]);
   });
 });
 
 describe('bottom bar order: Home, Quick, Attendance, Profile', () => {
-  const keys = (role: string) => resolveNavConfig({ role_name: role }).tabs.map(t => t.key);
-
-  it('both roles have Home, Attendance, Profile as tabs, with Quick after Home', () => {
-    expect(keys('Branch Manager')).toEqual(['home', 'attendance', 'profile']);
-    expect(keys('Telecaller')).toEqual(['home', 'attendance', 'profile']);
+  it('the tabs are Home, Attendance, Profile, with Quick after Home', () => {
+    expect(DEFAULT_NAV_CONFIG.tabs.map(t => t.key)).toEqual(['home', 'attendance', 'profile']);
     expect(QUICK_SLOT).toBe(1);
-  });
-
-  it('the preset tabs match the resolved tabs', () => {
-    Object.values(ROLE_NAV_CONFIGS).forEach(config => {
-      expect(config.tabs.map(t => t.key)).toEqual(['home', 'attendance', 'profile']);
-    });
   });
 
   it('the notch slot counts the Quick button: Home 0, Quick 1, Attendance 2, Profile 3', () => {

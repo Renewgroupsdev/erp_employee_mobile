@@ -1,212 +1,300 @@
-import React, { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { memo, useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { ScreenProps } from '../../../navigation/types';
-import { PhoneIcon } from '../../../shared/icons/Icons';
-import { ListHeader, StatCardData } from '../../../shared/ui/list/ListParts';
-import { cardShadow, getTint } from '../../../shared/ui/tint';
-import { Lead, LEAD_STATUS_LABELS, LeadStatus } from '../model/leads.types';
-import { formatLeadDate, initialsOf, STATUS_TINT } from '../model/leads.utils';
-import { computeStats, isOverdue, useLeads } from '../model/leadsStore';
-import { PlusIcon } from './components/leadIcons';
+import { cardShadow } from '../../../shared/ui/tint';
+import { Lead, LEAD_DATE_LABELS, LeadDateFilter } from '../model/leads.types';
+import { useLeadsViewModel } from '../viewmodel/useLeadsViewModel';
+import LeadCard from './components/LeadCard';
+import LeadStatCards from './components/LeadStatCards';
+import { BuildingIcon, CalendarIcon, CloseIcon, PhoneIcon, TargetIcon } from '../../../shared/icons/Icons';
+import { ChevronDownIcon, PlusIcon, SearchIcon } from './components/leadIcons';
+import { PickerOption, PickerSheet } from '../../../shared/ui/PickerSheet';
 
-type Filter = 'all' | LeadStatus;
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'new', label: 'New' },
-  { key: 'followUp', label: 'Follow-up' },
-  { key: 'contacted', label: 'Contacted' },
-  { key: 'converted', label: 'Converted' },
-  { key: 'lost', label: 'Lost' },
-];
+type FilterKey = 'source' | 'branch' | 'telecaller' | 'date';
 
-const callLead = (phone: string) => {
-  Linking.openURL(`tel:${phone}`).catch(() => undefined);
-};
+const PILL_ICONS = {
+  source: TargetIcon,
+  branch: BuildingIcon,
+  telecaller: PhoneIcon,
+  date: CalendarIcon,
+} as const;
 
 /**
- * Leads: 5 count cards (swipe sideways), search, status chips, and one card per lead.
- * "Add lead" is a floating button. Works the same on iOS and Android.
+ * Lead Management: action buttons, five count cards, search, four filters (Source, Branch,
+ * Telecaller, Dates), and one card per lead. "Add Lead" is in the header. iOS and Android look the same.
+ * Data comes from LeadsService (sample data now, API later).
  */
 const LeadsScreen = ({ navigation }: ScreenProps<'Leads'>) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const leads = useLeads();
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
-
-  const stats = useMemo(() => computeStats(leads), [leads]);
-
-  const data = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return leads.filter(
-      l =>
-        (filter === 'all' || l.status === filter) &&
-        (!q || l.name.toLowerCase().includes(q) || l.phone.includes(q) || l.id.toLowerCase().includes(q)),
-    );
-  }, [leads, query, filter]);
+  const vm = useLeadsViewModel();
+  const insets = useSafeAreaInsets();
+  const [picker, setPicker] = useState<FilterKey | null>(null);
 
   const openAdd = useCallback(() => navigation.navigate('AddLead'), [navigation]);
+  const openEdit = useCallback(
+    (lead: Lead) => navigation.navigate('AddLead', { leadId: lead.id }),
+    [navigation],
+  );
 
-  const cards: StatCardData[] = [
-    { key: 'total', label: 'Total leads', value: `${stats.total}`, hint: 'Visible to you', tint: 'primary' },
-    { key: 'today', label: 'Follow-ups today', value: `${stats.followUpsToday}`, hint: 'Due today', tint: 'blue' },
-    { key: 'overdue', label: 'Overdue', value: `${stats.overdue}`, hint: 'Missed follow-ups', tint: 'orange' },
-    { key: 'never', label: 'Not contacted', value: `${stats.notContacted}`, hint: 'Never called', tint: 'purple' },
-    { key: 'rate', label: 'Conversion', value: `${stats.conversionRate}%`, hint: 'Converted leads', tint: 'green' },
+  // "Add Lead" lives in the navigation header (top right)
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Pressable
+          onPress={openAdd}
+          accessibilityRole="button"
+          accessibilityLabel="Add lead"
+          style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
+        >
+          <PlusIcon color={colors.primary} size={15} strokeWidth={2.8} />
+          <Text style={styles.addText}>Add Lead</Text>
+        </Pressable>
+      ),
+    });
+  }, [navigation, openAdd, styles, colors.primary]);
+
+  const sheet = useMemo(() => {
+    const opt = (all: string, list: readonly string[]): PickerOption[] => [
+      { value: '', label: all },
+      ...list.map(v => ({ value: v, label: v })),
+    ];
+    const f = vm.filters;
+    switch (picker) {
+      case 'source':
+        return { title: 'Source', options: opt('All Source', vm.options.sources), selected: f.source };
+      case 'branch':
+        return { title: 'Branch', options: opt('All Branch', vm.options.branches), selected: f.branch };
+      case 'telecaller':
+        return {
+          title: 'Telecaller',
+          options: opt('All Telecaller', vm.options.telecallers),
+          selected: f.telecaller,
+        };
+      case 'date':
+        return {
+          title: 'Dates',
+          options: (Object.keys(LEAD_DATE_LABELS) as LeadDateFilter[]).map(k => ({
+            value: k,
+            label: LEAD_DATE_LABELS[k],
+          })),
+          selected: f.date,
+        };
+      default:
+        return null;
+    }
+  }, [picker, vm.filters, vm.options]);
+
+  const pills: { key: FilterKey; label: string; active: boolean }[] = [
+    { key: 'source', label: vm.filters.source || 'All Source', active: !!vm.filters.source },
+    { key: 'branch', label: vm.filters.branch || 'All Branch', active: !!vm.filters.branch },
+    {
+      key: 'telecaller',
+      label: vm.filters.telecaller || 'All Telecaller',
+      active: !!vm.filters.telecaller,
+    },
+    { key: 'date', label: LEAD_DATE_LABELS[vm.filters.date], active: vm.filters.date !== 'all' },
   ];
 
-  const renderItem = useCallback(({ item }: { item: Lead }) => <LeadCard lead={item} />, []);
+  const header = (
+    <View style={styles.header}>
+      <LeadStatCards stats={vm.stats} />
+
+      {/* Floating search pill */}
+      <View style={[styles.search, cardShadow(colors, isDark, true)]}>
+        <View style={styles.searchBadge}>
+          <SearchIcon color={colors.primary} size={17} />
+        </View>
+        <TextInput
+          value={vm.filters.query}
+          onChangeText={t => vm.setFilter('query', t)}
+          placeholder="Search by name, phone or lead ID"
+          placeholderTextColor={colors.placeholder}
+          style={styles.searchInput}
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+        {vm.filters.query ? (
+          <Pressable
+            onPress={() => vm.setFilter('query', '')}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+          >
+            <CloseIcon color={colors.textSecondary} size={18} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      {/* Filter chips: icon + value, filled blue when a filter is on */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
+        {pills.map(p => {
+          const Icon = PILL_ICONS[p.key];
+          const fg = p.active ? colors.buttonText : colors.primary;
+          return (
+            <Pressable
+              key={p.key}
+              onPress={() => setPicker(p.key)}
+              accessibilityRole="button"
+              accessibilityLabel={`Filter: ${p.label}`}
+              style={({ pressed }) => [
+                styles.pill,
+                p.active ? styles.pillActive : cardShadow(colors, isDark, false),
+                pressed && styles.pressed,
+              ]}
+            >
+              <Icon color={fg} size={15} />
+              <Text style={[styles.pillText, p.active && styles.pillTextActive]} numberOfLines={1}>
+                {p.label}
+              </Text>
+              <ChevronDownIcon color={p.active ? colors.buttonText : colors.textSecondary} size={14} />
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <View style={styles.countRow}>
+        <Text style={styles.count}>
+          {vm.leads.length} {vm.leads.length === 1 ? 'record' : 'records'}
+        </Text>
+        {vm.hasFilters ? (
+          <Pressable onPress={vm.clearFilters} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.clear}>Clear filters</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: Lead }) => (
+      <LeadCard lead={item} onEdit={openEdit} onDelete={vm.confirmDelete} />
+    ),
+    [openEdit, vm.confirmDelete],
+  );
 
   return (
     <View style={styles.screen}>
       <FlatList
-        data={data}
+        data={vm.leads}
         keyExtractor={l => l.id}
         renderItem={renderItem}
-        ListHeaderComponent={
-          <ListHeader
-            cards={cards}
-            query={query}
-            onQuery={setQuery}
-            searchPlaceholder="Search name, phone or lead ID"
-            filters={FILTERS}
-            filter={filter}
-            onFilter={setFilter}
-          />
-        }
+        ListHeaderComponent={header}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>No leads found</Text>
-            <Text style={styles.emptyText}>Try another search or filter, or add a new lead.</Text>
-          </View>
+          vm.loading ? (
+            <ActivityIndicator style={styles.loader} color={colors.primary} />
+          ) : (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>{vm.error ? 'Could not load leads' : 'No leads found'}</Text>
+              <Text style={styles.emptyText}>
+                {vm.error ?? 'Try another search or filter, or add a new lead.'}
+              </Text>
+            </View>
+          )
         }
-        contentContainerStyle={styles.list}
+        ItemSeparatorComponent={Gap}
+        // Bottom space = phone's bottom bar / gesture area + room, so the last card is never cut off
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 32 }]}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={vm.reload} />}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       />
 
-      <Pressable
-        onPress={openAdd}
-        accessibilityRole="button"
-        accessibilityLabel="Add lead"
-        style={({ pressed }) => [styles.fab, cardShadow(colors, isDark, true), pressed && styles.pressed]}
-      >
-        <PlusIcon color={colors.buttonText} size={20} strokeWidth={2.6} />
-        <Text style={styles.fabText}>Add lead</Text>
-      </Pressable>
+      {sheet && picker ? (
+        <PickerSheet
+          visible
+          title={sheet.title}
+          options={sheet.options}
+          selected={sheet.selected}
+          onSelect={value => vm.setFilter(picker, value as never)}
+          onClose={() => setPicker(null)}
+        />
+      ) : null}
     </View>
   );
 };
 
-const LeadCard = memo(({ lead }: { lead: Lead }) => {
-  const { colors, isDark } = useAppThemeContext();
-  const styles = useThemedStyles(makeStyles);
-  const tint = getTint(colors, STATUS_TINT[lead.status]);
-  const overdue = isOverdue(lead);
-
-  return (
-    <View style={[styles.card, cardShadow(colors, isDark, false)]}>
-      <View style={styles.cardTop}>
-        <View style={[styles.avatar, { backgroundColor: tint.bg }]}>
-          <Text style={[styles.avatarText, { color: tint.fg }]}>{initialsOf(lead.name)}</Text>
-        </View>
-        <View style={styles.cardMain}>
-          <Text style={styles.name} numberOfLines={1}>
-            {lead.name}
-          </Text>
-          <Text style={styles.phone}>+91 {lead.phone}</Text>
-        </View>
-        <Pressable
-          onPress={() => callLead(lead.phone)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={`Call ${lead.name}`}
-          style={[styles.callBtn, { backgroundColor: colors.successSoft }]}
-        >
-          <PhoneIcon color={colors.successText} size={18} />
-        </Pressable>
-      </View>
-
-      <View style={styles.tags}>
-        <View style={[styles.pill, { backgroundColor: tint.bg }]}>
-          <Text style={[styles.pillText, { color: tint.fg }]}>{LEAD_STATUS_LABELS[lead.status]}</Text>
-        </View>
-        {overdue && (
-          <View style={[styles.pill, { backgroundColor: colors.tintOrangeBg }]}>
-            <Text style={[styles.pillText, { color: colors.tintOrange }]}>Overdue</Text>
-          </View>
-        )}
-        <View style={styles.tag}>
-          <Text style={styles.tagText}>{lead.source}</Text>
-        </View>
-        <View style={styles.tag}>
-          <Text style={styles.tagText}>{lead.serviceCategory}</Text>
-        </View>
-      </View>
-
-      <View style={styles.cardBottom}>
-        <Text style={styles.meta} numberOfLines={1}>
-          {lead.branch} · {lead.telecaller}
-        </Text>
-        <Text style={styles.meta}>
-          {lead.nextFollowUp ? `Follow-up ${formatLeadDate(lead.nextFollowUp)}` : formatLeadDate(lead.createdAt)}
-        </Text>
-      </View>
-    </View>
-  );
-});
+const gapStyle = { height: 12 };
+const Gap = () => <View style={gapStyle} />;
 
 const makeStyles = (c: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.background },
-    list: { paddingBottom: 110, gap: 12 },
-    card: {
+    list: { paddingBottom: 32 },
+    header: { gap: 14, paddingTop: 12, paddingBottom: 12 },
+    addBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      height: 34,
+      paddingHorizontal: 14,
+      borderRadius: 17,
+      backgroundColor: c.surface,
+    },
+    addText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
+    search: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      height: 52,
       marginHorizontal: 16,
-      borderRadius: 20,
-      padding: 14,
-      gap: 12,
-      backgroundColor: c.card,
+      paddingLeft: 8,
+      paddingRight: 16,
+      borderRadius: 26,
+      backgroundColor: c.surface,
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: c.border,
     },
-    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { fontSize: 16, fontWeight: '800' },
-    cardMain: { flex: 1, gap: 2 },
-    name: { fontSize: 16, fontWeight: '800', color: c.text },
-    phone: { fontSize: 13, color: c.textSecondary },
-    callBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-    tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-    pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-    pillText: { fontSize: 12, fontWeight: '800' },
-    tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.mutedChip },
-    tagText: { fontSize: 12, fontWeight: '600', color: c.textSecondary },
-    cardBottom: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-    meta: { flexShrink: 1, fontSize: 12, color: c.textSecondary },
-
+    searchBadge: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: c.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    searchInput: { flex: 1, fontSize: 14.5, color: c.text, paddingVertical: 0 },
+    pills: { gap: 10, paddingHorizontal: 16, paddingVertical: 6 },
+    pill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      height: 40,
+      maxWidth: 200,
+      paddingHorizontal: 14,
+      borderRadius: 20,
+      backgroundColor: c.surface,
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: c.border,
+    },
+    pillActive: { backgroundColor: c.primary },
+    pillText: { flexShrink: 1, fontSize: 13, fontWeight: '700', color: c.text },
+    pillTextActive: { color: c.buttonText },
+    countRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20 },
+    count: { fontSize: 12, color: c.textSecondary },
+    clear: { fontSize: 12, fontWeight: '700', color: c.primary },
+    loader: { paddingVertical: 48 },
     empty: { alignItems: 'center', gap: 6, paddingVertical: 48, paddingHorizontal: 32 },
     emptyTitle: { fontSize: 16, fontWeight: '800', color: c.text },
     emptyText: { fontSize: 13, color: c.textSecondary, textAlign: 'center' },
-
-    fab: {
-      position: 'absolute',
-      right: 16,
-      bottom: Platform.OS === 'ios' ? 32 : 20,
-      height: 54,
-      borderRadius: 27,
-      paddingHorizontal: 20,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      backgroundColor: c.primary,
-    },
-    fabText: { fontSize: 15, fontWeight: '800', color: c.buttonText },
-    pressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
   });
 
 export default memo(LeadsScreen);

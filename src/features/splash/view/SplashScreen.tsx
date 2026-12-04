@@ -15,7 +15,7 @@ import { Routes } from '../../../navigation/routes';
 import { ScreenProps } from '../../../navigation/types';
 import { NavConfigService } from '../../../navigation/dynamic/navConfigStore';
 import { NavPlan } from '../../../navigation/dynamic/navPlan';
-import DashboardBackdrop from '../../branchManager/view/components/DashboardBackdrop';
+import DashboardBackdrop from '../../dashboard/components/common/DashboardBackdrop';
 import { getSessionUser } from '../../login/model/sessionUser';
 import { AuthService } from '../../login/service/authService';
 
@@ -91,8 +91,7 @@ const SplashScreen = ({ navigation }: ScreenProps<'Splash'>) => {
       wait(MIN_SPLASH_TIME),
     ]).then(async ([isLoggedIn]) => {
       if (isLoggedIn) {
-        // Same role -> navigation resolution as login (saved config can only narrow it)
-        await NavPlan.refresh(getSessionUser()).catch(() => undefined);
+        await NavPlan.refresh().catch(() => undefined);
       }
       if (active) {
         navigation.replace(isLoggedIn ? Routes.MainTabs : Routes.Login);

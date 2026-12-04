@@ -12,7 +12,7 @@ import {
   RefreshIcon,
   TargetIcon,
 } from '../../../../shared/icons/Icons';
-import { formatPercent, LeadSourceSummary } from '../../../branchManager/model/leadSources';
+import { formatPercent, LeadSourceSummary } from '../../model/leadSources';
 import { LinkPill, SectionCard } from '../../../../shared/ui';
 import DonutChart from './DonutChart';
 

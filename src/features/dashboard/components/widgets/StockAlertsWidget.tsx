@@ -23,13 +23,12 @@ import {
   SegmentedBar,
   useSessionToggle,
 } from '../../../../shared/ui';
-import { withSampleData } from '../../../branchManager/model/sampleData';
 import {
   buildStockAlerts,
   ExpiringRow,
   LowStockRow,
-} from '../../../branchManager/model/stockAlerts';
-import type { BranchDashboardData } from '../../../branchManager/service/dashboardService';
+} from '../../model/stockAlerts';
+import type { DashboardData } from '../../model/dashboard.types';
 import { useSourceState } from '../../model/sourceStore';
 import { WidgetProps } from '../../types/DashboardTypes';
 import { showComingSoon } from '../../utils/comingSoon';
@@ -114,10 +113,10 @@ const ExpiringRowView = memo(({ row }: { row: ExpiringRow }) => {
  */
 const StockAlertsWidget = ({ widget }: WidgetProps<'STOCK_ALERTS'>) => {
   const styles = useThemedStyles(makeStyles);
-  const { data } = useSourceState<BranchDashboardData>(widget.source);
+  const { data } = useSourceState<DashboardData>(widget.source);
 
   const view = useMemo(
-    () => (data ? buildStockAlerts(withSampleData(data.stats).stockAlerts) : null),
+    () => (data ? buildStockAlerts(data.stats.stockAlerts) : null),
     [data],
   );
   const openStock = useCallback(() => showComingSoon('Stock'), []);

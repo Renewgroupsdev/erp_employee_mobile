@@ -31,6 +31,7 @@ const AppNavigator = () => {
       headerBackButtonDisplayMode: 'minimal',
       contentStyle: { backgroundColor: colors.background },
       animation: 'slide_from_right',
+      freezeOnBlur: true, // screens under the top one stop re-rendering
     }),
     [colors],
   );

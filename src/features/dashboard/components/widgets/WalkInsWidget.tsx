@@ -10,9 +10,8 @@ import {
   WalletIcon,
 } from '../../../../shared/icons/Icons';
 import { MetricTile, Pill, ProgressBar, SectionCard, SplitBar } from '../../../../shared/ui';
-import { withSampleData } from '../../../branchManager/model/sampleData';
-import { buildWalkIns } from '../../../branchManager/model/walkIns';
-import type { BranchDashboardData } from '../../../branchManager/service/dashboardService';
+import { buildWalkIns } from '../../model/walkIns';
+import type { DashboardData } from '../../model/dashboard.types';
 import { useSectionOpener } from '../../hooks/useSectionOpener';
 import { useSourceState } from '../../model/sourceStore';
 import { WidgetProps } from '../../types/DashboardTypes';
@@ -25,10 +24,10 @@ import { WidgetProps } from '../../types/DashboardTypes';
  */
 const WalkInsWidget = ({ widget }: WidgetProps<'WALKIN_SUMMARY'>) => {
   const { colors } = useAppThemeContext();
-  const { data } = useSourceState<BranchDashboardData>(widget.source);
+  const { data } = useSourceState<DashboardData>(widget.source);
   const opener = useSectionOpener(data);
 
-  const view = useMemo(() => (data ? buildWalkIns(withSampleData(data.stats)) : null), [data]);
+  const view = useMemo(() => (data ? buildWalkIns(data.stats) : null), [data]);
   if (!view) {
     return null;
   }

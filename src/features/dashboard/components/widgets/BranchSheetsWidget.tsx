@@ -1,17 +1,17 @@
 import React, { memo } from 'react';
 
-import { useBranchManagerViewModel } from '../../../branchManager/viewmodel/useBranchManagerViewModel';
-import BottomSheet from '../../../branchManager/view/components/BottomSheet';
-import EditContactForm from '../../../branchManager/view/components/EditContactForm';
-import IdCard from '../../../branchManager/view/components/IdCard';
+import { useProfileSheetsViewModel } from '../../viewmodel/useProfileSheetsViewModel';
+import BottomSheet from '../common/BottomSheet';
+import EditContactForm from '../common/EditContactForm';
+import IdCard from '../common/IdCard';
 import { WidgetProps } from '../../types/DashboardTypes';
 
 /**
- * BRANCH_SHEETS (overlay): the branch manager's ID card and edit-contact sheets.
- * Branch-manager-only workflow, kept in its own feature module's ViewModel.
+ * BRANCH_SHEETS (overlay): the employee ID card and edit-contact sheets.
+ * Its state lives in useProfileSheetsViewModel.
  */
 const BranchSheetsWidget = (_props: WidgetProps<'BRANCH_SHEETS'>) => {
-  const vm = useBranchManagerViewModel();
+  const vm = useProfileSheetsViewModel();
 
   return (
     <>

@@ -5,7 +5,7 @@ import { ThemeColors } from '../../../../core/theme/colors';
 import { useAppThemeContext } from '../../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../../core/theme/useThemedStyles';
 import { ClockIcon } from '../../../../shared/icons/Icons';
-import { cardShadow } from '../../../branchManager/view/components/styleUtils';
+import { cardShadow } from '../../../dashboard/components/common/styleUtils';
 import { groupByDay } from '../../model/attendance.utils';
 
 import HistoryRow from './HistoryRow';

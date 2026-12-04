@@ -13,7 +13,7 @@ import {
   RefreshIcon,
   TargetIcon,
 } from '../../../../shared/icons/Icons';
-import { cardShadow } from '../../../branchManager/view/components/styleUtils';
+import { cardShadow } from '../../../dashboard/components/common/styleUtils';
 
 interface Props {
   coords: Coordinates | null;

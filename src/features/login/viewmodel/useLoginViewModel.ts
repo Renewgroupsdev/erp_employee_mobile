@@ -201,15 +201,21 @@ export const useLoginViewModel = () => {
           : baseUser;
 
       // 4. Save token (sent as Bearer on every other API) + refresh token + remembered ID
-      await AuthService.startSession(session.token, id, remember, session.refreshToken, user);
+      // Role id (data.role_id) is stored and sent as "X-Role-Id" header on every API
+      await AuthService.startSession(
+        session.token,
+        id,
+        remember,
+        session.refreshToken,
+        user,
+        session.roleId,
+      );
 
       // Login time + location for the Attendance history (runs in the background)
       AttendanceService.recordLogin(location.coords).catch(() => undefined);
 
-      // 5. Tabs + dashboard come from the user's ROLE and permissions
-      //    (navigation/dynamic/resolveNavConfig.ts). An unsupported role gets the
-      //    restricted-access screen, never another role's navigation.
-      await NavPlan.open(user, session.navConfig);
+      // 5. Open the tabs (one dashboard for everyone)
+      await NavPlan.open(session.navConfig);
     } finally {
       submittingRef.current = false;
     }

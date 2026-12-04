@@ -4,13 +4,11 @@ import { Image, StyleSheet, View } from 'react-native';
 import { ThemeColors } from '../../../core/theme/colors';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { BellIcon, MenuIcon } from '../../../shared/icons/Icons';
-import HeaderIconButton from '../../branchManager/view/components/HeaderIconButton';
-import { cardShadow } from '../../branchManager/view/components/styleUtils';
+import HeaderIconButton from './common/HeaderIconButton';
+import { cardShadow } from './common/styleUtils';
 
 interface Props {
   onMenu: () => void;
-  /** No bell when the user cannot open notifications */
-  showNotifications: boolean;
   unreadCount: number;
   onNotifications: () => void;
   /** Header widgets (e.g. the profile summary) */
@@ -23,7 +21,6 @@ interface Props {
  */
 const DashboardHeader = ({
   onMenu,
-  showNotifications,
   unreadCount,
   onNotifications,
   children,
@@ -47,17 +44,12 @@ const DashboardHeader = ({
           </View>
         </View>
 
-        {showNotifications ? (
-          <HeaderIconButton
-            Icon={BellIcon}
-            label="Notifications"
-            badge={unreadCount}
-            onPress={onNotifications}
-          />
-        ) : (
-          // keeps the logo centered
-          <View style={styles.bellSpace} />
-        )}
+        <HeaderIconButton
+          Icon={BellIcon}
+          label="Notifications"
+          badge={unreadCount}
+          onPress={onNotifications}
+        />
       </View>
 
       {children}

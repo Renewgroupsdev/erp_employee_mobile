@@ -15,7 +15,7 @@ import {
   TargetIcon,
   WarningIcon,
 } from '../../../../shared/icons/Icons';
-import { cardShadow } from '../../../branchManager/view/components/styleUtils';
+import { cardShadow } from '../../../dashboard/components/common/styleUtils';
 import { formatDuration, formatTime } from '../../model/attendance.utils';
 import { AttendanceViewModel } from '../../viewmodel/useAttendanceViewModel';
 

@@ -1,248 +1,318 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
-import { PhoneIcon } from '../../../shared/icons/Icons';
-import { ListHeader, StatCardData } from '../../../shared/ui/list/ListParts';
-import { cardShadow, getTint } from '../../../shared/ui/tint';
-import { formatLeadDate, initialsOf } from '../../leads/model/leads.utils';
+import { ScreenProps } from '../../../navigation/types';
 import {
+  AlertIcon,
+  BuildingIcon,
+  CalendarIcon,
+  CheckIcon,
+  CloseIcon,
+  ClockIcon,
+  PhoneIcon,
+  RefreshIcon,
+  TargetIcon,
+  UsersIcon,
+} from '../../../shared/icons/Icons';
+import { PickerOption, PickerSheet } from '../../../shared/ui/PickerSheet';
+import StatCardsRow, { StatCardItem } from '../../../shared/ui/StatCardsRow';
+import { cardShadow } from '../../../shared/ui/tint';
+import { ChevronDownIcon, SearchIcon } from '../../leads/view/components/leadIcons';
+import {
+  FOLLOW_UP_DATE_LABELS,
+  FOLLOW_UP_STATE_LABELS,
   FOLLOW_UP_TYPE_LABELS,
   FollowUp,
-  isDueToday,
-  isOverdueFollowUp,
-  markCompleted,
-  STATE_TINT,
-  useFollowUps,
-} from '../model/followUps';
+  FollowUpDateFilter,
+  FollowUpState,
+  FollowUpType,
+} from '../model/followUps.types';
+import { useFollowUpsViewModel } from '../viewmodel/useFollowUpsViewModel';
+import FollowUpCard from './components/FollowUpCard';
 
-type Filter = 'all' | 'today' | 'overdue' | 'upcoming' | 'completed' | 'appointment';
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'today', label: 'Due today' },
-  { key: 'overdue', label: 'Overdue' },
-  { key: 'upcoming', label: 'Upcoming' },
-  { key: 'completed', label: 'Completed' },
-  { key: 'appointment', label: 'Appointment' },
-];
+type FilterKey = 'state' | 'type' | 'source' | 'branch' | 'telecaller' | 'date';
 
-const matches = (f: FollowUp, filter: Filter) => {
-  switch (filter) {
-    case 'today':
-      return isDueToday(f);
-    case 'overdue':
-      return isOverdueFollowUp(f);
-    case 'upcoming':
-      return f.state === 'pending' && !isDueToday(f) && !isOverdueFollowUp(f);
-    case 'completed':
-      return f.state === 'completed';
-    case 'appointment':
-      return f.state === 'appointment';
-    default:
-      return true;
-  }
-};
-
-const call = (phone: string) => {
-  Linking.openURL(`tel:${phone}`).catch(() => undefined);
-};
+const PILL_ICONS = {
+  state: CheckIcon,
+  type: PhoneIcon,
+  source: TargetIcon,
+  branch: BuildingIcon,
+  telecaller: UsersIcon,
+  date: CalendarIcon,
+} as const;
 
 /**
- * Follow-ups: same look as Leads (shared list parts). Count cards, search, filter chips,
- * and one card per follow-up with Call and "Mark done". No export.
+ * Follow-Ups: five count cards, floating search, six filter chips and one card per follow-up.
+ * View opens the follow-up details screen. Edit opens the lead form (Add Lead screen).
+ * Data comes from FollowUpsService (sample data now, API later).
  */
-const FollowUpsScreen = () => {
+const FollowUpsScreen = ({ navigation }: ScreenProps<'FollowUps'>) => {
+  const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const items = useFollowUps();
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  const insets = useSafeAreaInsets();
+  const vm = useFollowUpsViewModel();
+  const [picker, setPicker] = useState<FilterKey | null>(null);
 
-  const cards: StatCardData[] = useMemo(
-    () => [
-      { key: 'leads', label: 'Total leads', value: `${new Set(items.map(i => i.leadId)).size}`, hint: 'In your queue', tint: 'primary' },
-      { key: 'all', label: 'Total follow-ups', value: `${items.length}`, hint: 'Across all telecallers', tint: 'blue' },
-      { key: 'today', label: 'Due today', value: `${items.filter(i => isDueToday(i)).length}`, hint: 'Needs attention', tint: 'orange' },
-      { key: 'done', label: 'Completed', value: `${items.filter(i => i.state === 'completed').length}`, hint: 'Converted to customers', tint: 'green' },
-      { key: 'appt', label: 'Appointment', value: `${items.filter(i => i.state === 'appointment').length}`, hint: 'Appointments booked', tint: 'purple' },
-    ],
-    [items],
+  const onView = useCallback(
+    (item: FollowUp) => navigation.navigate('FollowUpDetail', { followUpId: item.id }),
+    [navigation],
+  );
+  const onEdit = useCallback(
+    (item: FollowUp) => navigation.navigate('AddLead', { leadId: item.leadId }),
+    [navigation],
   );
 
-  const data = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return items.filter(
-      f =>
-        matches(f, filter) &&
-        (!q || f.name.toLowerCase().includes(q) || f.phone.includes(q) || f.leadId.toLowerCase().includes(q)),
-    );
-  }, [items, query, filter]);
+  const cards: StatCardItem[] = [
+    { key: 'leads', label: 'TOTAL LEADS', value: `${vm.stats.totalLeads}`, hint: 'In your follow-up queue', tint: 'primary', Icon: UsersIcon },
+    { key: 'total', label: 'TOTAL FOLLOW-UPS', value: `${vm.stats.total}`, hint: 'Across all telecallers', tint: 'blue', Icon: RefreshIcon },
+    { key: 'due', label: 'DUE TODAY', value: `${vm.stats.dueToday}`, hint: 'Needs attention', tint: 'orange', Icon: AlertIcon },
+    { key: 'done', label: 'COMPLETED', value: `${vm.stats.completed}`, hint: 'Converted to customers', tint: 'green', Icon: CheckIcon },
+    { key: 'appt', label: 'APPOINTMENT', value: `${vm.stats.appointments}`, hint: 'Appointments booked', tint: 'purple', Icon: ClockIcon },
+  ];
 
-  const renderItem = useCallback(({ item }: { item: FollowUp }) => <FollowUpCard item={item} />, []);
+  const sheet = useMemo(() => {
+    const names = (all: string, list: readonly string[]): PickerOption[] => [
+      { value: '', label: all },
+      ...list.map(v => ({ value: v, label: v })),
+    ];
+    const f = vm.filters;
+    switch (picker) {
+      case 'state':
+        return {
+          title: 'Status',
+          options: [
+            { value: '', label: 'All Status' },
+            ...(Object.keys(FOLLOW_UP_STATE_LABELS) as FollowUpState[]).map(k => ({
+              value: k,
+              label: FOLLOW_UP_STATE_LABELS[k],
+            })),
+          ],
+          selected: f.state,
+        };
+      case 'type':
+        return {
+          title: 'Follow-up Type',
+          options: [
+            { value: '', label: 'All Follow-up Type' },
+            ...(Object.keys(FOLLOW_UP_TYPE_LABELS) as FollowUpType[]).map(k => ({
+              value: k,
+              label: FOLLOW_UP_TYPE_LABELS[k],
+            })),
+          ],
+          selected: f.type,
+        };
+      case 'source':
+        return { title: 'Source', options: names('All Source', vm.options.sources), selected: f.source };
+      case 'branch':
+        return { title: 'Branch', options: names('All Branch', vm.options.branches), selected: f.branch };
+      case 'telecaller':
+        return {
+          title: 'Telecaller',
+          options: names('All Telecaller', vm.options.telecallers),
+          selected: f.telecaller,
+        };
+      case 'date':
+        return {
+          title: 'Dates',
+          options: (Object.keys(FOLLOW_UP_DATE_LABELS) as FollowUpDateFilter[]).map(k => ({
+            value: k,
+            label: FOLLOW_UP_DATE_LABELS[k],
+          })),
+          selected: f.date,
+        };
+      default:
+        return null;
+    }
+  }, [picker, vm.filters, vm.options]);
+
+  const f = vm.filters;
+  const pills: { key: FilterKey; label: string; active: boolean }[] = [
+    { key: 'state', label: f.state ? FOLLOW_UP_STATE_LABELS[f.state] : 'All Status', active: !!f.state },
+    { key: 'type', label: f.type ? FOLLOW_UP_TYPE_LABELS[f.type] : 'All Types', active: !!f.type },
+    { key: 'source', label: f.source || 'All Source', active: !!f.source },
+    { key: 'branch', label: f.branch || 'All Branch', active: !!f.branch },
+    { key: 'telecaller', label: f.telecaller || 'All Telecaller', active: !!f.telecaller },
+    { key: 'date', label: FOLLOW_UP_DATE_LABELS[f.date], active: f.date !== 'all' },
+  ];
+
+  const header = (
+    <View style={styles.header}>
+      <StatCardsRow cards={cards} />
+
+      <View style={[styles.search, cardShadow(colors, isDark, true)]}>
+        <View style={styles.searchBadge}>
+          <SearchIcon color={colors.primary} size={17} />
+        </View>
+        <TextInput
+          value={f.query}
+          onChangeText={t => vm.setFilter('query', t)}
+          placeholder="Search by name, phone or lead ID"
+          placeholderTextColor={colors.placeholder}
+          style={styles.searchInput}
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+        {f.query ? (
+          <Pressable
+            onPress={() => vm.setFilter('query', '')}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+          >
+            <CloseIcon color={colors.textSecondary} size={18} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
+        {pills.map(p => {
+          const Icon = PILL_ICONS[p.key];
+          return (
+            <Pressable
+              key={p.key}
+              onPress={() => setPicker(p.key)}
+              accessibilityRole="button"
+              accessibilityLabel={`Filter: ${p.label}`}
+              style={({ pressed }) => [
+                styles.pill,
+                p.active ? styles.pillActive : cardShadow(colors, isDark, false),
+                pressed && styles.pressed,
+              ]}
+            >
+              <Icon color={p.active ? colors.buttonText : colors.primary} size={15} />
+              <Text style={[styles.pillText, p.active && styles.pillTextActive]} numberOfLines={1}>
+                {p.label}
+              </Text>
+              <ChevronDownIcon color={p.active ? colors.buttonText : colors.textSecondary} size={14} />
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <View style={styles.countRow}>
+        <Text style={styles.count}>
+          {vm.items.length} {vm.items.length === 1 ? 'follow-up' : 'follow-ups'}
+        </Text>
+        {vm.hasFilters ? (
+          <Pressable onPress={vm.clearFilters} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.clear}>Clear filters</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: FollowUp }) => <FollowUpCard item={item} onView={onView} onEdit={onEdit} />,
+    [onView, onEdit],
+  );
 
   return (
     <View style={styles.screen}>
       <FlatList
-        data={data}
-        keyExtractor={f => f.id}
+        data={vm.items}
+        keyExtractor={i => i.id}
         renderItem={renderItem}
-        ListHeaderComponent={
-          <ListHeader
-            cards={cards}
-            query={query}
-            onQuery={setQuery}
-            searchPlaceholder="Search name, phone or lead ID"
-            filters={FILTERS}
-            filter={filter}
-            onFilter={setFilter}
-          />
-        }
+        ListHeaderComponent={header}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>No follow-ups here</Text>
-            <Text style={styles.emptyText}>Nothing matches this search or filter.</Text>
-          </View>
+          vm.loading ? (
+            <ActivityIndicator style={styles.loader} color={colors.primary} />
+          ) : (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>
+                {vm.error ? 'Could not load follow-ups' : 'No follow-ups found'}
+              </Text>
+              <Text style={styles.emptyText}>{vm.error ?? 'Try another search or filter.'}</Text>
+            </View>
+          )
         }
-        contentContainerStyle={styles.list}
+        ItemSeparatorComponent={Gap}
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 32 }]}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={vm.reload} />}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       />
+
+      {sheet && picker ? (
+        <PickerSheet
+          visible
+          title={sheet.title}
+          options={sheet.options}
+          selected={sheet.selected}
+          onSelect={value => vm.setFilter(picker, value as never)}
+          onClose={() => setPicker(null)}
+        />
+      ) : null}
     </View>
   );
 };
 
-const STATE_LABEL = { pending: 'Pending', completed: 'Completed', appointment: 'Appointment' } as const;
-
-const FollowUpCard = memo(({ item }: { item: FollowUp }) => {
-  const { colors, isDark } = useAppThemeContext();
-  const styles = useThemedStyles(makeStyles);
-  const tint = getTint(colors, STATE_TINT[item.state]);
-  const overdue = isOverdueFollowUp(item);
-
-  return (
-    <View style={[styles.card, cardShadow(colors, isDark, false)]}>
-      <View style={styles.top}>
-        <View style={[styles.avatar, { backgroundColor: tint.bg }]}>
-          <Text style={[styles.avatarText, { color: tint.fg }]}>{initialsOf(item.name)}</Text>
-        </View>
-        <View style={styles.main}>
-          <Text style={styles.name} numberOfLines={1}>
-            {item.name}
-          </Text>
-          <Text style={styles.sub}>
-            {item.leadId} · +91 {item.phone}
-          </Text>
-        </View>
-        <Pressable
-          onPress={() => call(item.phone)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={`Call ${item.name}`}
-          style={[styles.callBtn, { backgroundColor: colors.successSoft }]}
-        >
-          <PhoneIcon color={colors.successText} size={18} />
-        </Pressable>
-      </View>
-
-      <View style={styles.tags}>
-        <View style={[styles.pill, { backgroundColor: tint.bg }]}>
-          <Text style={[styles.pillText, { color: tint.fg }]}>{STATE_LABEL[item.state]}</Text>
-        </View>
-        {overdue && (
-          <View style={[styles.pill, { backgroundColor: colors.tintPinkBg }]}>
-            <Text style={[styles.pillText, { color: colors.tintPink }]}>Overdue</Text>
-          </View>
-        )}
-        <View style={styles.tag}>
-          <Text style={styles.tagText}>{FOLLOW_UP_TYPE_LABELS[item.type]}</Text>
-        </View>
-        <View style={styles.tag}>
-          <Text style={styles.tagText}>{item.source}</Text>
-        </View>
-        <View style={styles.tag}>
-          <Text style={styles.tagText}>{item.serviceCategory}</Text>
-        </View>
-      </View>
-
-      <View style={styles.bottom}>
-        <View style={styles.assignee}>
-          <View style={styles.assigneeDot}>
-            <Text style={styles.assigneeText}>{initialsOf(item.telecaller)}</Text>
-          </View>
-          <View style={styles.assigneeInfo}>
-            <Text style={styles.meta} numberOfLines={1}>
-              {item.telecaller}
-            </Text>
-            <Text style={styles.meta}>
-              {item.count} follow-up{item.count === 1 ? '' : 's'} · {item.date ? formatLeadDate(item.date) : 'Not scheduled'}
-            </Text>
-          </View>
-        </View>
-        {item.state === 'pending' && (
-          <Pressable
-            onPress={() => markCompleted(item.id)}
-            accessibilityRole="button"
-            accessibilityLabel={`Mark ${item.name} follow-up done`}
-            style={({ pressed }) => [styles.doneBtn, pressed && styles.pressed]}
-          >
-            <Text style={styles.doneText}>Mark done</Text>
-          </Pressable>
-        )}
-      </View>
-    </View>
-  );
-});
+const gapStyle = { height: 12 };
+const Gap = () => <View style={gapStyle} />;
 
 const makeStyles = (c: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.background },
-    list: { paddingBottom: 32, gap: 12 },
-    card: {
+    list: { paddingBottom: 32 },
+    header: { gap: 14, paddingTop: 12, paddingBottom: 12 },
+    pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
+    search: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      height: 52,
       marginHorizontal: 16,
-      borderRadius: 20,
-      padding: 14,
-      gap: 12,
-      backgroundColor: c.card,
+      paddingLeft: 8,
+      paddingRight: 16,
+      borderRadius: 26,
+      backgroundColor: c.surface,
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: c.border,
     },
-    top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { fontSize: 16, fontWeight: '800' },
-    main: { flex: 1, gap: 2 },
-    name: { fontSize: 16, fontWeight: '800', color: c.text },
-    sub: { fontSize: 13, color: c.textSecondary },
-    callBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-    tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-    pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-    pillText: { fontSize: 12, fontWeight: '800' },
-    tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.mutedChip },
-    tagText: { fontSize: 12, fontWeight: '600', color: c.textSecondary },
-    bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-    assignee: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    assigneeDot: {
-      width: 30,
-      height: 30,
-      borderRadius: 15,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: c.primarySoft,
-    },
-    assigneeText: { fontSize: 11, fontWeight: '800', color: c.primarySoftText },
-    assigneeInfo: { flex: 1 },
-    meta: { fontSize: 12, color: c.textSecondary },
-    doneBtn: {
-      paddingHorizontal: 14,
+    searchBadge: {
+      width: 36,
       height: 36,
       borderRadius: 18,
+      backgroundColor: c.primarySoft,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: c.primary,
     },
-    doneText: { fontSize: 13, fontWeight: '800', color: c.buttonText },
-    pressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
+    searchInput: { flex: 1, fontSize: 14.5, color: c.text, paddingVertical: 0 },
+    pills: { gap: 10, paddingHorizontal: 16, paddingVertical: 6 },
+    pill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      height: 40,
+      maxWidth: 200,
+      paddingHorizontal: 14,
+      borderRadius: 20,
+      backgroundColor: c.surface,
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: c.border,
+    },
+    pillActive: { backgroundColor: c.primary },
+    pillText: { flexShrink: 1, fontSize: 13, fontWeight: '700', color: c.text },
+    pillTextActive: { color: c.buttonText },
+    countRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20 },
+    count: { fontSize: 12, color: c.textSecondary },
+    clear: { fontSize: 12, fontWeight: '700', color: c.primary },
+    loader: { paddingVertical: 48 },
     empty: { alignItems: 'center', gap: 6, paddingVertical: 48, paddingHorizontal: 32 },
     emptyTitle: { fontSize: 16, fontWeight: '800', color: c.text },
     emptyText: { fontSize: 13, color: c.textSecondary, textAlign: 'center' },

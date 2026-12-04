@@ -23,6 +23,7 @@ import {
   addDays,
   BRANCHES,
   dateKey,
+  FRANCHISES,
   doctorsFree,
   formatTime,
   freeSlotsOf,
@@ -90,6 +91,7 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
   const [date, setDate] = useState(() => dateKey(new Date()));
   const [period, setPeriod] = useState<Period>('afternoon');
   const [time, setTime] = useState('');
+  const [kind, setKind] = useState<'branch' | 'franchise'>('branch');
   const [branch, setBranch] = useState<string>(BRANCHES[0]);
   const [doctor, setDoctor] = useState('');
   const [notes, setNotes] = useState('');
@@ -355,8 +357,29 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
             </Field>
 
             <Field label="Branch / Franchise" styles={styles}>
+              <View style={styles.kindSwitch}>
+                {(['branch', 'franchise'] as const).map(k => {
+                  const active = kind === k;
+                  return (
+                    <Pressable
+                      key={k}
+                      onPress={() => {
+                        setKind(k);
+                        setBranch((k === 'branch' ? BRANCHES : FRANCHISES)[0]);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      style={[styles.kindItem, active && styles.kindItemActive]}
+                    >
+                      <Text style={[styles.kindText, active && styles.chipTextActive]}>
+                        {k === 'branch' ? 'Branch' : 'Franchise'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
               <View style={styles.chips}>
-                {BRANCHES.map(b => {
+                {(kind === 'branch' ? BRANCHES : FRANCHISES).map(b => {
                   const active = b === branch;
                   return (
                     <Pressable
@@ -420,10 +443,10 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
           <Pressable
             onPress={save}
             accessibilityRole="button"
-            accessibilityLabel="Create appointment"
+            accessibilityLabel="Create and start consultation"
             style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed]}
           >
-            <Text style={styles.saveText}>Create appointment</Text>
+            <Text style={styles.saveText}>Create & start consultation</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -500,6 +523,10 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
       borderWidth: 1,
       borderColor: c.inputBorder,
     },
+    kindSwitch: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: 16, backgroundColor: c.mutedChip },
+    kindItem: { flex: 1, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    kindItemActive: { backgroundColor: c.primary },
+    kindText: { fontSize: 14, fontWeight: '800', color: c.textSecondary },
     chipActive: { backgroundColor: c.primary, borderColor: c.primary },
     chipText: { fontSize: 13, fontWeight: '700', color: c.textSecondary },
     chipTextActive: { color: c.buttonText },

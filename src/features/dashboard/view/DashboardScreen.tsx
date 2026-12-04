@@ -1,14 +1,13 @@
 import React, { memo, useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 
-import { AccessDeniedView } from '../../../core/permissions';
 import { ThemeColors } from '../../../core/theme/colors';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
-import { MainTabParamList } from '../../../navigation/types';
-import DashboardBackdrop from '../../branchManager/view/components/DashboardBackdrop';
-import SideMenu from '../../branchManager/view/components/SideMenu';
+import { NavigationService } from '../../../navigation/navigationRef';
+import { Routes } from '../../../navigation/routes';
+import { getModule, HOME_KEY } from '../../modules/model/modules';
+import DashboardBackdrop from '../components/common/DashboardBackdrop';
+import SideMenu from '../components/common/SideMenu';
 import DashboardHeader from '../components/DashboardHeader';
 import DashboardRenderer from '../components/DashboardRenderer';
 import { DashboardConfig } from '../types/DashboardTypes';
@@ -23,29 +22,28 @@ interface Props {
  * THE dashboard screen for every role.
  * Header + fixed widgets stay in place. Only the "scroll" widgets scroll,
  * and they always end above the bottom tab bar.
- * What is shown comes from the DashboardConfig, filtered by the user's permissions.
+ * What is shown comes from the DashboardConfig.
  */
 const DashboardScreen = ({ config }: Props) => {
   const vm = useDashboardViewModel(config);
   const styles = useThemedStyles(makeStyles);
 
-  const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
-  const route = useRoute();
-
-  const goToTab = useCallback(
-    (tabKey: string) => {
+  // Drawer: Home stays on the dashboard, every other item opens the reusable ModuleScreen
+  const goToMenu = useCallback(
+    (menuKey: string) => {
       vm.closeMenu();
-      if (tabKey !== route.name) {
-        navigation.navigate(tabKey);
+      const target = getModule(menuKey);
+      if (menuKey === HOME_KEY) {
+        return;
+      }
+      if (target?.route) {
+        NavigationService.navigate(Routes[target.route]);
+      } else {
+        NavigationService.navigate(Routes.Module, { moduleKey: menuKey });
       }
     },
-    [vm, navigation, route.name],
+    [vm],
   );
-
-  // Nothing in this dashboard is allowed for the user
-  if (vm.widgets.length === 0) {
-    return <AccessDeniedView message="You do not have access to this dashboard." />;
-  }
 
   return (
     <DashboardContext.Provider value={vm}>
@@ -55,7 +53,6 @@ const DashboardScreen = ({ config }: Props) => {
 
         <DashboardHeader
           onMenu={vm.openMenu}
-          showNotifications={vm.canOpenNotifications}
           unreadCount={vm.unreadCount}
           onNotifications={vm.openNotifications}
         >
@@ -82,9 +79,9 @@ const DashboardScreen = ({ config }: Props) => {
           visible={vm.menuOpen}
           manager={vm.identity}
           initials={vm.initials}
-          activeTab={route.name}
+          activeTab={HOME_KEY}
           onClose={vm.closeMenu}
-          onNavigate={goToTab}
+          onNavigate={goToMenu}
           onLogout={vm.logout}
         />
 

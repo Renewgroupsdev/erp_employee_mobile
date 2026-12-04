@@ -4,7 +4,6 @@ import type { BottomTabBarProps, BottomTabNavigationOptions } from '@react-navig
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { usePermissions } from '../../core/permissions';
 import useAppTheme from '../../core/theme/useAppTheme';
 import { ThemeColors } from '../../core/theme/colors';
 import { getDashboardQuickActions } from '../../features/dashboard/registry/dashboardRegistry';
@@ -121,14 +120,12 @@ const AppTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
   const placed = useRef(false);
   const barRef = useRef<React.ComponentRef<typeof View>>(null);
 
-  // Quick button: loads the quick actions of the role's dashboard (the same ones the dashboard
-  // shows), minus those the user has no permission for, as many as the curve holds.
+  // Quick button: loads the quick actions of the dashboard, as many as the curve holds.
   // No actions (or only one tab = no bar) -> no Quick button.
   const { dashboard } = useNavConfig();
-  const granted = usePermissions();
   const quickActions = useMemo(
-    () => getDashboardQuickActions(dashboard, granted, Number.MAX_SAFE_INTEGER),
-    [dashboard, granted],
+    () => getDashboardQuickActions(dashboard, Number.MAX_SAFE_INTEGER),
+    [dashboard],
   );
   const hasQuick = count > 1 && quickActions.length > 0;
   // Bottom bar order: Home, Quick, then the other tabs (Attendance, Profile)

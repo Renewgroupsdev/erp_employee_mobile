@@ -1,9 +1,8 @@
 import React, { memo, useMemo, useState } from 'react';
 
-import { formatCurrency } from '../../../branchManager/model/branchManager.utils';
-import { buildRevenueMetrics } from '../../../branchManager/model/revenue';
-import { withSampleData } from '../../../branchManager/model/sampleData';
-import type { BranchDashboardData } from '../../../branchManager/service/dashboardService';
+import { formatCurrency } from '../../model/dashboard.utils';
+import { buildRevenueMetrics } from '../../model/revenue';
+import type { DashboardData } from '../../model/dashboard.types';
 import { SectionLabel, useSessionToggle } from '../../../../shared/ui';
 import { buildKeyInsight, RevenueMode } from '../../model/chart';
 import { useSourceState } from '../../model/sourceStore';
@@ -22,14 +21,14 @@ const REVENUE_BREAKDOWN_DEFAULT_OPEN = false;
  * and four stat cards (total income, total expense, profit margin, to collect) that the
  * "Breakdown" arrow shows or hides.
  * Data: `stats.revenue` from the widget's source. Numbers the API does not send come from
- * sample data while USE_SAMPLE_DASHBOARD_DATA is on (branchManager/model/sampleData.ts).
+ * nothing (empty state).
  * Nothing is drawn until the dashboard data is here.
  */
 const RevenueOverviewWidget = ({ widget }: WidgetProps<'REVENUE_OVERVIEW'>) => {
-  const { data } = useSourceState<BranchDashboardData>(widget.source);
+  const { data } = useSourceState<DashboardData>(widget.source);
   const [mode, setMode] = useState<RevenueMode>('income');
 
-  const revenue = useMemo(() => (data ? withSampleData(data.stats).revenue : undefined), [data]);
+  const revenue = useMemo(() => (data ? data.stats.revenue : undefined), [data]);
   const series = revenue?.series ?? NO_POINTS;
   const metrics = useMemo(() => buildRevenueMetrics(revenue), [revenue]);
   const insight = useMemo(

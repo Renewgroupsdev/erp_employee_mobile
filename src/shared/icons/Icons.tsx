@@ -276,6 +276,13 @@ export const StethoscopeIcon = memo((props: IconProps) => (
   </IconBase>
 ));
 
+/** Analysis / bar chart */
+export const ChartIcon = memo((props: IconProps) => (
+  <IconBase {...props}>
+    <Path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+  </IconBase>
+));
+
 /** Product / box */
 export const BoxIcon = memo((props: IconProps) => (
   <IconBase {...props}>

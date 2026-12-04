@@ -18,11 +18,6 @@ export interface TabItemConfig {
   headerShown?: boolean;
   /** Extra data for the screen, read as route.params */
   params?: Record<string, unknown>;
-  /**
-   * Permissions needed to show this tab (all of them). Added on top of the screen's own
-   * requirement in screenRegistry (SCREEN_REQUIREMENTS). Unknown keys = tab hidden.
-   */
-  requires?: string[];
 }
 
 /**

@@ -8,8 +8,9 @@ export interface Lead {
   phone: string;
   pincode?: string;
   source: string;
-  gender: LeadGender;
+  gender?: LeadGender;
   serviceCategory: string;
+  serviceRequest?: string;
   status: LeadStatus;
   belongsTo: LeadBelongsTo;
   branch: string;
@@ -24,6 +25,7 @@ export interface Lead {
   contacted: boolean;
 }
 
+/** The numbers on the five cards at the top */
 export interface LeadStats {
   total: number;
   followUpsToday: number;
@@ -33,18 +35,60 @@ export interface LeadStats {
   conversionRate: number;
 }
 
+/** What the Add / Edit form sends (the service turns it into a Lead) */
+export interface LeadForm {
+  name: string;
+  phone: string;
+  pincode: string;
+  source: string;
+  gender: LeadGender | '';
+  serviceCategory: string;
+  status: LeadStatus;
+  belongsTo: LeadBelongsTo;
+  branch: string;
+  telecaller: string;
+  address: string;
+  reason: string;
+}
+
+export type LeadDateFilter = 'all' | 'today' | 'week' | 'month';
+
+export interface LeadFilters {
+  query: string;
+  /** '' = all */
+  source: string;
+  branch: string;
+  telecaller: string;
+  date: LeadDateFilter;
+}
+
+export const EMPTY_FILTERS: LeadFilters = {
+  query: '',
+  source: '',
+  branch: '',
+  telecaller: '',
+  date: 'all',
+};
+
+/** Dropdown lists of the form and the filters (served by GET leads/options once the API exists) */
+export interface LeadOptions {
+  sources: string[];
+  services: string[];
+  branches: string[];
+  telecallers: string[];
+}
+
 export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
-  new: 'New lead',
+  new: 'New Lead',
   contacted: 'Contacted',
   followUp: 'Follow-up',
   converted: 'Converted',
   lost: 'Lost',
 };
 
-export const LEAD_SOURCES = ['Instagram', 'Facebook', 'Google', 'Walk-in', 'Referral', 'Other'] as const;
-
-export const LEAD_SERVICES = ['Hair', 'Skin', 'Laser', 'Weight loss', 'Other'] as const;
-
-export const LEAD_BRANCHES = ['Renew Madurai', 'Renew Chennai', 'Renew Bengaluru'] as const;
-
-export const LEAD_TELECALLERS = ['Unassigned', 'Priya', 'Arun', 'Meena'] as const;
+export const LEAD_DATE_LABELS: Record<LeadDateFilter, string> = {
+  all: 'All Dates',
+  today: 'Today',
+  week: 'Last 7 days',
+  month: 'Last 30 days',
+};

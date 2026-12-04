@@ -5,6 +5,7 @@ const KEYS = {
   refreshToken: '@auth/refresh_token',
   user: '@auth/user',
   rememberedId: '@auth/remembered_id',
+  roleId: '@auth/role_id',
 } as const;
 
 /** Never crash the app because storage failed */
@@ -48,6 +49,14 @@ export const SessionStorage = {
         ).then(() => undefined),
       undefined,
     ),
+
+  /** Role id from login. Not removed by clearSession(): only clearRoleId() on logout. */
+  getRoleId: () => safe(() => AsyncStorage.getItem(KEYS.roleId), null),
+
+  saveRoleId: (id: number | string) =>
+    safe(() => AsyncStorage.setItem(KEYS.roleId, String(id)), undefined),
+
+  clearRoleId: () => safe(() => AsyncStorage.removeItem(KEYS.roleId), undefined),
 
   getRememberedId: () =>
     safe(() => AsyncStorage.getItem(KEYS.rememberedId), null),

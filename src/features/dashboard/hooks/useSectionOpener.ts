@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 
-import { buildDetailSections } from '../../branchManager/model/branchManager.utils';
-import type { BranchDashboardData } from '../../branchManager/service/dashboardService';
+import { buildDetailSections } from '../model/dashboard.utils';
+import type { DashboardData } from '../model/dashboard.types';
 import { NavigationService } from '../../../navigation/navigationRef';
 import { Routes } from '../../../navigation/routes';
 
@@ -10,7 +10,7 @@ import { Routes } from '../../../navigation/routes';
  * SectionDetail screen (same route + params as always), or undefined when the API did not
  * send that section (so the card is simply not tappable).
  */
-export const useSectionOpener = (data: BranchDashboardData | null) => {
+export const useSectionOpener = (data: DashboardData | null) => {
   const sectionKeys = useMemo(
     () => new Set(data ? buildDetailSections(data.stats).map(s => s.key) : []),
     [data],

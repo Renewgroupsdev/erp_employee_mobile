@@ -1,5 +1,3 @@
-import type { Permission } from '../../../core/permissions';
-
 /**
  * Where a widget is drawn on the dashboard screen:
  *  - header:  inside the white header card, under the menu / logo / bell row
@@ -15,8 +13,6 @@ interface BaseWidget {
   /** Unique inside one dashboard config */
   key: string;
   placement: WidgetPlacement;
-  /** Every listed permission is needed, otherwise the widget is not rendered */
-  requires?: readonly Permission[];
 }
 
 /** Name + role + info chips (from the logged-in user) */
@@ -37,7 +33,7 @@ export interface ApprovalsBannerWidget extends BaseWidget {
 
 /**
  * The six infographic insight cards (collection, sales billed, new leads, appointments,
- * new customers, stock value). Source must return `{ stats: BranchStats }`.
+ * new customers, stock value). Source must return `{ stats: DashboardStats }`.
  */
 export interface BranchInsightsWidget extends BaseWidget {
   type: 'BRANCH_INSIGHTS';
@@ -45,34 +41,15 @@ export interface BranchInsightsWidget extends BaseWidget {
   source: string;
 }
 
-/** Branch manager ID card + edit contact sheets */
+/** Employee ID card + edit contact sheets */
 export interface BranchSheetsWidget extends BaseWidget {
   type: 'BRANCH_SHEETS';
-}
-
-/** Slim "Call status ● Online / Offline" strip for the header. Source must return TelecallerStats. */
-export interface CallStatusWidget extends BaseWidget {
-  type: 'CALL_STATUS';
-  /** Key of a data source in registry/dataSources.ts */
-  source: string;
-}
-
-/**
- * Telecaller metric tiles. Source must return TelecallerStats.
- *  - group "day":  My day (calls, follow-ups, appointments, ...), 3 per row
- *  - group "work": My work (task completion, days present, leave left, last payslip), 2 per row
- */
-export interface TelecallerOverviewWidget extends BaseWidget {
-  type: 'TELECALLER_OVERVIEW';
-  /** Key of a data source in registry/dataSources.ts */
-  source: string;
-  settings: { group: 'day' | 'work' };
 }
 
 /**
  * "Income by month" chart (Income / Expense toggle), a Key insight sentence and four stat cards
  * (total income, total expense, profit margin, to collect).
- * Source must return `{ stats: BranchStats }` (`stats.revenue`).
+ * Source must return `{ stats: DashboardStats }` (`stats.revenue`).
  */
 export interface RevenueOverviewWidget extends BaseWidget {
   type: 'REVENUE_OVERVIEW';
@@ -106,7 +83,7 @@ export interface StockAlertsWidget extends BaseWidget {
 
 /**
  * "Lead sources": donut + ranked list of leads by source.
- * Source must return `{ stats: BranchStats }` (`stats.leadSources`).
+ * Source must return `{ stats: DashboardStats }` (`stats.leadSources`).
  */
 export interface LeadSourcesWidget extends BaseWidget {
   type: 'LEAD_SOURCES';
@@ -114,17 +91,6 @@ export interface LeadSourcesWidget extends BaseWidget {
   source: string;
 }
 
-
-/**
- * Card listing the first few tasks (name + date) and a "View all" button.
- * Source must return TelecallerStats (`tasks`).
- */
-export interface TaskListWidget extends BaseWidget {
-  type: 'TASK_LIST';
-  /** Key of a data source in registry/dataSources.ts */
-  source: string;
-  settings: { maxItems: number; viewAllLabel?: string };
-}
 
 /**
  * Where a quick action takes the user.
@@ -143,8 +109,6 @@ export interface QuickAction {
   /** Accent color of the tile (theme colors) */
   tint?: 'primary' | 'blue' | 'orange' | 'purple' | 'green' | 'pink';
   target: QuickActionTarget;
-  /** The action is hidden unless every listed permission is granted */
-  requires?: readonly Permission[];
 }
 
 /** Tiles that open a tab or screen. Needs no data source. */
@@ -168,9 +132,6 @@ export type DashboardWidgetConfig =
   | WalkInsWidget
   | LeadSourcesWidget
   | RevenueOverviewWidget
-  | TaskListWidget
-  | CallStatusWidget
-  | TelecallerOverviewWidget
   | QuickActionsWidget
   | ProfileSummaryWidget
   | SectionHeaderWidget

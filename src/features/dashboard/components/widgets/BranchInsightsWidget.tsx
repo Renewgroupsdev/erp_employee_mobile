@@ -12,9 +12,8 @@ import {
   UsersIcon,
   WalletIcon,
 } from '../../../../shared/icons/Icons';
-import { buildBranchInsights } from '../../../branchManager/model/insights';
-import { withSampleData } from '../../../branchManager/model/sampleData';
-import type { BranchDashboardData } from '../../../branchManager/service/dashboardService';
+import { buildBranchInsights } from '../../model/insights';
+import type { DashboardData } from '../../model/dashboard.types';
 import { KpiCard, useGridColumns } from '../../../../shared/ui';
 import { useSectionOpener } from '../../hooks/useSectionOpener';
 import { useSourceState } from '../../model/sourceStore';
@@ -24,18 +23,18 @@ import { useDashboardContext } from '../../viewmodel/DashboardContext';
 /**
  * BRANCH_INSIGHTS: the six KPI cards, in order: total collections, sales billed, new leads,
  * appointments, new customers, stock value.
- * The source must return `{ stats: BranchStats }` (BranchDashboardData). Numbers the API does
- * not send come from sample data while USE_SAMPLE_DASHBOARD_DATA is on (branchManager/model/sampleData.ts).
+ * The source must return `{ stats: DashboardStats }` (DashboardData). Numbers the API does
+  * not send show as a dash.
  * A card opens its SectionDetail screen when that section exists (same route + params as before).
  */
 const BranchInsightsWidget = ({ widget }: WidgetProps<'BRANCH_INSIGHTS'>) => {
   const { colors } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const { reload } = useDashboardContext();
-  const { data, loading, error } = useSourceState<BranchDashboardData>(widget.source);
+  const { data, loading, error } = useSourceState<DashboardData>(widget.source);
 
   const columns = useGridColumns();
-  const stats = useMemo(() => (data ? withSampleData(data.stats) : null), [data]);
+  const stats = useMemo(() => (data ? data.stats : null), [data]);
   const insights = useMemo(() => (stats ? buildBranchInsights(stats) : null), [stats]);
   // Opens the detail screen of a section (undefined when the API did not send that section)
   const opener = useSectionOpener(data);

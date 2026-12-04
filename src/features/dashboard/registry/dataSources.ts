@@ -1,32 +1,44 @@
-import {
-  BRANCH_MANAGER_STATS_SOURCE,
-  DashboardService,
-} from '../../branchManager/service/dashboardService';
-import { ADMIN_STATS_SOURCE, AdminService } from '../../admin/service/adminService';
-import {
-  TELECALLER_STATS_SOURCE,
-  TelecallerService,
-} from '../../telecaller/service/telecallerService';
+import { DashboardData } from '../model/dashboard.types';
+
+/** Key of the one dashboard data source */
+export const DASHBOARD_STATS_SOURCE = 'dashboardStats';
 
 /**
  * DASHBOARD DATA SOURCES
  * A widget names a source key; this table says how that source loads.
- * This is where an endpoint is chosen, so a new role with its own endpoint
- * adds one entry here (and a service function) and nothing else.
- *
- * Confirmed today: branch-manager/dashboard (used by the Branch Manager config only).
- * Do not point another role at it unless the backend scopes that endpoint's data to the role.
+ * No API is connected yet: the source returns empty numbers, so every card shows "-"
+ * and every chart shows its empty state. To connect the server, make `load` call
+ * your endpoint and map the response to DashboardData (features/dashboard/model/dashboard.types.ts).
  */
 export interface DashboardDataSource {
   load: (signal?: AbortSignal) => Promise<unknown>;
 }
 
+const EMPTY_DASHBOARD: DashboardData = {
+  stats: {
+    staffTotal: 0,
+    staffPresent: 0,
+    staffOnLeave: 0,
+    staffLate: 0,
+    walkInsToday: 0,
+    walkInsNew: 0,
+    walkInsReturning: 0,
+    walkInsYesterday: 0,
+    billsGenerated: 0,
+    billsPending: 0,
+    billsCancelled: 0,
+    paymentCollected: 0,
+    paymentCash: 0,
+    paymentCard: 0,
+    paymentUpi: 0,
+    paymentDue: 0,
+  },
+  pendingApprovals: 0,
+  unreadNotifications: 0,
+};
+
 export const DASHBOARD_SOURCES: Record<string, DashboardDataSource> = {
-  [BRANCH_MANAGER_STATS_SOURCE]: { load: signal => DashboardService.fetch(signal) },
-  // Admin numbers: MOCK data (Branch Manager shape) until an admin endpoint exists
-  [ADMIN_STATS_SOURCE]: { load: signal => AdminService.fetchStats(signal) },
-  // Telecaller numbers: sample data until its endpoint is confirmed
-  [TELECALLER_STATS_SOURCE]: { load: signal => TelecallerService.fetchStats(signal) },
+  [DASHBOARD_STATS_SOURCE]: { load: async () => EMPTY_DASHBOARD },
 };
 
 export const getDataSource = (key: string): DashboardDataSource | undefined =>

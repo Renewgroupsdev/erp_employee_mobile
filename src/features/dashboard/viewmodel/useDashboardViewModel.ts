@@ -1,12 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
-import { hasAll, usePermissions } from '../../../core/permissions';
 import { NavigationService } from '../../../navigation/navigationRef';
 import { Routes } from '../../../navigation/routes';
-import { DetailSection } from '../../branchManager/model/branchManager.types';
-import { getGreeting, getInitials } from '../../branchManager/model/branchManager.utils';
-import { useNotificationsStore } from '../../branchManager/model/notificationsStore';
+import { DetailSection } from '../model/dashboard.types';
+import { getGreeting, getInitials } from '../model/dashboard.utils';
+import { useNotificationsStore } from '../../notifications/model/notificationsStore';
 import { useSessionUser } from '../../login/model/sessionUser';
 import { confirmLogout } from '../../login/service/confirmLogout';
 import { setSourceState, useAnySourceLoading } from '../model/sourceStore';
@@ -40,20 +39,15 @@ const sourceOf = (widget: DashboardWidgetConfig) =>
 /**
  * ONE ViewModel for every dashboard.
  * Given a DashboardConfig it:
- *  - keeps only the widgets the user has permission for
  *  - loads the data sources those widgets use (every time the screen gets focus)
  *  - holds the screen state (side menu) and the shared actions
  */
 export const useDashboardViewModel = (config: DashboardConfig) => {
   const user = useSessionUser();
-  const granted = usePermissions();
   const notifications = useNotificationsStore();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const widgets = useMemo(
-    () => config.widgets.filter(widget => hasAll(granted, widget.requires)),
-    [config, granted],
-  );
+  const widgets = config.widgets;
 
   const sourceKeys = useMemo(
     () => Array.from(new Set(widgets.map(sourceOf).filter((s): s is string => Boolean(s)))),
@@ -87,7 +81,6 @@ export const useDashboardViewModel = (config: DashboardConfig) => {
   );
 
   const unreadCount = useMemo(() => notifications.filter(n => !n.read).length, [notifications]);
-  const canOpenNotifications = granted.has('notifications.view');
 
   const openMenu = useCallback(() => setMenuOpen(true), []);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -112,7 +105,6 @@ export const useDashboardViewModel = (config: DashboardConfig) => {
     initials,
     identity,
     unreadCount,
-    canOpenNotifications,
     menuOpen,
     loading,
     reload,

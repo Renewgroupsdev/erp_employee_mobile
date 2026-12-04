@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react';
 
 import { Tint } from '../../../shared/ui/tint';
 
-export type AppointmentStatus = 'scheduled' | 'inProgress' | 'converted' | 'cancelled';
+export type AppointmentStatus = 'scheduled' | 'consultation' | 'awaitingTerms' | 'converted' | 'cancelled';
+export type Payment = 'pending' | 'paid';
 export type Gender = 'male' | 'female' | 'other';
 export type Period = 'morning' | 'afternoon' | 'evening';
 
@@ -23,24 +24,32 @@ export interface Appointment {
   branch: string;
   doctor: string;
   notes?: string;
+  /** What the visit is for, e.g. "Hair consultation" */
+  treatment?: string;
+  /** Bill amount in rupees (set after the consultation) */
+  amount?: number;
+  payment: Payment;
   status: AppointmentStatus;
 }
 
 export const STATUS_LABELS: Record<AppointmentStatus, string> = {
   scheduled: 'Scheduled',
-  inProgress: 'In progress',
+  consultation: 'Consultation',
+  awaitingTerms: 'Awaiting terms',
   converted: 'Converted',
   cancelled: 'Cancelled',
 };
 
 export const STATUS_TINT: Record<AppointmentStatus, Tint> = {
   scheduled: 'blue',
-  inProgress: 'orange',
+  consultation: 'orange',
+  awaitingTerms: 'purple',
   converted: 'green',
   cancelled: 'pink',
 };
 
 export const BRANCHES = ['Renew Madurai', 'Renew Chennai', 'Renew Bengaluru'] as const;
+export const FRANCHISES = ['Renew Salem', 'Renew Trichy'] as const;
 export const DOCTORS = ['Dr. Anitha', 'Dr. Karthik', 'Dr. Meena'] as const;
 export const SOURCES = ['Instagram', 'Facebook', 'Google', 'Walk-in', 'Referral', 'Other'] as const;
 
@@ -103,15 +112,15 @@ const today = () => dateKey(new Date());
 const inDays = (n: number) => dateKey(addDays(new Date(), n));
 
 let items: Appointment[] = [
-  { id: 'AP-1006', name: 'Anitha Rajan', phone: '9840012345', date: today(), time: '10:30', branch: 'Renew Madurai', doctor: 'Dr. Anitha', status: 'scheduled', source: 'Instagram' },
-  { id: 'AP-1005', name: 'Karthik S', phone: '9944455566', date: today(), time: '12:45', branch: 'Renew Madurai', doctor: 'Dr. Karthik', status: 'inProgress', source: 'Facebook' },
-  { id: 'AP-1004', name: 'Divya Menon', phone: '9876501234', date: today(), time: '16:30', branch: 'Renew Chennai', doctor: 'Dr. Meena', status: 'scheduled', source: 'Google' },
-  { id: 'AP-1003', name: 'Mohammed Imran', phone: '9790098765', date: inDays(1), time: '11:15', branch: 'Renew Madurai', doctor: 'Dr. Anitha', status: 'scheduled', source: 'Walk-in' },
-  { id: 'AP-1002', name: 'Lakshmi Narayanan', phone: '9600123987', date: inDays(-1), time: '14:15', branch: 'Renew Bengaluru', doctor: 'Dr. Karthik', status: 'converted', source: 'Referral' },
-  { id: 'AP-1001', name: 'Revathi P', phone: '9087654321', date: inDays(-2), time: '09:45', branch: 'Renew Chennai', doctor: 'Dr. Meena', status: 'cancelled', source: 'Facebook' },
-  { id: 'AP-1000', name: 'Suresh Kumar', phone: '9500776655', date: inDays(-3), time: '17:15', branch: 'Renew Madurai', doctor: 'Dr. Anitha', status: 'converted', source: 'Instagram' },
+  { id: 'AP-00007', name: 'Anitha Rajan', phone: '9840012345', date: today(), time: '10:30', branch: 'Renew Madurai', doctor: 'Dr. Anitha', status: 'scheduled', payment: 'pending', treatment: 'Consultation', source: 'Instagram' },
+  { id: 'AP-00006', name: 'Karthik S', phone: '9944455566', date: today(), time: '12:45', branch: 'Renew Madurai', doctor: 'Dr. Karthik', status: 'consultation', payment: 'pending', treatment: 'Hair consultation', source: 'Facebook' },
+  { id: 'AP-00005', name: 'Divya Menon', phone: '9876501234', date: today(), time: '16:30', branch: 'Renew Chennai', doctor: 'Dr. Meena', status: 'scheduled', payment: 'pending', treatment: 'Consultation', source: 'Google' },
+  { id: 'AP-00004', name: 'Mohammed Imran', phone: '9790098765', date: inDays(1), time: '11:15', branch: 'Renew Madurai', doctor: 'Dr. Anitha', status: 'scheduled', payment: 'pending', treatment: 'Consultation', source: 'Walk-in' },
+  { id: 'AP-00003', name: 'Lakshmi Narayanan', phone: '9600123987', date: inDays(-1), time: '14:15', branch: 'Renew Bengaluru', doctor: 'Dr. Karthik', status: 'converted', payment: 'paid', amount: 12500, treatment: 'Skin treatment', source: 'Referral' },
+  { id: 'AP-00002', name: 'Revathi P', phone: '9087654321', date: inDays(-2), time: '09:45', branch: 'Renew Chennai', doctor: 'Dr. Meena', status: 'cancelled', payment: 'pending', treatment: 'Consultation', source: 'Facebook' },
+  { id: 'AP-00001', name: 'Suresh Kumar', phone: '9500776655', date: inDays(-3), time: '17:15', branch: 'Renew Madurai', doctor: 'Dr. Anitha', status: 'converted', payment: 'paid', amount: 12500, treatment: 'Skin treatment', source: 'Instagram' },
 ];
-let nextNumber = 1007;
+let nextNumber = 8;
 
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => {
@@ -124,8 +133,8 @@ const emit = () => listeners.forEach(l => l());
 
 export const useAppointments = () => useSyncExternalStore(subscribe, () => items);
 
-export const addAppointment = (input: Omit<Appointment, 'id' | 'status'>): Appointment => {
-  const appointment: Appointment = { ...input, id: `AP-${nextNumber++}`, status: 'scheduled' };
+export const addAppointment = (input: Omit<Appointment, 'id' | 'status' | 'payment'>): Appointment => {
+  const appointment: Appointment = { ...input, id: `AP-${pad(nextNumber++).padStart(5, '0')}`, status: 'scheduled', payment: 'pending' };
   items = [...items, appointment];
   emit();
   return appointment;

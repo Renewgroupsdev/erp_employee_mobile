@@ -1,7 +1,6 @@
 import { ComponentType } from 'react';
 import { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 
-import { withPermissions } from '../core/permissions';
 import { Routes } from './routes';
 import { RootStackParamList } from './types';
 
@@ -10,13 +9,15 @@ import LoginScreen from '../features/login/view/LoginScreen';
 import MainTabNavigator from './MainTabNavigator';
 import ProfileScreen from '../features/profile/view/ProfileScreen';
 import AttendanceHistoryScreen from '../features/attendance/view/AttendanceHistoryScreen';
-import ApprovalsScreen from '../features/branchManager/view/ApprovalsScreen';
-import SectionDetailScreen from '../features/branchManager/view/SectionDetailScreen';
-import NotificationsScreen from '../features/branchManager/view/NotificationsScreen';
+import ApprovalsScreen from '../features/approvals/view/ApprovalsScreen';
+import SectionDetailScreen from '../features/dashboard/view/SectionDetailScreen';
+import NotificationsScreen from '../features/notifications/view/NotificationsScreen';
 import LeadsScreen from '../features/leads/view/LeadsScreen';
 import AddLeadScreen from '../features/leads/view/AddLeadScreen';
 import FollowUpsScreen from '../features/followUps/view/FollowUpsScreen';
+import FollowUpDetailScreen from '../features/followUps/view/FollowUpDetailScreen';
 import AppointmentsScreen from '../features/appointments/view/AppointmentsScreen';
+import ModuleScreen from '../features/modules/view/ModuleScreen';
 import AddAppointmentScreen from '../features/appointments/view/AddAppointmentScreen';
 
 type ScreenConfig = {
@@ -48,56 +49,66 @@ export const screens: ScreenConfig[] = [
     // Each tab shows its own header
     options: { headerShown: false, animation: 'fade' },
   },
-  // Protected routes: the screen is not rendered (and loads nothing) without the permission.
-  // This is a UI guard; the backend still authorizes every request.
   {
     name: Routes.Profile,
-    component: withPermissions(ProfileScreen, ['profile.view']),
+    component: ProfileScreen,
     options: { title: 'Profile' },
   },
   {
     name: Routes.Notifications,
-    component: withPermissions(NotificationsScreen, ['notifications.view']),
+    component: NotificationsScreen,
     options: { title: 'Notifications' },
   },
   {
     name: Routes.AttendanceHistory,
-    component: withPermissions(AttendanceHistoryScreen, ['attendance.view']),
+    component: AttendanceHistoryScreen,
     options: { title: 'Attendance history' },
   },
   {
     name: Routes.SectionDetail,
-    component: withPermissions(SectionDetailScreen, ['dashboard.view']),
+    component: SectionDetailScreen,
     options: { title: 'Details' },
   },
   {
     name: Routes.Approvals,
-    component: withPermissions(ApprovalsScreen, ['approvals.view']),
+    component: ApprovalsScreen,
     options: { title: 'Approvals' },
   },
   {
     name: Routes.Leads,
-    component: withPermissions(LeadsScreen, ['leads.view']),
-    options: { title: 'Leads' },
+    component: LeadsScreen,
+    options: { title: 'Lead Management' },
   },
   {
     name: Routes.AddLead,
-    component: withPermissions(AddLeadScreen, ['leads.view']),
+    component: AddLeadScreen,
     options: { title: 'Add lead' },
   },
   {
+    name: Routes.FollowUpDetail,
+    component: FollowUpDetailScreen,
+    // Full-screen sheet with its own blue header and close button
+    options: { headerShown: false, animation: 'slide_from_bottom' },
+  },
+  {
     name: Routes.FollowUps,
-    component: withPermissions(FollowUpsScreen, ['followups.view']),
-    options: { title: 'Follow-ups' },
+    component: FollowUpsScreen,
+    options: { title: 'Follow-Ups' },
   },
   {
     name: Routes.Appointments,
-    component: withPermissions(AppointmentsScreen, ['appointments.view']),
+    component: AppointmentsScreen,
     options: { title: 'Appointments' },
   },
   {
     name: Routes.AddAppointment,
-    component: withPermissions(AddAppointmentScreen, ['appointments.view']),
+    component: AddAppointmentScreen,
     options: { title: 'Add appointment' },
+  },
+  {
+    // ONE reusable screen for every drawer menu item (Lead Management, Inventory, ...)
+    name: Routes.Module,
+    component: ModuleScreen,
+    options: { title: '' },
   },
 ];

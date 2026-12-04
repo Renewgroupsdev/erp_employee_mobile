@@ -15,8 +15,10 @@ export const Routes = {
   Leads: 'Leads',
   AddLead: 'AddLead',
   FollowUps: 'FollowUps',
+  FollowUpDetail: 'FollowUpDetail',
   Appointments: 'Appointments',
   AddAppointment: 'AddAppointment',
+  Module: 'Module',
 } as const;
 
 export type RouteName = (typeof Routes)[keyof typeof Routes];

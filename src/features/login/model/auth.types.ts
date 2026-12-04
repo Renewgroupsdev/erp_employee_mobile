@@ -51,7 +51,14 @@ export interface LoginResponseData {
   token?: string;
   access_token?: string;
   refresh_token?: string;
+  /** e.g. "Doctor" */
   role?: string;
+  /** e.g. 8. Stored and sent as "X-Role-Id" header on every API call */
+  role_id?: number | string;
+  /** e.g. "Doctor" */
+  role_name?: string;
+  /** e.g. "staff" */
+  role_key?: string;
   roles?: (AuthRole | string)[];
   user?: AuthUser;
   /** Optional: tabs + dashboard sent by the server */
@@ -70,6 +77,9 @@ export interface LoginResponse {
   access_token?: string;
   refresh_token?: string;
   role?: string;
+  role_id?: number | string;
+  role_name?: string;
+  role_key?: string;
   roles?: (AuthRole | string)[];
   user?: AuthUser;
   navConfig?: Partial<AppNavConfig>;
@@ -85,6 +95,9 @@ export interface LoginSession {
   refreshToken?: string;
   user?: AuthUser;
   role?: string;
+  /** From data.role_id. Sent as "X-Role-Id" header on every API call */
+  roleId?: number | string;
+  roleKey?: string;
   roles?: (AuthRole | string)[];
   navConfig?: Partial<AppNavConfig>;
 }

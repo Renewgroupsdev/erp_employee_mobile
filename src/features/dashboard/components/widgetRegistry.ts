@@ -3,18 +3,15 @@ import { ComponentType } from 'react';
 import { WidgetProps, WidgetType } from '../types/DashboardTypes';
 import ApprovalsBannerWidget from './widgets/ApprovalsBannerWidget';
 import BranchSheetsWidget from './widgets/BranchSheetsWidget';
-import CallStatusWidget from './widgets/CallStatusWidget';
 import BranchInsightsWidget from './widgets/BranchInsightsWidget';
 import ProfileSummaryWidget from './widgets/ProfileSummaryWidget';
 import QuickActionsWidget from './widgets/QuickActionsWidget';
-import TelecallerOverviewWidget from './widgets/TelecallerOverviewWidget';
 import CallCenterWidget from './widgets/CallCenterWidget';
 import LeadSourcesWidget from './widgets/LeadSourcesWidget';
 import StockAlertsWidget from './widgets/StockAlertsWidget';
 import WalkInsWidget from './widgets/WalkInsWidget';
 import RevenueOverviewWidget from './widgets/RevenueOverviewWidget';
 import SectionHeaderWidget from './widgets/SectionHeaderWidget';
-import TaskListWidget from './widgets/TaskListWidget';
 
 /**
  * WIDGET REGISTRY (typed)
@@ -30,9 +27,6 @@ export const WIDGET_REGISTRY: { [T in WidgetType]: ComponentType<WidgetProps<T>>
   BRANCH_INSIGHTS: BranchInsightsWidget,
   BRANCH_SHEETS: BranchSheetsWidget,
   QUICK_ACTIONS: QuickActionsWidget,
-  TELECALLER_OVERVIEW: TelecallerOverviewWidget,
-  CALL_STATUS: CallStatusWidget,
-  TASK_LIST: TaskListWidget,
   REVENUE_OVERVIEW: RevenueOverviewWidget,
   LEAD_SOURCES: LeadSourcesWidget,
   WALKIN_SUMMARY: WalkInsWidget,

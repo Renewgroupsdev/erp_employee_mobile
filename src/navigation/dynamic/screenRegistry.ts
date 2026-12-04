@@ -1,7 +1,5 @@
 import { ComponentType } from 'react';
 
-import type { Permission } from '../../core/permissions';
-
 /**
  * SCREEN REGISTRY
  * Every screen a tab is allowed to show.
@@ -19,20 +17,6 @@ export const SCREEN_REGISTRY: Record<string, () => ComponentType<any>> = {
   profile: () => require('../../features/profile/view/ProfileScreen').default,
   attendance: () => require('../../features/attendance/view/AttendanceScreen').default,
 
-  // Fallback for unsupported roles
-  restricted: () => require('../../features/access/view/AccessRestrictedScreen').default,
-};
-
-/**
- * Permissions a user needs before a tab for this screen is shown.
- * Applies to EVERY tab config, including one sent by the server,
- * so a server config can never add a screen the role may not open.
- * A screen with no entry here has no requirement (only `restricted`).
- */
-export const SCREEN_REQUIREMENTS: Record<string, readonly Permission[]> = {
-  home: ['dashboard.view'],
-  profile: ['profile.view'],
-  attendance: ['attendance.view'],
 };
 
 export const hasScreen = (key: string) =>

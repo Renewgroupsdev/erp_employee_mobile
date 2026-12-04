@@ -6,9 +6,8 @@ import { useAppThemeContext } from '../../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../../core/theme/useThemedStyles';
 import { ClockIcon, IconProps, PhoneIcon } from '../../../../shared/icons/Icons';
 import { getTint, LinkPill, RingGauge, SectionCard, SplitBar, Tint } from '../../../../shared/ui';
-import { buildCallCenter } from '../../../branchManager/model/callCenter';
-import { withSampleData } from '../../../branchManager/model/sampleData';
-import type { BranchDashboardData } from '../../../branchManager/service/dashboardService';
+import { buildCallCenter } from '../../model/callCenter';
+import type { DashboardData } from '../../model/dashboard.types';
 import { useSourceState } from '../../model/sourceStore';
 import { WidgetProps } from '../../types/DashboardTypes';
 import { showComingSoon } from '../../utils/comingSoon';
@@ -59,10 +58,10 @@ const CallCenterWidget = ({ widget }: WidgetProps<'CALL_CENTER'>) => {
   const { colors } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const { width } = useWindowDimensions();
-  const { data } = useSourceState<BranchDashboardData>(widget.source);
+  const { data } = useSourceState<DashboardData>(widget.source);
 
   const view = useMemo(() => {
-    const stats = data ? withSampleData(data.stats) : null;
+    const stats = data ? data.stats : null;
     return stats?.callCenter ? buildCallCenter(stats.callCenter) : null;
   }, [data]);
   const openCallCenter = useCallback(() => showComingSoon('Call center'), []);

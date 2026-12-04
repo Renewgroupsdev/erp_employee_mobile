@@ -7,7 +7,7 @@ import useThemedStyles from '../../../../core/theme/useThemedStyles';
 import { NavigationService } from '../../../../navigation/navigationRef';
 import { Routes } from '../../../../navigation/routes';
 import { CheckIcon, ChevronRightIcon } from '../../../../shared/icons/Icons';
-import { usePendingApprovalCount } from '../../../branchManager/model/approvalsStore';
+import { usePendingApprovalCount } from '../../../approvals/model/approvalsStore';
 import { WidgetProps } from '../../types/DashboardTypes';
 
 /** APPROVALS_BANNER: entry to Approvals (leave, bills, products) with the pending count */

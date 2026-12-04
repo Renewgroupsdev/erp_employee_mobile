@@ -1,9 +1,7 @@
-import { BranchRevenue, DashboardResponse } from '../src/features/branchManager/model/branchManager.types';
-import { formatCurrency } from '../src/features/branchManager/model/branchManager.utils';
-import { buildLeadSources, formatPercent } from '../src/features/branchManager/model/leadSources';
-import { buildRevenueMetrics } from '../src/features/branchManager/model/revenue';
-import { SAMPLE_DASHBOARD_DATA } from '../src/features/branchManager/model/sampleData';
-import { mapDashboard } from '../src/features/branchManager/service/dashboardService';
+import { BranchRevenue } from '../src/features/dashboard/model/dashboard.types';
+import { formatCurrency } from '../src/features/dashboard/model/dashboard.utils';
+import { buildLeadSources, formatPercent } from '../src/features/dashboard/model/leadSources';
+import { buildRevenueMetrics } from '../src/features/dashboard/model/revenue';
 import {
   areaPath,
   buildKeyInsight,
@@ -12,12 +10,20 @@ import {
   niceMax,
   smoothPath,
 } from '../src/features/dashboard/model/chart';
-import { MOCK_TELECALLER_STATS } from '../src/features/telecaller/model/telecaller.mock';
 
 const PAD = { left: 40, right: 10, top: 10, bottom: 20 };
 
-/** Revenue data in the proposed API shape (the real API does not send it yet) */
-const REVENUE_API = {
+/** Local chart fixture: five empty months, then one month with income and expense */
+const SAMPLE_SERIES = [
+  { label: 'Jun 26', income: 0, expense: 0 },
+  { label: 'Jul 26', income: 0, expense: 0 },
+  { label: 'Aug 26', income: 0, expense: 0 },
+  { label: 'Sep 26', income: 0, expense: 0 },
+  { label: 'Oct 26', income: 0, expense: 0 },
+  { label: 'Nov 26', income: 4994, expense: 360 },
+];
+
+const withRevenue: BranchRevenue = {
   series: [
     { label: 'Jun 26', income: 112000, expense: 78000 },
     { label: 'Jul 26', income: 128000, expense: 84000 },
@@ -26,26 +32,11 @@ const REVENUE_API = {
     { label: 'Oct 26', income: 171000, expense: 102000 },
     { label: 'Nov 26', income: 184500, expense: 109000 },
   ],
-  total_income: { amount: 184500, count: 36 },
-  total_expense: { amount: 109000, count: 21 },
-  profit_margin: { percent: 41, count: 36 },
-  to_collect: { amount: 12800, count: 4 },
+  totalIncome: { amount: 184500, count: 36 },
+  totalExpense: { amount: 109000, count: 21 },
+  profitMargin: { percent: 41, count: 36 },
+  toCollect: { amount: 12800, count: 4 },
 };
-
-const RESPONSE: DashboardResponse = {
-  success: true,
-  message: 'OK',
-  data: {
-    date: '2026-11-26',
-    staff: { total: 18, present: 15, on_leave: 2, late: 1 },
-    walk_ins: { today: 42, new: 17, returning: 25, yesterday: 37 },
-    bills: { generated: 36, pending: 4, cancelled: 1 },
-    payments: { collected: 184500, cash: 42000, card: 61500, upi: 81000, due: 12800 },
-  },
-};
-
-const withRevenue = mapDashboard({ ...RESPONSE, data: { ...RESPONSE.data, revenue: REVENUE_API } })
-  .stats.revenue as BranchRevenue;
 
 describe('revenue stat cards', () => {
   const metrics = buildRevenueMetrics(withRevenue);
@@ -85,21 +76,10 @@ describe('revenue stat cards', () => {
     });
   });
 
-  it('the sample data is consistent: margin matches income and expense', () => {
-    const { totalIncome, totalExpense, profitMargin } = SAMPLE_DASHBOARD_DATA.revenue as BranchRevenue;
-    const margin = ((totalIncome.amount - totalExpense.amount) / totalIncome.amount) * 100;
-    expect(profitMargin.percent).toBe(Math.round(margin * 10) / 10);
-  });
-});
-
-describe('telecaller dashboard has no revenue data', () => {
-  it('has no revenue field', () => {
-    expect('revenue' in MOCK_TELECALLER_STATS).toBe(false);
-  });
 });
 
 describe('key insight sentence', () => {
-  const sample = (SAMPLE_DASHBOARD_DATA.revenue as BranchRevenue).series;
+  const sample = SAMPLE_SERIES;
 
   it('says the latest month was the peak', () => {
     expect(buildKeyInsight(sample, 'income', formatCurrency)).toBe(
@@ -128,8 +108,12 @@ describe('key insight sentence', () => {
 });
 
 describe('lead sources', () => {
-  it('ranks sources and computes each share from the sample data', () => {
-    const summary = buildLeadSources(SAMPLE_DASHBOARD_DATA.leadSources);
+  it('ranks sources and computes each share', () => {
+    const summary = buildLeadSources([
+      { name: 'Instagram', count: 36 },
+      { name: 'Facebook', count: 12 },
+      { name: 'Unknown', count: 10 },
+    ]);
     expect(summary.total).toBe(58);
     expect(summary.rows.map(r => [r.name, r.count, r.percent])).toEqual([
       ['Instagram', 36, 62.1],
@@ -213,7 +197,7 @@ describe('line chart geometry', () => {
 
   it('scales the axis to the selected line only (Income / Expense toggle)', () => {
     // Sample data: income peaks at 4,994 and expense at 360, very different scales
-    const series = (SAMPLE_DASHBOARD_DATA.revenue as BranchRevenue).series;
+    const series = SAMPLE_SERIES;
     const both = buildLineChart(series, 300, 160, PAD);
     const incomeOnly = buildLineChart(series, 300, 160, PAD, 'income');
     const expenseOnly = buildLineChart(series, 300, 160, PAD, 'expense');

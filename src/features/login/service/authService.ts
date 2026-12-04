@@ -1,5 +1,4 @@
 import { Api, ApiError, ENDPOINTS, TokenStorage } from '../../../core/api';
-import { PermissionService } from '../../../core/permissions';
 import { clearSources } from '../../dashboard/model/sourceStore';
 import { SessionStorage } from '../../../core/storage/sessionStorage';
 import { NavConfigService } from '../../../navigation/dynamic/navConfigStore';
@@ -79,6 +78,8 @@ export const AuthService = {
         data?.role ??
         (response.user ?? data?.user)?.role_name ??
         (response.user ?? data?.user)?.role,
+      roleId: response.role_id ?? data?.role_id,
+      roleKey: response.role_key ?? data?.role_key,
       roles: response.roles ?? data?.roles,
       navConfig: response.navConfig ?? data?.navConfig,
     };
@@ -91,10 +92,15 @@ export const AuthService = {
     remember: boolean,
     refreshToken?: string,
     user?: AuthUser,
+    roleId?: number | string,
   ) {
     TokenStorage.set(token ?? null);
     TokenStorage.setRefresh(refreshToken ?? null);
-    PermissionService.clear(); // never keep a previous user's permissions
+    // Role id: kept in memory + storage, removed only on logout
+    TokenStorage.setRoleId(roleId ?? null);
+    await (roleId !== undefined && roleId !== null
+      ? SessionStorage.saveRoleId(roleId)
+      : SessionStorage.clearRoleId());
     clearSources(); // ...or their dashboard numbers
     setSessionUser(user ?? null);
 
@@ -117,11 +123,16 @@ export const AuthService = {
 
   /** Called by Splash. Returns true if a saved session exists. */
   async restoreSession(): Promise<boolean> {
-    const [token, refreshToken, user] = await Promise.all([
+    const [token, refreshToken, user, roleId] = await Promise.all([
       SessionStorage.getToken(),
       SessionStorage.getRefreshToken(),
       SessionStorage.getUser<AuthUser>(),
+      SessionStorage.getRoleId(),
     ]);
+    // Role id survives 401 / app restart; only logout removes it
+    if (roleId) {
+      TokenStorage.setRoleId(roleId);
+    }
     if (token) {
       TokenStorage.set(token);
       TokenStorage.setRefresh(refreshToken);
@@ -140,10 +151,14 @@ export const AuthService = {
       await Api.post(ENDPOINTS.LOGOUT).catch(() => undefined);
     }
     TokenStorage.clear();
-    PermissionService.clear();
+    TokenStorage.clearRoleId(); // role id is cleared ONLY here
     clearSources(); // dashboard numbers of this user
     setSessionUser(null);
     // Remembered ID is kept so the field stays prefilled
-    await Promise.all([SessionStorage.clearSession(), NavConfigService.reset()]);
+    await Promise.all([
+      SessionStorage.clearSession(),
+      SessionStorage.clearRoleId(),
+      NavConfigService.reset(),
+    ]);
   },
 };

@@ -3,26 +3,23 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 
-import { hasAll, usePermissions } from '../../../../core/permissions';
 import { ThemeColors } from '../../../../core/theme/colors';
 import { useAppThemeContext } from '../../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../../core/theme/useThemedStyles';
 import { ICON_REGISTRY } from '../../../../navigation/dynamic/iconRegistry';
 import { MainTabParamList } from '../../../../navigation/types';
 import { GridIcon } from '../../../../shared/icons/Icons';
-import { cardShadow, getTint } from '../../../branchManager/view/components/styleUtils';
+import { cardShadow, getTint } from '../common/styleUtils';
 import { QuickAction, WidgetProps } from '../../types/DashboardTypes';
 import { runQuickAction } from '../../utils/runQuickAction';
 
 /**
  * QUICK_ACTIONS: colored tiles that open a tab or a screen (settings.actions).
- * Actions the user has no permission for are not shown.
  * Each tile: glowing icon badge, label, chevron dot, soft tinted corner.
  */
 const QuickActionsWidget = ({ widget }: WidgetProps<'QUICK_ACTIONS'>) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const granted = usePermissions();
   const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
 
   const open = useCallback(
@@ -30,7 +27,7 @@ const QuickActionsWidget = ({ widget }: WidgetProps<'QUICK_ACTIONS'>) => {
     [navigation],
   );
 
-  const actions = widget.settings.actions.filter(a => hasAll(granted, a.requires));
+  const actions = widget.settings.actions;
   const columns = widget.settings.columns ?? 2;
   const compact = columns > 2;
   const basis = columns === 4 ? styles.basis4 : columns === 3 ? styles.basis3 : styles.basis2;

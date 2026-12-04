@@ -7,7 +7,7 @@ import { getDashboard } from '../registry/dashboardRegistry';
 /**
  * COMMON HOME SCREEN
  * Shows the dashboard named in the nav config ("dashboard").
- * A tab can override it with params: { dashboard: 'branchManager' }.
+ * A tab can override it with params: { dashboard: 'main' }.
  *
  * Dashboards are built by the shared engine from a DashboardConfig
  * (registry/dashboardRegistry.ts, configs/). A role with genuinely different needs
