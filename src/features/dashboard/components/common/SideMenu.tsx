@@ -30,6 +30,8 @@ interface Props {
   onClose: () => void;
   /** HOME_KEY or a module key */
   onNavigate: (menuKey: string) => void;
+  /** Called once the drawer has fully closed and left the screen */
+  onClosed?: () => void;
   onLogout: () => void;
 }
 
@@ -44,7 +46,7 @@ const DRAWER_WIDTH = Math.min(320, Dimensions.get('window').width * 0.8);
  * Left drawer opened by the ☰ button.
  * Menu items = the tabs in your nav config, so it always matches the bottom bar.
  */
-const SideMenu = ({ visible, manager, initials, activeTab, onClose, onNavigate, onLogout }: Props) => {
+const SideMenu = ({ visible, manager, initials, activeTab, onClose, onNavigate, onClosed, onLogout }: Props) => {
   const { colors } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const items: readonly Pick<ModuleConfig, 'key' | 'label' | 'icon' | 'children'>[] = [
@@ -71,10 +73,16 @@ const SideMenu = ({ visible, manager, initials, activeTab, onClose, onNavigate, 
       Animated.timing(progress, { toValue: 1, duration: 220, useNativeDriver: true }).start();
     } else {
       Animated.timing(progress, { toValue: 0, duration: 180, useNativeDriver: true }).start(
-        ({ finished }) => finished && setMounted(false),
+        ({ finished }) => {
+          if (finished) {
+            setMounted(false);
+            // After the Modal is gone (next frame), so nothing animates on top of it
+            requestAnimationFrame(() => onClosed?.());
+          }
+        },
       );
     }
-  }, [visible, progress]);
+  }, [visible, progress]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const translateX = progress.interpolate({
     inputRange: [0, 1],

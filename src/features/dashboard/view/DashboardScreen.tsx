@@ -1,4 +1,4 @@
-import React, { memo, useCallback } from 'react';
+import React, { memo, useCallback, useRef } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemeColors } from '../../../core/theme/colors';
@@ -28,22 +28,29 @@ const DashboardScreen = ({ config }: Props) => {
   const vm = useDashboardViewModel(config);
   const styles = useThemedStyles(makeStyles);
 
-  // Drawer: Home stays on the dashboard, every other item opens the reusable ModuleScreen
+  // Drawer: Home stays on the dashboard, every other item opens its screen.
+  // The screen opens AFTER the drawer has closed: two animations at once caused a pause and flicker.
+  const pending = useRef<(() => void) | null>(null);
+
   const goToMenu = useCallback(
     (menuKey: string) => {
+      if (menuKey !== HOME_KEY) {
+        const target = getModule(menuKey);
+        pending.current = () =>
+          target?.route
+            ? NavigationService.navigate(Routes[target.route])
+            : NavigationService.navigate(Routes.Module, { moduleKey: menuKey });
+      }
       vm.closeMenu();
-      const target = getModule(menuKey);
-      if (menuKey === HOME_KEY) {
-        return;
-      }
-      if (target?.route) {
-        NavigationService.navigate(Routes[target.route]);
-      } else {
-        NavigationService.navigate(Routes.Module, { moduleKey: menuKey });
-      }
     },
     [vm],
   );
+
+  const onMenuClosed = useCallback(() => {
+    const go = pending.current;
+    pending.current = null;
+    go?.();
+  }, []);
 
   return (
     <DashboardContext.Provider value={vm}>
@@ -82,6 +89,7 @@ const DashboardScreen = ({ config }: Props) => {
           activeTab={HOME_KEY}
           onClose={vm.closeMenu}
           onNavigate={goToMenu}
+          onClosed={onMenuClosed}
           onLogout={vm.logout}
         />
 

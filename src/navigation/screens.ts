@@ -19,6 +19,8 @@ import FollowUpDetailScreen from '../features/followUps/view/FollowUpDetailScree
 import AppointmentsScreen from '../features/appointments/view/AppointmentsScreen';
 import ModuleScreen from '../features/modules/view/ModuleScreen';
 import AddAppointmentScreen from '../features/appointments/view/AddAppointmentScreen';
+import CustomersScreen from '../features/customers/view/CustomersScreen';
+import AddTreatmentScreen from '../features/customers/view/AddTreatmentScreen';
 
 type ScreenConfig = {
   [K in keyof RootStackParamList]: {
@@ -99,6 +101,16 @@ export const screens: ScreenConfig[] = [
     name: Routes.Appointments,
     component: AppointmentsScreen,
     options: { title: 'Appointments' },
+  },
+  {
+    name: Routes.Customers,
+    component: CustomersScreen,
+    options: { title: 'Customer Management' },
+  },
+  {
+    name: Routes.AddTreatment,
+    component: AddTreatmentScreen,
+    options: { title: 'Add Treatment' },
   },
   {
     name: Routes.AddAppointment,

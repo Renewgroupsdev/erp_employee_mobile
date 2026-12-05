@@ -18,6 +18,8 @@ export const Routes = {
   FollowUpDetail: 'FollowUpDetail',
   Appointments: 'Appointments',
   AddAppointment: 'AddAppointment',
+  Customers: 'Customers',
+  AddTreatment: 'AddTreatment',
   Module: 'Module',
 } as const;
 

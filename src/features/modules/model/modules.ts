@@ -26,7 +26,7 @@ export interface ModuleConfig {
   /** API path. Not set = not connected yet (the screen shows its empty state). */
   endpoint?: string;
   /** Opens this existing screen instead of the generic ModuleScreen (a root stack route name) */
-  route?: 'Leads' | 'FollowUps' | 'Appointments';
+  route?: 'Leads' | 'FollowUps' | 'Appointments' | 'Customers';
   /** Sub menu items: the drawer shows them under this item, each opens its own ModuleScreen */
   children?: readonly ModuleConfig[];
 }
@@ -119,6 +119,7 @@ export const MODULES: readonly ModuleConfig[] = [
   },
   {
     key: 'customerManagement',
+    route: 'Customers',
     label: 'Customer Management',
     icon: 'users',
     tint: 'orange',

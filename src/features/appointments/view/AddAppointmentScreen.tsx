@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
@@ -78,6 +79,7 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
   const existing = useAppointments();
 
   const [phone, setPhone] = useState('');
@@ -432,7 +434,7 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
           </View>
         </ScrollView>
 
-        <View style={[styles.saveBar, cardShadow(colors, isDark, true)]}>
+        <View style={[styles.saveBar, cardShadow(colors, isDark, true), { paddingBottom: insets.bottom + 12 }]}>
           <Pressable
             onPress={() => navigation.goBack()}
             accessibilityRole="button"
@@ -592,7 +594,6 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
       gap: 10,
       paddingHorizontal: 16,
       paddingTop: 12,
-      paddingBottom: Platform.OS === 'ios' ? 28 : 12,
       backgroundColor: c.card,
     },
     cancelBtn: {

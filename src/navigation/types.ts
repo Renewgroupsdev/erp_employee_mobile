@@ -27,6 +27,8 @@ export type RootStackParamList = {
   [Routes.FollowUpDetail]: { followUpId: string };
   [Routes.Appointments]: undefined;
   [Routes.AddAppointment]: undefined;
+  [Routes.Customers]: undefined;
+  [Routes.AddTreatment]: undefined;
   /** moduleKey = a key of MODULES (features/modules/model/modules.ts) */
   [Routes.Module]: { moduleKey: string };
 };
