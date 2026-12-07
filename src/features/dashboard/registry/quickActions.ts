@@ -33,7 +33,7 @@ export const QUICK_ACTION_CATALOG = {
     label: 'Call center',
     icon: 'phone',
     tint: 'green',
-    target: { type: 'soon' },
+    target: { type: 'route', route: 'CallCenter' },
   },
   stock: {
     key: 'stock',
@@ -47,7 +47,29 @@ export const QUICK_ACTION_CATALOG = {
     label: 'Branch',
     icon: 'building',
     tint: 'primary',
-    target: { type: 'soon' },
+    target: { type: 'route', route: 'Branch' },
+  },
+
+  customers: {
+    key: 'customers',
+    label: 'Customers',
+    icon: 'users',
+    tint: 'orange',
+    target: { type: 'route', route: 'Customers' },
+  },
+  hr: {
+    key: 'hr',
+    label: 'HR desk',
+    icon: 'idCard',
+    tint: 'purple',
+    target: { type: 'route', route: 'HRManagement' },
+  },
+  franchise: {
+    key: 'franchise',
+    label: 'Franchise',
+    icon: 'map',
+    tint: 'orange',
+    target: { type: 'route', route: 'Franchise' },
   },
 
   /* ---- Shortcuts to screens that already exist ---- */

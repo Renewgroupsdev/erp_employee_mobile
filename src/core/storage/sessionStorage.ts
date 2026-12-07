@@ -6,6 +6,7 @@ const KEYS = {
   user: '@auth/user',
   rememberedId: '@auth/remembered_id',
   roleId: '@auth/role_id',
+  access: '@auth/access',
 } as const;
 
 /** Never crash the app because storage failed */
@@ -41,11 +42,23 @@ export const SessionStorage = {
   saveUser: (user: unknown) =>
     safe(() => AsyncStorage.setItem(KEYS.user, JSON.stringify(user)), undefined),
 
+  /** Permissions + menu + dashboard widgets the server sent at login (JSON) */
+  getAccess: <T>() =>
+    safe(async () => {
+      const raw = await AsyncStorage.getItem(KEYS.access);
+      return raw ? (JSON.parse(raw) as T) : null;
+    }, null),
+
+  saveAccess: (access: unknown) =>
+    safe(() => AsyncStorage.setItem(KEYS.access, JSON.stringify(access)), undefined),
+
+  clearAccess: () => safe(() => AsyncStorage.removeItem(KEYS.access), undefined),
+
   clearSession: () =>
     safe(
       () =>
         Promise.all(
-          [KEYS.token, KEYS.refreshToken, KEYS.user].map(key => AsyncStorage.removeItem(key)),
+          [KEYS.token, KEYS.refreshToken, KEYS.user, KEYS.access].map(key => AsyncStorage.removeItem(key)),
         ).then(() => undefined),
       undefined,
     ),

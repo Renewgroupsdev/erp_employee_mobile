@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Api, TokenStorage } from '../../../core/api';
 import { ThemeColors } from '../../../core/theme/colors';
@@ -26,6 +27,7 @@ const ModuleScreen = ({ route, navigation }: ScreenProps<typeof Routes.Module>) 
   const config = getModule(route.params.moduleKey);
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
+  const insets = useSafeAreaInsets();
 
   const [stats, setStats] = useState<ModuleStat[]>([]);
   const [items, setItems] = useState<ModuleItem[]>([]);
@@ -91,7 +93,7 @@ const ModuleScreen = ({ route, navigation }: ScreenProps<typeof Routes.Module>) 
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => load()} />}
     >
       {/* Title card */}

@@ -1,3 +1,6 @@
+import type { KpiItem } from '../model/dashboardMock';
+import type { RoleGroup } from '../model/roles';
+
 /**
  * Where a widget is drawn on the dashboard screen:
  *  - header:  inside the white header card, under the menu / logo / bell row
@@ -13,6 +16,8 @@ interface BaseWidget {
   /** Unique inside one dashboard config */
   key: string;
   placement: WidgetPlacement;
+  /** Only these role groups see the widget (no list = every role). See model/roles.ts */
+  roles?: readonly RoleGroup[];
 }
 
 /** Name + role + info chips (from the logged-in user) */
@@ -98,7 +103,7 @@ export interface LeadSourcesWidget extends BaseWidget {
  */
 export type QuickActionTarget =
   | { type: 'tab'; tab: string }
-  | { type: 'route'; route: 'Notifications' | 'Profile' | 'AttendanceHistory' | 'Approvals' | 'Leads' | 'FollowUps' | 'Appointments' }
+  | { type: 'route'; route: 'Notifications' | 'Profile' | 'AttendanceHistory' | 'Approvals' | 'Leads' | 'FollowUps' | 'Appointments' | 'Customers' | 'HRManagement' | 'CallCenter' | 'Branch' | 'Franchise' }
   | { type: 'soon' };
 
 export interface QuickAction {
@@ -125,8 +130,34 @@ export interface QuickActionsWidget extends BaseWidget {
   };
 }
 
+/** Approvals the role may decide: counts per type, the first requests with Approve / Reject */
+export interface ApprovalHubWidget extends BaseWidget {
+  type: 'APPROVAL_HUB';
+}
+
+/** The signed-in user's own day: attendance status, follow-ups due, appointments today */
+export interface MyDayWidget extends BaseWidget {
+  type: 'MY_DAY';
+}
+
+/** Sideways row of KPI tiles for the role (data: model/dashboardMock.ts KPI_BY_ROLE) */
+export interface KpiStripWidget extends BaseWidget {
+  type: 'KPI_STRIP';
+  /** items = the tiles (value, label, route...) the server sends; none = built-in sample tiles */
+  settings: { title: string; subtitle?: string; items?: readonly KpiItem[] };
+}
+
+/** Team attendance today: present / late / absent / on leave */
+export interface TeamAttendanceWidget extends BaseWidget {
+  type: 'TEAM_ATTENDANCE';
+}
+
 /** Add a new widget: define its config here, add it to this union and to WIDGET_REGISTRY */
 export type DashboardWidgetConfig =
+  | ApprovalHubWidget
+  | MyDayWidget
+  | KpiStripWidget
+  | TeamAttendanceWidget
   | StockAlertsWidget
   | CallCenterWidget
   | WalkInsWidget

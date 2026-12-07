@@ -1,3 +1,4 @@
+import { clearAccess, normalizeAccess, setAccess } from '../../../core/access/accessStore';
 import { Api, ApiError, ENDPOINTS, TokenStorage } from '../../../core/api';
 import { clearSources } from '../../dashboard/model/sourceStore';
 import { SessionStorage } from '../../../core/storage/sessionStorage';
@@ -82,6 +83,8 @@ export const AuthService = {
       roleKey: response.role_key ?? data?.role_key,
       roles: response.roles ?? data?.roles,
       navConfig: response.navConfig ?? data?.navConfig,
+      // permissions + menu + dashboard widgets + quick actions (top level or inside data)
+      access: normalizeAccess(data ?? response) ?? normalizeAccess(response),
     };
   },
 
@@ -93,6 +96,7 @@ export const AuthService = {
     refreshToken?: string,
     user?: AuthUser,
     roleId?: number | string,
+    access?: LoginSession['access'],
   ) {
     TokenStorage.set(token ?? null);
     TokenStorage.setRefresh(refreshToken ?? null);
@@ -103,6 +107,7 @@ export const AuthService = {
       : SessionStorage.clearRoleId());
     clearSources(); // ...or their dashboard numbers
     setSessionUser(user ?? null);
+    setAccess(access ?? null);
 
     if (remember) {
       // Stay logged in after app restart (needs a token) + prefill the ID next time
@@ -110,6 +115,7 @@ export const AuthService = {
         token ? SessionStorage.saveToken(token) : SessionStorage.clearSession(),
         token && refreshToken ? SessionStorage.saveRefreshToken(refreshToken) : undefined,
         token && user ? SessionStorage.saveUser(user) : undefined,
+        token && access ? SessionStorage.saveAccess(access) : SessionStorage.clearAccess(),
         SessionStorage.saveRememberedId(identifier),
       ]);
     } else {
@@ -121,13 +127,42 @@ export const AuthService = {
     }
   },
 
+  /**
+   * Called by Splash after restoreSession: refreshes user, permissions, menu, widgets and tabs
+   * from the server so a role change shows without a new login.
+   * Fails quietly (offline / endpoint missing): the saved copy stays. Returns the fresh access or null.
+   */
+  async bootstrap(): Promise<LoginSession['access']> {
+    if (USE_MOCK) {
+      return null;
+    }
+    try {
+      const res = await Api.get<LoginResponse>(ENDPOINTS.BOOTSTRAP);
+      const data = res?.data ?? res;
+      const access = normalizeAccess(data) ?? normalizeAccess(res);
+      const user = (data as { user?: AuthUser } | null)?.user ?? res?.user;
+      if (user) {
+        setSessionUser(user);
+        await SessionStorage.saveUser(user);
+      }
+      if (access) {
+        setAccess(access);
+        await SessionStorage.saveAccess(access);
+      }
+      return access;
+    } catch {
+      return null;
+    }
+  },
+
   /** Called by Splash. Returns true if a saved session exists. */
   async restoreSession(): Promise<boolean> {
-    const [token, refreshToken, user, roleId] = await Promise.all([
+    const [token, refreshToken, user, roleId, access] = await Promise.all([
       SessionStorage.getToken(),
       SessionStorage.getRefreshToken(),
       SessionStorage.getUser<AuthUser>(),
       SessionStorage.getRoleId(),
+      SessionStorage.getAccess<LoginSession['access']>(),
     ]);
     // Role id survives 401 / app restart; only logout removes it
     if (roleId) {
@@ -137,6 +172,7 @@ export const AuthService = {
       TokenStorage.set(token);
       TokenStorage.setRefresh(refreshToken);
       setSessionUser(user);
+      setAccess(access ?? null);
     }
     return Boolean(token);
   },
@@ -154,6 +190,7 @@ export const AuthService = {
     TokenStorage.clearRoleId(); // role id is cleared ONLY here
     clearSources(); // dashboard numbers of this user
     setSessionUser(null);
+    clearAccess();
     // Remembered ID is kept so the field stays prefilled
     await Promise.all([
       SessionStorage.clearSession(),

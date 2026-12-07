@@ -6,6 +6,7 @@ import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
+import com.employee.mail.MailAppsPackage
 import com.employee.security.DeviceSecurityPackage
 
 class MainApplication : Application(), ReactApplication {
@@ -17,6 +18,7 @@ class MainApplication : Application(), ReactApplication {
         PackageList(this).packages.apply {
           // App's own native modules
           add(DeviceSecurityPackage()) // VPN check for attendance
+          add(MailAppsPackage()) // opens the email inbox app
         },
     )
   }

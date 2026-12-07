@@ -11,6 +11,10 @@ import LeadSourcesWidget from './widgets/LeadSourcesWidget';
 import StockAlertsWidget from './widgets/StockAlertsWidget';
 import WalkInsWidget from './widgets/WalkInsWidget';
 import RevenueOverviewWidget from './widgets/RevenueOverviewWidget';
+import ApprovalHubWidget from './widgets/ApprovalHubWidget';
+import KpiStripWidget from './widgets/KpiStripWidget';
+import MyDayWidget from './widgets/MyDayWidget';
+import TeamAttendanceWidget from './widgets/TeamAttendanceWidget';
 import SectionHeaderWidget from './widgets/SectionHeaderWidget';
 
 /**
@@ -32,4 +36,8 @@ export const WIDGET_REGISTRY: { [T in WidgetType]: ComponentType<WidgetProps<T>>
   WALKIN_SUMMARY: WalkInsWidget,
   CALL_CENTER: CallCenterWidget,
   STOCK_ALERTS: StockAlertsWidget,
+  APPROVAL_HUB: ApprovalHubWidget,
+  MY_DAY: MyDayWidget,
+  KPI_STRIP: KpiStripWidget,
+  TEAM_ATTENDANCE: TeamAttendanceWidget,
 };

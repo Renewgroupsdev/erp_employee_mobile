@@ -7,6 +7,8 @@ import Svg, { Path } from 'react-native-svg';
 import useAppTheme from '../../core/theme/useAppTheme';
 import { ThemeColors } from '../../core/theme/colors';
 import { getDashboardQuickActions } from '../../features/dashboard/registry/dashboardRegistry';
+import { useAccess } from '../../core/access/accessStore';
+import { useRoleGroup } from '../../features/dashboard/model/roles';
 import { QuickAction } from '../../features/dashboard/types/DashboardTypes';
 import { runQuickAction } from '../../features/dashboard/utils/runQuickAction';
 import { BoltIcon } from '../../shared/icons/Icons';
@@ -123,9 +125,11 @@ const AppTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
   // Quick button: loads the quick actions of the dashboard, as many as the curve holds.
   // No actions (or only one tab = no bar) -> no Quick button.
   const { dashboard } = useNavConfig();
+  const role = useRoleGroup();
+  const access = useAccess();
   const quickActions = useMemo(
-    () => getDashboardQuickActions(dashboard, Number.MAX_SAFE_INTEGER),
-    [dashboard],
+    () => getDashboardQuickActions(dashboard, Number.MAX_SAFE_INTEGER, role, access),
+    [dashboard, role, access],
   );
   const hasQuick = count > 1 && quickActions.length > 0;
   // Bottom bar order: Home, Quick, then the other tabs (Attendance, Profile)

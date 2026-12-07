@@ -8,6 +8,9 @@
  * `{role_id}` is replaced by the logged-in role id). Expected response:
  *   { success, message, data: { stats?: [{ label, value, caption? }], items?: [ModuleItem] } }
  */
+import { accessAllows, AccessData, getAccess, ServerMenuItem } from '../../../core/access/accessStore';
+import type { RoleGroup } from '../../dashboard/model/roles';
+
 export type ModuleTint = 'primary' | 'blue' | 'orange' | 'purple' | 'green' | 'pink';
 
 export interface ModuleConfig {
@@ -26,9 +29,11 @@ export interface ModuleConfig {
   /** API path. Not set = not connected yet (the screen shows its empty state). */
   endpoint?: string;
   /** Opens this existing screen instead of the generic ModuleScreen (a root stack route name) */
-  route?: 'Leads' | 'FollowUps' | 'Appointments' | 'Customers';
+  route?: 'Leads' | 'FollowUps' | 'Appointments' | 'Customers' | 'HRManagement' | 'Franchise' | 'Branch' | 'CallCenter';
   /** Sub menu items: the drawer shows them under this item, each opens its own ModuleScreen */
   children?: readonly ModuleConfig[];
+  /** Only these role groups see the menu item (no list = everyone) */
+  roles?: readonly RoleGroup[];
 }
 
 /** What one row of the list looks like (same shape as the dashboard card records) */
@@ -52,6 +57,7 @@ export const HOME_KEY = 'home';
 export const MODULES: readonly ModuleConfig[] = [
   {
     key: 'leadManagement',
+    roles: ['admin', 'manager', 'telecaller'],
     route: 'Leads',
     label: 'Lead Management',
     icon: 'target',
@@ -92,7 +98,9 @@ export const MODULES: readonly ModuleConfig[] = [
   },
   {
     key: 'teleCaller',
-    label: 'Tele Caller',
+    roles: ['admin', 'manager', 'telecaller'],
+    route: 'CallCenter',
+    label: 'TeleCaller',
     icon: 'phone',
     tint: 'green',
     description: 'Calls, follow-ups and telecaller performance.',
@@ -105,6 +113,7 @@ export const MODULES: readonly ModuleConfig[] = [
   },
   {
     key: 'appointment',
+    roles: ['admin', 'manager', 'staff'],
     route: 'Appointments',
     label: 'Appointment',
     icon: 'calendar',
@@ -119,6 +128,7 @@ export const MODULES: readonly ModuleConfig[] = [
   },
   {
     key: 'customerManagement',
+    roles: ['admin', 'manager', 'staff'],
     route: 'Customers',
     label: 'Customer Management',
     icon: 'users',
@@ -132,33 +142,9 @@ export const MODULES: readonly ModuleConfig[] = [
     listTitle: 'Customers',
   },
   {
-    key: 'inventory',
-    label: 'Inventory',
-    icon: 'box',
-    tint: 'pink',
-    description: 'Stock levels, low stock and expiry.',
-    stats: [
-      { key: 'value', label: 'Stock value' },
-      { key: 'low', label: 'Low stock' },
-      { key: 'expiring', label: 'Expiring' },
-    ],
-    listTitle: 'Stock items',
-  },
-  {
-    key: 'accountManagement',
-    label: 'Account Management',
-    icon: 'receipt',
-    tint: 'green',
-    description: 'Income, expenses, bills and payments.',
-    stats: [
-      { key: 'income', label: 'Income' },
-      { key: 'expense', label: 'Expense' },
-      { key: 'due', label: 'To collect' },
-    ],
-    listTitle: 'Transactions',
-  },
-  {
     key: 'hrManagement',
+    roles: ['admin', 'hr'],
+    route: 'HRManagement',
     label: 'HR Management',
     icon: 'idCard',
     tint: 'purple',
@@ -172,6 +158,8 @@ export const MODULES: readonly ModuleConfig[] = [
   },
   {
     key: 'franchiseManagement',
+    roles: ['admin'],
+    route: 'Franchise',
     label: 'Franchise Management',
     icon: 'map',
     tint: 'orange',
@@ -185,6 +173,8 @@ export const MODULES: readonly ModuleConfig[] = [
   },
   {
     key: 'branchManagement',
+    roles: ['admin', 'manager'],
+    route: 'Branch',
     label: 'Branch Management',
     icon: 'building',
     tint: 'primary',
@@ -196,24 +186,39 @@ export const MODULES: readonly ModuleConfig[] = [
     ],
     listTitle: 'Branches',
   },
-  {
-    key: 'analysis',
-    label: 'Analysis',
-    icon: 'chart',
-    tint: 'blue',
-    description: 'Reports and trends across the business.',
-    stats: [
-      { key: 'revenue', label: 'Revenue' },
-      { key: 'growth', label: 'Growth' },
-      { key: 'conversion', label: 'Conversion' },
-    ],
-    listTitle: 'Reports',
-  },
 ];
 
-/** Finds a module or a sub menu item by key */
+/* ---------------- menu sent by the server (any role) ---------------- */
+
+const KNOWN_ROUTES: readonly string[] = ['Leads', 'FollowUps', 'Appointments', 'Customers', 'HRManagement', 'Franchise', 'Branch', 'CallCenter'];
+const TINTS: readonly string[] = ['primary', 'blue', 'orange', 'purple', 'green', 'pink'];
+
+const fromServer = (m: ServerMenuItem, access: AccessData): ModuleConfig => {
+  const kids = (m.children ?? []).filter(c => accessAllows(access, c.permission)).map(c => fromServer(c, access));
+  return {
+    key: m.key,
+    label: m.label,
+    icon: m.icon ?? 'grid',
+    tint: (TINTS.includes(m.tint ?? '') ? m.tint : 'primary') as ModuleTint,
+    description: m.description ?? '',
+    stats: [],
+    listTitle: m.label,
+    endpoint: m.endpoint,
+    // a route the app has opens that screen; anything else opens the generic module screen
+    route: KNOWN_ROUTES.includes(m.route ?? '') ? (m.route as ModuleConfig['route']) : undefined,
+    children: kids.length ? kids : undefined,
+  };
+};
+
+/** The drawer items the server sent for this user (null = the server sent no menu) */
+export const serverModules = (access: AccessData | null): readonly ModuleConfig[] | null =>
+  access && access.menu.length > 0
+    ? access.menu.filter(m => accessAllows(access, m.permission)).map(m => fromServer(m, access))
+    : null;
+
+/** Finds a module or a sub menu item by key (server menu first, built-in list when none was sent) */
 export const getModule = (key: string): ModuleConfig | undefined => {
-  for (const m of MODULES) {
+  for (const m of serverModules(getAccess()) ?? MODULES) {
     if (m.key === key) {
       return m;
     }

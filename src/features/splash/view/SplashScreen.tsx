@@ -14,6 +14,7 @@ import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { Routes } from '../../../navigation/routes';
 import { ScreenProps } from '../../../navigation/types';
 import { NavConfigService } from '../../../navigation/dynamic/navConfigStore';
+import { getAccess } from '../../../core/access/accessStore';
 import { NavPlan } from '../../../navigation/dynamic/navPlan';
 import DashboardBackdrop from '../../dashboard/components/common/DashboardBackdrop';
 import { getSessionUser } from '../../login/model/sessionUser';
@@ -91,7 +92,8 @@ const SplashScreen = ({ navigation }: ScreenProps<'Splash'>) => {
       wait(MIN_SPLASH_TIME),
     ]).then(async ([isLoggedIn]) => {
       if (isLoggedIn) {
-        await NavPlan.refresh().catch(() => undefined);
+        const fresh = await AuthService.bootstrap();
+        await NavPlan.refresh(fresh ?? getAccess()).catch(() => undefined);
       }
       if (active) {
         navigation.replace(isLoggedIn ? Routes.MainTabs : Routes.Login);

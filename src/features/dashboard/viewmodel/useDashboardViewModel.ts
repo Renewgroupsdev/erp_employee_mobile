@@ -11,6 +11,10 @@ import { confirmLogout } from '../../login/service/confirmLogout';
 import { setSourceState, useAnySourceLoading } from '../model/sourceStore';
 import { getDataSource } from '../registry/dataSources';
 import { DashboardConfig, DashboardWidgetConfig } from '../types/DashboardTypes';
+import { seedMockApprovals } from '../model/dashboardMock';
+import { useAccess } from '../../../core/access/accessStore';
+import { useRoleGroup } from '../model/roles';
+import { resolveWidgets } from '../registry/serverWidgets';
 
 /** App name shown in the side menu (was MOCK_MANAGER.clinicName; not sent by any API yet) */
 const APP_NAME = 'Renew Plus';
@@ -47,7 +51,11 @@ export const useDashboardViewModel = (config: DashboardConfig) => {
   const notifications = useNotificationsStore();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const widgets = config.widgets;
+  // Widgets: the list the server sent for this user. Only when it sent none: the built-in widgets of this role group.
+  const role = useRoleGroup();
+  const access = useAccess();
+  const widgets = useMemo(() => resolveWidgets(config, access, role), [config, access, role]);
+  useMemo(() => seedMockApprovals(), []);
 
   const sourceKeys = useMemo(
     () => Array.from(new Set(widgets.map(sourceOf).filter((s): s is string => Boolean(s)))),
@@ -99,6 +107,7 @@ export const useDashboardViewModel = (config: DashboardConfig) => {
 
   return {
     config,
+    role,
     widgets,
     user,
     greeting,

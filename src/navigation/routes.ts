@@ -21,6 +21,13 @@ export const Routes = {
   Customers: 'Customers',
   AddTreatment: 'AddTreatment',
   Module: 'Module',
+  HRManagement: 'HRManagement',
+  EmployeeDetail: 'EmployeeDetail',
+  Franchise: 'Franchise',
+  FranchiseDetail: 'FranchiseDetail',
+  Branch: 'Branch',
+  BranchDetail: 'BranchDetail',
+  CallCenter: 'CallCenter',
 } as const;
 
 export type RouteName = (typeof Routes)[keyof typeof Routes];

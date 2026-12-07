@@ -1,3 +1,4 @@
+import type { AccessData } from '../../../core/access/accessStore';
 import type { AppNavConfig } from '../../../navigation/dynamic/navConfig.types';
 
 /** Body sent to ENDPOINTS.LOGIN */
@@ -100,6 +101,8 @@ export interface LoginSession {
   roleKey?: string;
   roles?: (AuthRole | string)[];
   navConfig?: Partial<AppNavConfig>;
+  /** Permissions + menu + dashboard widgets + quick actions sent by the server (null = none sent) */
+  access?: AccessData | null;
 }
 
 export type IdentifierType = 'email' | 'mobile' | 'username';

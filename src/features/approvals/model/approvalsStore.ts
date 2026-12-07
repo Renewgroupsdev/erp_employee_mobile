@@ -56,3 +56,5 @@ export const useApprovalsStore = () => useSyncExternalStore(subscribe, getSnapsh
 
 export const usePendingApprovalCount = () =>
   useApprovalsStore().filter(a => a.status === 'pending').length;
+
+export const getApprovals = () => approvals;

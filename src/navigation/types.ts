@@ -31,6 +31,13 @@ export type RootStackParamList = {
   [Routes.AddTreatment]: undefined;
   /** moduleKey = a key of MODULES (features/modules/model/modules.ts) */
   [Routes.Module]: { moduleKey: string };
+  [Routes.HRManagement]: undefined;
+  [Routes.EmployeeDetail]: { employeeId: string };
+  [Routes.Franchise]: undefined;
+  [Routes.FranchiseDetail]: { franchiseId: string };
+  [Routes.Branch]: undefined;
+  [Routes.BranchDetail]: { branchId: string };
+  [Routes.CallCenter]: undefined;
 };
 
 /** Stack screen props: ({ route, navigation }: ScreenProps<'Profile'>) */

@@ -14,6 +14,7 @@ export const API_CONFIG = {
 export class Endpoints {
   /* ---------- Auth ---------- */
   static readonly LOGIN = 'auth/login'; //            POST
+  static readonly BOOTSTRAP = 'auth/bootstrap'; //        GET (user, permissions, menu, nav of the token's role)
   static readonly LOGOUT = 'auth/logout'; //              POST
 
   /* ---------- Profile ---------- */
@@ -33,6 +34,55 @@ export class Endpoints {
   static readonly ATTENDANCE_CHECK_IN = 'attendance/check-in'; //    POST
   static readonly ATTENDANCE_CHECK_OUT = 'attendance/check-out'; //  POST
   static readonly ATTENDANCE_HISTORY = 'attendance/history'; //      GET  ?page=&per_page=
+
+  /* ---------- Contract endpoints (PROPOSED: see docs/API_COMPLETE_GUIDE.md, used when a service has USE_MOCK = false) ---------- */
+  static readonly DASHBOARD = 'dashboard'; //                     GET (role based numbers)
+  static readonly NOTIFICATIONS = 'notifications'; //             GET
+  static notificationRead = (id: string | number) => `notifications/${id}/read`; // PATCH
+  static readonly NOTIFICATIONS_READ_ALL = 'notifications/read-all'; // POST
+
+  static readonly APPROVALS = 'approvals'; //                     GET ?type=&status=
+  static approvalApprove = (id: string | number) => `approvals/${id}/approve`; // POST
+  static approvalReject = (id: string | number) => `approvals/${id}/reject`; //   POST
+
+  static readonly LEAD_STATS = 'leads/stats'; //                  GET
+  static readonly FOLLOW_UP_STATS = 'follow-ups/stats'; //        GET
+  static followUpNotes = (id: string | number) => `follow-ups/${id}/notes`; // POST
+
+  static readonly CALLS = 'calls'; //                             GET
+  static readonly CALLS_SUMMARY = 'calls/summary'; //             GET
+  static callRecording = (id: string | number) => `calls/${id}/recording`; // GET
+
+  static readonly APPOINTMENTS = 'appointments'; //               GET | POST
+  static appointment = (id: string | number) => `appointments/${id}`; // GET | PUT | DELETE (cancel)
+
+  static readonly CUSTOMERS = 'customers'; //                     GET
+  static customer = (id: string | number) => `customers/${id}`; // GET
+  static customerTreatments = (id: string | number) => `customers/${id}/treatments`; // POST
+
+  static readonly FRANCHISES = 'franchises'; //                   GET
+  static franchise = (id: string | number) => `franchises/${id}`; // GET | DELETE
+  static readonly BRANCHES = 'branches'; //                       GET
+  static branch = (id: string | number) => `branches/${id}`; // GET | DELETE
+
+  static readonly HR_EMPLOYEES = 'hr/employees'; //               GET
+  static hrEmployee = (id: string | number) => `hr/employees/${id}`; // GET
+  static hrEmployeePart = (id: string | number, part: 'profile' | 'attendance' | 'payslips' | 'leaves' | 'appraisals' | 'tasks') =>
+    `hr/employees/${id}/${part}`; // GET
+  static readonly HR_ATTENDANCE = 'hr/attendance'; //             GET ?date=
+  static readonly HR_LEAVE_REQUESTS = 'hr/leave-requests'; //     GET
+  static hrLeaveDecision = (id: string | number, action: 'approve' | 'reject') => `hr/leave-requests/${id}/${action}`; // POST
+  static readonly HR_MANPOWER = 'hr/manpower-requests'; //        GET | POST
+  static hrManpowerDecision = (id: string | number, action: 'approve' | 'reject') => `hr/manpower-requests/${id}/${action}`; // POST
+  static readonly HR_VACANCIES = 'hr/vacancies'; //               GET
+  static readonly HR_CANDIDATES = 'hr/candidates'; //             GET
+  static hrCandidate = (id: string | number) => `hr/candidates/${id}`; // PUT (stage)
+  static readonly HR_PAYROLL = 'hr/payroll'; //                   GET ?month=
+  static readonly HR_PAYROLL_PROCESS = 'hr/payroll/process'; //   POST
+  static readonly HR_APPRAISALS = 'hr/appraisals'; //             GET | POST
+  static hrAppraisalAction = (id: string | number, action: 'approve' | 'release') => `hr/appraisals/${id}/${action}`; // POST
+  static readonly HR_BONUSES = 'hr/bonuses'; //                   GET | POST
+  static hrBonusApprove = (id: string | number) => `hr/bonuses/${id}/approve`; // POST
 }
 
 /** Old name, still works everywhere it is already imported */

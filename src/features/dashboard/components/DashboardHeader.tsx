@@ -4,6 +4,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import { ThemeColors } from '../../../core/theme/colors';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { BellIcon, MenuIcon } from '../../../shared/icons/Icons';
+import GmailIcon from '../../../shared/icons/GmailIcon';
 import HeaderIconButton from './common/HeaderIconButton';
 import { cardShadow } from './common/styleUtils';
 
@@ -11,6 +12,8 @@ interface Props {
   onMenu: () => void;
   unreadCount: number;
   onNotifications: () => void;
+  /** Opens the email app. No handler = no Gmail button. */
+  onMail?: () => void;
   /** Header widgets (e.g. the profile summary) */
   children?: ReactNode;
 }
@@ -23,6 +26,7 @@ const DashboardHeader = ({
   onMenu,
   unreadCount,
   onNotifications,
+  onMail,
   children,
 }: Props) => {
   const styles = useThemedStyles(makeStyles);
@@ -44,12 +48,15 @@ const DashboardHeader = ({
           </View>
         </View>
 
-        <HeaderIconButton
-          Icon={BellIcon}
-          label="Notifications"
-          badge={unreadCount}
-          onPress={onNotifications}
-        />
+        <View style={styles.actions}>
+          {onMail ? <HeaderIconButton Icon={GmailIcon} label="Open email" onPress={onMail} /> : null}
+          <HeaderIconButton
+            Icon={BellIcon}
+            label="Notifications"
+            badge={unreadCount}
+            onPress={onNotifications}
+          />
+        </View>
       </View>
 
       {children}
@@ -83,17 +90,22 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      marginHorizontal: 12,
+      marginHorizontal: 8,
       gap: 8,
     },
+    // Gmail + bell side by side (the logo shrinks to make room)
+    actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     // Light: blends into the white header. Dark: white plate keeps the logo's true colors.
     logoPlate: {
+      flexShrink: 1,
+      width: '100%',
+      maxWidth: 170,
       backgroundColor: '#FFFFFF',
       borderRadius: 12,
       paddingHorizontal: isDark ? 10 : 0,
       paddingVertical: isDark ? 5 : 0,
     },
-    logo: { width: 170, height: 40 },
+    logo: { width: '100%', height: 40 },
     bellSpace: { width: 44, height: 44 },
   });
 

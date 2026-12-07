@@ -131,6 +131,9 @@ const subscribe = (l: () => void) => {
 };
 const emit = () => listeners.forEach(l => l());
 
+/** Read the list outside React (used by appointmentsService mock mode) */
+export const getAppointments = () => items;
+
 export const useAppointments = () => useSyncExternalStore(subscribe, () => items);
 
 export const addAppointment = (input: Omit<Appointment, 'id' | 'status' | 'payment'>): Appointment => {

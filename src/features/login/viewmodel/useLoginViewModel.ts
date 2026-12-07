@@ -209,13 +209,14 @@ export const useLoginViewModel = () => {
         session.refreshToken,
         user,
         session.roleId,
+        session.access,
       );
 
       // Login time + location for the Attendance history (runs in the background)
       AttendanceService.recordLogin(location.coords).catch(() => undefined);
 
       // 5. Open the tabs (one dashboard for everyone)
-      await NavPlan.open(session.navConfig);
+      await NavPlan.open(session.navConfig, session.access);
     } finally {
       submittingRef.current = false;
     }

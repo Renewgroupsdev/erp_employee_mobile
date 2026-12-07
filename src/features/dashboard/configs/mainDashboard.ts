@@ -1,100 +1,79 @@
 import { DASHBOARD_STATS_SOURCE } from '../registry/dataSources';
-import { ALL_QUICK_ACTIONS } from '../registry/quickActions';
+import { pickQuickActions } from '../registry/quickActions';
 import { DashboardConfig } from '../types/DashboardTypes';
 
-/** THE dashboard, described as data. Every user gets this one. */
+/**
+ * THE dashboard, described as data. Every role gets this ONE config;
+ * a widget with `roles` shows only for those role groups (model/roles.ts).
+ *
+ *   admin       company-wide: approvals, KPIs, team, revenue, branches
+ *   manager     branch: approvals, KPIs, team, walk-ins, calls, stock
+ *   hr          HR desk: leave approvals, HR queues, team attendance
+ *   telecaller  my calls, follow-ups, leads
+ *   staff       my day, appointments, customers
+ *
+ * To add a role-specific block: add a widget with `roles`. Nothing else.
+ */
 export const mainDashboard: DashboardConfig = {
   id: 'main',
   title: 'Dashboard',
   widgets: [
+    { key: 'profileSummary', type: 'PROFILE_SUMMARY', placement: 'header' },
+
+    /* ---- Title row (changes with the role) ---- */
+    { key: 'titleAdmin', type: 'SECTION_HEADER', placement: 'fixed', roles: ['admin'], settings: { title: 'Company overview', chip: 'Today' } },
+    { key: 'titleManager', type: 'SECTION_HEADER', placement: 'fixed', roles: ['manager'], settings: { title: 'Branch details', chip: 'Today' } },
+    { key: 'titleHr', type: 'SECTION_HEADER', placement: 'fixed', roles: ['hr'], settings: { title: 'HR desk', chip: 'Today' } },
+    { key: 'titleTele', type: 'SECTION_HEADER', placement: 'fixed', roles: ['telecaller'], settings: { title: 'My calls & leads', chip: 'Today' } },
+    { key: 'titleStaff', type: 'SECTION_HEADER', placement: 'fixed', roles: ['staff'], settings: { title: 'My day', chip: 'Today' } },
+
+    /* ---- 1. Approvals first (roles that can approve) ---- */
+    { key: 'approvalHub', type: 'APPROVAL_HUB', placement: 'scroll', roles: ['admin', 'manager', 'hr'] },
+
+    /* ---- 2. My day (everyone) ---- */
+    { key: 'myDay', type: 'MY_DAY', placement: 'scroll' },
+
+    /* ---- 3. The numbers this role needs ---- */
+    { key: 'kpiAdmin', type: 'KPI_STRIP', placement: 'scroll', roles: ['admin'], settings: { title: 'Key numbers', subtitle: 'All branches' } },
+    { key: 'kpiManager', type: 'KPI_STRIP', placement: 'scroll', roles: ['manager'], settings: { title: 'Key numbers', subtitle: 'Your branch today' } },
+    { key: 'kpiHr', type: 'KPI_STRIP', placement: 'scroll', roles: ['hr'], settings: { title: 'HR numbers', subtitle: 'People, payroll and hiring' } },
+    { key: 'kpiTele', type: 'KPI_STRIP', placement: 'scroll', roles: ['telecaller'], settings: { title: 'My numbers', subtitle: 'Calls and follow-ups' } },
+    { key: 'kpiStaff', type: 'KPI_STRIP', placement: 'scroll', roles: ['staff'], settings: { title: 'My numbers', subtitle: 'This week' } },
+
+    /* ---- 4. Team ---- */
+    { key: 'teamAttendance', type: 'TEAM_ATTENDANCE', placement: 'scroll', roles: ['admin', 'manager', 'hr'] },
+
+    /* ---- 5. Business detail ---- */
+    { key: 'dashboardStats', type: 'BRANCH_INSIGHTS', placement: 'scroll', roles: ['admin', 'manager'], source: DASHBOARD_STATS_SOURCE },
+    { key: 'revenueHeader', type: 'SECTION_HEADER', placement: 'scroll', roles: ['admin', 'manager'], settings: { title: 'Revenue and growth overview' } },
+    { key: 'revenueOverview', type: 'REVENUE_OVERVIEW', placement: 'scroll', roles: ['admin', 'manager'], source: DASHBOARD_STATS_SOURCE },
+    { key: 'leadSources', type: 'LEAD_SOURCES', placement: 'scroll', roles: ['admin', 'manager', 'telecaller'], source: DASHBOARD_STATS_SOURCE },
+    { key: 'walkIns', type: 'WALKIN_SUMMARY', placement: 'scroll', roles: ['admin', 'manager', 'staff'], source: DASHBOARD_STATS_SOURCE },
+    { key: 'callCenter', type: 'CALL_CENTER', placement: 'scroll', roles: ['admin', 'manager', 'telecaller'], source: DASHBOARD_STATS_SOURCE },
+    { key: 'stockAlerts', type: 'STOCK_ALERTS', placement: 'scroll', roles: ['admin', 'manager'], source: DASHBOARD_STATS_SOURCE },
+
+    /* ---- Quick actions: not drawn on the dashboard, they feed the bottom bar's Quick button ---- */
     {
-      key: 'profileSummary',
-      type: 'PROFILE_SUMMARY',
-      placement: 'header',
+      key: 'quickAdmin', type: 'QUICK_ACTIONS', placement: 'hidden', roles: ['admin'],
+      settings: { actions: pickQuickActions(['approvals', 'hr', 'branch', 'franchise', 'leads', 'callCenter', 'attendance', 'notifications', 'profile']) },
     },
     {
-      key: 'sectionHeader',
-      type: 'SECTION_HEADER',
-      placement: 'fixed',
-      settings: { title: 'Branch details', chip: 'Today' },
+      key: 'quickManager', type: 'QUICK_ACTIONS', placement: 'hidden', roles: ['manager'],
+      settings: { actions: pickQuickActions(['approvals', 'appointments', 'customers', 'leads', 'followUps', 'callCenter', 'attendance', 'notifications', 'profile']) },
     },
     {
-      key: 'approvals',
-      type: 'APPROVALS_BANNER',
-      placement: 'fixed',
+      key: 'quickHr', type: 'QUICK_ACTIONS', placement: 'hidden', roles: ['hr'],
+      settings: { actions: pickQuickActions(['approvals', 'hr', 'attendance', 'notifications', 'profile']) },
     },
     {
-      key: 'dashboardStats',
-      type: 'BRANCH_INSIGHTS',
-      placement: 'scroll',
-      source: DASHBOARD_STATS_SOURCE,
+      key: 'quickTele', type: 'QUICK_ACTIONS', placement: 'hidden', roles: ['telecaller'],
+      settings: { actions: pickQuickActions(['callCenter', 'leads', 'followUps', 'attendance', 'notifications', 'profile']) },
+    },
+    {
+      key: 'quickStaff', type: 'QUICK_ACTIONS', placement: 'hidden', roles: ['staff'],
+      settings: { actions: pickQuickActions(['appointments', 'customers', 'attendance', 'notifications', 'profile']) },
     },
 
-    // Quick actions: fed by the shared
-    // catalog (registry/quickActions.ts).
-    // Not drawn on the dashboard (no tiles): it only feeds the bottom bar's Quick button.
-    {
-      key: 'quickActions',
-      type: 'QUICK_ACTIONS',
-      placement: 'hidden',
-      // Every action of the shared catalog
-      // (a new catalog action shows up here automatically).
-      // scrollable: the full list sits in its own fixed-height panel that scrolls.
-      // 232 = exactly 3 rows of 2 tiles: Leads ... Branch show first; scroll down for
-      // Approvals, Attendance, Notifications, My profile (catalog order).
-      settings: { actions: ALL_QUICK_ACTIONS },
-    },
-
-    // Revenue and growth overview: chart (Income / Expense) + key insight + four stat cards
-    {
-      key: 'revenueHeader',
-      type: 'SECTION_HEADER',
-      placement: 'scroll',
-      settings: { title: 'Revenue and growth overview' },
-    },
-    {
-      key: 'revenueOverview',
-      type: 'REVENUE_OVERVIEW',
-      placement: 'scroll',
-      source: DASHBOARD_STATS_SOURCE,
-    },
-
-    // Lead sources: donut + ranked list
-    {
-      key: 'leadSources',
-      type: 'LEAD_SOURCES',
-      placement: 'scroll',
-      source: DASHBOARD_STATS_SOURCE,
-    },
-
-    // Walk-in customers today
-    {
-      key: 'walkIns',
-      type: 'WALKIN_SUMMARY',
-      placement: 'scroll',
-      source: DASHBOARD_STATS_SOURCE,
-    },
-
-    // Call Center (hidden when the API sends no call center data)
-    {
-      key: 'callCenter',
-      type: 'CALL_CENTER',
-      placement: 'scroll',
-      source: DASHBOARD_STATS_SOURCE,
-    },
-
-    // Stock Alerts + Running low + Expiring soon (every part hidden when its data is missing)
-    {
-      key: 'stockAlerts',
-      type: 'STOCK_ALERTS',
-      placement: 'scroll',
-      source: DASHBOARD_STATS_SOURCE,
-    },
-
-    {
-      key: 'branchSheets',
-      type: 'BRANCH_SHEETS',
-      placement: 'overlay',
-    },
+    { key: 'branchSheets', type: 'BRANCH_SHEETS', placement: 'overlay' },
   ],
 };

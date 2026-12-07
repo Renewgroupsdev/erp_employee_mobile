@@ -17,9 +17,10 @@ import { ThemeColors } from '../../../../core/theme/colors';
 import { useAppThemeContext } from '../../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../../core/theme/useThemedStyles';
 import { ICON_REGISTRY } from '../../../../navigation/dynamic/iconRegistry';
-import { HOME_KEY, MODULES, ModuleConfig } from '../../../modules/model/modules';
+import { HOME_KEY, ModuleConfig } from '../../../modules/model/modules';
 import { ChevronRightIcon, GridIcon, LogoutIcon } from '../../../../shared/icons/Icons';
 import { EmployeeProfile } from '../../model/dashboard.types';
+import { useMenuModules } from '../../../modules/model/useMenuModules';
 
 interface Props {
   visible: boolean;
@@ -49,9 +50,11 @@ const DRAWER_WIDTH = Math.min(320, Dimensions.get('window').width * 0.8);
 const SideMenu = ({ visible, manager, initials, activeTab, onClose, onNavigate, onClosed, onLogout }: Props) => {
   const { colors } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
+  const modules = useMenuModules();
+  // Home + the menu the server sent for this user (built-in list only when none was sent)
   const items: readonly Pick<ModuleConfig, 'key' | 'label' | 'icon' | 'children'>[] = [
     { key: HOME_KEY, label: 'Home', icon: 'home' },
-    ...MODULES,
+    ...modules,
   ];
   // Menu items with a sub menu that are open right now
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());

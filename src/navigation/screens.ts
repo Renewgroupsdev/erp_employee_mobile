@@ -20,6 +20,13 @@ import AppointmentsScreen from '../features/appointments/view/AppointmentsScreen
 import ModuleScreen from '../features/modules/view/ModuleScreen';
 import AddAppointmentScreen from '../features/appointments/view/AddAppointmentScreen';
 import CustomersScreen from '../features/customers/view/CustomersScreen';
+import HRManagementScreen from '../features/hr/view/HRManagementScreen';
+import FranchiseScreen from '../features/franchise/view/FranchiseScreen';
+import FranchiseDetailScreen from '../features/franchise/view/FranchiseDetailScreen';
+import BranchScreen from '../features/branch/view/BranchScreen';
+import BranchDetailScreen from '../features/branch/view/BranchDetailScreen';
+import CallCenterScreen from '../features/callcenter/view/CallCenterScreen';
+import EmployeeDetailScreen from '../features/hr/view/EmployeeDetailScreen';
 import AddTreatmentScreen from '../features/customers/view/AddTreatmentScreen';
 
 type ScreenConfig = {
@@ -116,6 +123,42 @@ export const screens: ScreenConfig[] = [
     name: Routes.AddAppointment,
     component: AddAppointmentScreen,
     options: { title: 'Add appointment' },
+  },
+  {
+    name: Routes.HRManagement,
+    component: HRManagementScreen,
+    options: { title: 'HR Management' },
+  },
+  {
+    name: Routes.EmployeeDetail,
+    component: EmployeeDetailScreen,
+    // Has its own blue header with a close button
+    options: { headerShown: false, animation: 'slide_from_bottom' },
+  },
+  {
+    name: Routes.Franchise,
+    component: FranchiseScreen,
+    options: { title: 'Franchise Management' },
+  },
+  {
+    name: Routes.FranchiseDetail,
+    component: FranchiseDetailScreen,
+    options: { title: 'Franchise Details' },
+  },
+  {
+    name: Routes.Branch,
+    component: BranchScreen,
+    options: { title: 'Branch Management' },
+  },
+  {
+    name: Routes.BranchDetail,
+    component: BranchDetailScreen,
+    options: { title: 'Branch Details' },
+  },
+  {
+    name: Routes.CallCenter,
+    component: CallCenterScreen,
+    options: { title: 'Call Center' },
   },
   {
     // ONE reusable screen for every drawer menu item (Lead Management, Inventory, ...)

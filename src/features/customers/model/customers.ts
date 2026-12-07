@@ -137,6 +137,9 @@ const subscribe = (l: () => void) => {
 };
 const emit = () => listeners.forEach(l => l());
 
+/** Read the list outside React (used by customersService mock mode) */
+export const getCustomers = () => items;
+
 export const useCustomers = () => useSyncExternalStore(subscribe, () => items);
 
 export const isTreatmentDone = (t?: CurrentTreatment) => !t || t.sittings.every(x => x.status === 'completed');
