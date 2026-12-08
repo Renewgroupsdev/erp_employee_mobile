@@ -27,6 +27,8 @@ import BranchScreen from '../features/branch/view/BranchScreen';
 import BranchDetailScreen from '../features/branch/view/BranchDetailScreen';
 import CallCenterScreen from '../features/callcenter/view/CallCenterScreen';
 import EmployeeDetailScreen from '../features/hr/view/EmployeeDetailScreen';
+import GmailDetailScreen from '../features/gmail/view/GmailDetailScreen';
+import GmailInboxScreen from '../features/gmail/view/GmailInboxScreen';
 import AddTreatmentScreen from '../features/customers/view/AddTreatmentScreen';
 
 type ScreenConfig = {
@@ -154,6 +156,17 @@ export const screens: ScreenConfig[] = [
     name: Routes.BranchDetail,
     component: BranchDetailScreen,
     options: { title: 'Branch Details' },
+  },
+  {
+    name: Routes.GmailInbox,
+    component: GmailInboxScreen,
+    // Draws its own header (title, search, account avatar)
+    options: { headerShown: false },
+  },
+  {
+    name: Routes.GmailDetail,
+    component: GmailDetailScreen,
+    options: { headerShown: false },
   },
   {
     name: Routes.CallCenter,

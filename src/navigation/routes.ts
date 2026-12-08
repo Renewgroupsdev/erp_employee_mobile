@@ -28,6 +28,8 @@ export const Routes = {
   Branch: 'Branch',
   BranchDetail: 'BranchDetail',
   CallCenter: 'CallCenter',
+  GmailInbox: 'GmailInbox',
+  GmailDetail: 'GmailDetail',
 } as const;
 
 export type RouteName = (typeof Routes)[keyof typeof Routes];

@@ -12,7 +12,7 @@ interface Props {
   onMenu: () => void;
   unreadCount: number;
   onNotifications: () => void;
-  /** Opens the email app. No handler = no Gmail button. */
+  /** Opens the in-app Gmail inbox. No handler = no Gmail button. */
   onMail?: () => void;
   /** Header widgets (e.g. the profile summary) */
   children?: ReactNode;
@@ -49,7 +49,7 @@ const DashboardHeader = ({
         </View>
 
         <View style={styles.actions}>
-          {onMail ? <HeaderIconButton Icon={GmailIcon} label="Open email" onPress={onMail} /> : null}
+          {onMail ? <HeaderIconButton Icon={GmailIcon} label="Open Gmail inbox" onPress={onMail} /> : null}
           <HeaderIconButton
             Icon={BellIcon}
             label="Notifications"

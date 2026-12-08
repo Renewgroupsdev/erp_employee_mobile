@@ -2,6 +2,7 @@ import { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/n
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Routes } from './routes';
+import type { GmailMessage } from '../features/gmail/model/gmail.types';
 
 /** Tabs are dynamic: any tab key, optional params */
 export type MainTabParamList = Record<string, Record<string, unknown> | undefined>;
@@ -38,6 +39,8 @@ export type RootStackParamList = {
   [Routes.Branch]: undefined;
   [Routes.BranchDetail]: { branchId: string };
   [Routes.CallCenter]: undefined;
+  [Routes.GmailInbox]: undefined;
+  [Routes.GmailDetail]: { message: GmailMessage };
 };
 
 /** Stack screen props: ({ route, navigation }: ScreenProps<'Profile'>) */
