@@ -1,8 +1,10 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { AppAlert } from '../../../shared/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ApprovalsService } from '../service/approvalsService';
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
@@ -13,7 +15,7 @@ import {
   APPROVAL_LABELS,
   ApprovalRequest,
   ApprovalType,
-  decideApproval,
+  setApprovals,
   useApprovalsStore,
 } from '../model/approvalsStore';
 
@@ -26,6 +28,33 @@ const ApprovalsScreen = ({ route }: ScreenProps<'Approvals'>) => {
   const all = useApprovalsStore();
   const [filter, setFilter] = useState<Filter>(route.params?.type ?? 'all');
   const [showDone, setShowDone] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // GET approvals every time the screen is shown (apiClient logs the request in __DEV__)
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setError(null);
+    try {
+      const page = await ApprovalsService.list({ perPage: 100 }, signal);
+      setApprovals(page.items);
+    } catch (e) {
+      if ((e as { isCancelled?: boolean })?.isCancelled) {
+        return;
+      }
+      setError(e instanceof Error ? e.message : 'Could not load approvals.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      const ctrl = new AbortController();
+      load(ctrl.signal);
+      return () => ctrl.abort();
+    }, [load]),
+  );
 
   const pendingOf = useCallback(
     (f: Filter) => all.filter(a => a.status === 'pending' && (f === 'all' || a.type === f)).length,
@@ -49,7 +78,18 @@ const ApprovalsScreen = ({ route }: ScreenProps<'Approvals'>) => {
       {
         text: verb,
         style: status === 'rejected' ? 'destructive' : 'default',
-        onPress: () => decideApproval(item.id, status),
+        onPress: async () => {
+          try {
+            // POST approvals/{id}/approve | reject (the store is updated after the server accepts)
+            if (status === 'approved') {
+              await ApprovalsService.approve(item.id);
+            } else {
+              await ApprovalsService.reject(item.id, 'Rejected from the mobile app');
+            }
+          } catch (e) {
+            AppAlert.show(`Could not ${verb.toLowerCase()}`, e instanceof Error ? e.message : 'Try again.', [{ text: 'OK' }]);
+          }
+        },
       },
     ]);
   }, []);
@@ -113,12 +153,26 @@ const ApprovalsScreen = ({ route }: ScreenProps<'Approvals'>) => {
         renderItem={renderItem}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>{showDone ? 'Nothing here yet' : 'All caught up'}</Text>
-            <Text style={styles.emptyText}>
-              {showDone ? 'Approved and rejected requests show here.' : 'No requests waiting for you.'}
+            <Text style={styles.emptyTitle}>
+              {loading ? 'Loading...' : error ? 'Could not load approvals' : showDone ? 'Nothing here yet' : 'All caught up'}
             </Text>
+            <Text style={styles.emptyText}>
+              {loading
+                ? 'Please wait.'
+                : error
+                  ? error
+                  : showDone
+                    ? 'Approved and rejected requests show here.'
+                    : 'No requests waiting for you.'}
+            </Text>
+            {error && !loading ? (
+              <Pressable onPress={() => { setLoading(true); load(); }} accessibilityRole="button" style={[styles.btn, styles.approveBtn, { flex: 0, paddingHorizontal: 24, marginTop: 12 }]}>
+                <Text style={styles.approveText}>Retry</Text>
+              </Pressable>
+            ) : null}
           </View>
         }
       />

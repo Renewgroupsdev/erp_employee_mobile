@@ -1,28 +1,18 @@
-import React, { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { memo, useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
+import { CallCenterService } from '../service/callCenterService';
 import { ICON_REGISTRY } from '../../../navigation/dynamic/iconRegistry';
-import { BellIcon, BuildingIcon, CloseIcon, GridIcon, PhoneIcon } from '../../../shared/icons/Icons';
+import { BuildingIcon, CloseIcon, GridIcon } from '../../../shared/icons/Icons';
 import { cardShadow, getTint, Tint } from '../../../shared/ui/tint';
 import { SearchIcon } from '../../leads/view/components/leadIcons';
-import {
-  CALL_SUMMARY,
-  CallAlert,
-  CallRecord,
-  SAMPLE_ALERTS,
-  SAMPLE_CALLS,
-  SAMPLE_TELECALLERS,
-  Telecaller,
-} from '../model/calls';
+import { CallRecord, CallSummary } from '../model/calls';
 
-type TabKey = 'overview' | 'history' | 'alerts' | 'telecallers';
-const AVATAR_TINTS: Tint[] = ['blue', 'green', 'orange', 'purple', 'pink', 'primary'];
-const initialsOf = (n: string) => n.split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase()).join('');
-
+type TabKey = 'overview' | 'history';
 const Tile = memo(({ label, value, caption, tint, icon }: { label: string; value: string; caption: string; tint: Tint; icon: string }) => {
   const { colors } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
@@ -52,7 +42,7 @@ const Pill = memo(({ label, tint }: { label: string; tint: Tint }) => {
   );
 });
 
-const CallCard = memo(({ c }: { c: CallRecord }) => {
+const CallCard = memo(({ c, onPlay }: { c: CallRecord; onPlay: (id: string) => void }) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const missed = c.status === 'Missed';
@@ -80,128 +70,101 @@ const CallCard = memo(({ c }: { c: CallRecord }) => {
           <Text style={styles.sub}>{c.branch === '-' ? 'No branch' : c.branch} · {c.date}</Text>
         </View>
         {c.recording ? (
-          <View style={styles.play}><Text style={styles.playText}>▶  Recording</Text></View>
+          <Pressable onPress={() => onPlay(c.id)} style={styles.play} accessibilityRole="button"><Text style={styles.playText}>▶  Recording</Text></Pressable>
         ) : null}
       </View>
     </View>
   );
 });
 
-const AlertCard = memo(({ a, onState }: { a: CallAlert; onState: (id: string, s: CallAlert['state']) => void }) => {
-  const { colors, isDark } = useAppThemeContext();
-  const styles = useThemedStyles(makeStyles);
-  const tint: Tint = a.state === 'Open' ? 'orange' : a.state === 'Acknowledged' ? 'blue' : 'green';
-  return (
-    <View style={[styles.card, cardShadow(colors, isDark, false)]}>
-      <View style={styles.cardTop}>
-        <View style={[styles.icon, { backgroundColor: getTint(colors, 'orange').bg }]}><BellIcon color={getTint(colors, 'orange').fg} size={20} /></View>
-        <View style={styles.flex}>
-          <Text style={styles.name}>{a.title}</Text>
-          <Text style={styles.sub}>{a.time}</Text>
-        </View>
-        <Pill label={a.state} tint={tint} />
-      </View>
-      <Text style={styles.message}>{a.message}</Text>
-      {a.state !== 'Resolved' ? (
-        <View style={styles.actions}>
-          <Pressable onPress={() => Linking.openURL(`tel:${a.callbackPhone}`)} style={[styles.act, styles.actPrimary]} accessibilityRole="button">
-            <PhoneIcon color={colors.onPrimary} size={15} />
-            <Text style={styles.actPrimaryText}>Call back</Text>
-          </Pressable>
-          {a.state === 'Open' ? (
-            <Pressable onPress={() => onState(a.id, 'Acknowledged')} style={[styles.act, styles.actSoft]} accessibilityRole="button"><Text style={styles.actSoftText}>Acknowledge</Text></Pressable>
-          ) : null}
-          <Pressable onPress={() => onState(a.id, 'Resolved')} style={[styles.act, styles.actSoft]} accessibilityRole="button"><Text style={styles.actSoftText}>Resolve</Text></Pressable>
-        </View>
-      ) : null}
-    </View>
-  );
-});
-
-const TelecallerCard = memo(({ t }: { t: Telecaller }) => {
-  const { colors, isDark } = useAppThemeContext();
-  const styles = useThemedStyles(makeStyles);
-  const av = getTint(colors, AVATAR_TINTS[Number(t.id.slice(1)) % AVATAR_TINTS.length]);
-  return (
-    <View style={[styles.card, cardShadow(colors, isDark, false)]}>
-      <View style={styles.cardTop}>
-        <View style={[styles.icon, { backgroundColor: av.bg, borderRadius: 22 }]}><Text style={[styles.iconText, { color: av.fg, fontSize: 15 }]}>{initialsOf(t.name)}</Text></View>
-        <View style={styles.flex}>
-          <Text style={styles.name} numberOfLines={1}>{t.name}</Text>
-          <Text style={styles.sub}>{t.phone} · {t.branch}</Text>
-        </View>
-        <Pill label={t.online ? 'Online' : 'Offline'} tint={t.online ? 'green' : 'pink'} />
-      </View>
-      <View style={styles.footRow}>
-        <View style={styles.box2}>
-          <Text style={styles.label}>Current call</Text><Text style={styles.value}>{t.currentCall}</Text>
-        </View>
-        <View style={styles.box2}>
-          <Text style={styles.label}>Assigned leads</Text><Text style={styles.value}>{t.leads}</Text>
-        </View>
-        <Pressable onPress={() => Linking.openURL(`tel:${t.phone}`)} style={styles.roundBtn} accessibilityRole="button" accessibilityLabel={`Call ${t.name}`}>
-          <PhoneIcon color={colors.primary} size={17} />
-        </Pressable>
-      </View>
-    </View>
-  );
-});
-
 /**
- * Call Center (TeleCaller): Overview, Call History, Branch Alerts and Telecallers tabs.
- * Mock data now; alerts can be acknowledged / resolved on this screen.
+ * Call Center (TeleCaller): Overview and Call History tabs (calls + summary from the API).
  */
 const CallCenterScreen = () => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<TabKey>('overview');
-  const [alerts, setAlerts] = useState<CallAlert[]>([...SAMPLE_ALERTS]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'All' | 'Completed' | 'Missed'>('All');
 
-  const onState = useCallback((id: string, s: CallAlert['state']) => setAlerts(l => l.map(a => (a.id === id ? { ...a, state: s } : a))), []);
-  const openAlerts = alerts.filter(a => a.state === 'Open').length;
-  const S = CALL_SUMMARY;
+  const [S, setSummary] = useState<CallSummary | null>(null);
+  const [calls, setCalls] = useState<CallRecord[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
 
-  const q = query.trim().toLowerCase();
-  const calls = useMemo(
-    () => SAMPLE_CALLS.filter(c => (filter === 'All' || c.status === filter) && (!q || [c.customer, c.phone, c.telecaller, c.id].some(v => v.toLowerCase().includes(q)))),
-    [filter, q],
-  );
+  const q = query.trim();
 
-  const tabs: { key: TabKey; label: string; badge?: number }[] = [
+  // Overview tiles: GET calls/summary
+  useEffect(() => {
+    const ctrl = new AbortController();
+    CallCenterService.summary(undefined, ctrl.signal).then(setSummary).catch(() => setSummary(null));
+    return () => ctrl.abort();
+  }, [reload]);
+
+  // Call history: GET calls?search=&status=
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      setLoading(true);
+      setError(null);
+      CallCenterService.list({ search: q, status: filter }, ctrl.signal)
+        .then(p => {
+          setCalls(p.items);
+          setTotal(p.pagination?.total ?? p.items.length);
+        })
+        .catch(e => {
+          if (!ctrl.signal.aborted) {
+            setError(e instanceof Error ? e.message : 'Could not load calls.');
+          }
+        })
+        .finally(() => {
+          if (!ctrl.signal.aborted) {
+            setLoading(false);
+          }
+        });
+    }, q ? 400 : 0);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [q, filter, reload]);
+  const refresh = useCallback(() => setReload(x => x + 1), []);
+  const onPlay = useCallback((id: string) => {
+    CallCenterService.recordingUrl(id)
+      .then(r => (r.url ? Linking.openURL(r.url) : Alert.alert('Recording', 'Recording is not available.')))
+      .catch(e => Alert.alert('Recording', e instanceof Error ? e.message : 'Could not load recording.'));
+  }, []);
+  const n = (v?: number) => (v === undefined || v === null ? '-' : String(v));
+
+  const tabs: { key: TabKey; label: string }[] = [
     { key: 'overview', label: 'Overview' },
     { key: 'history', label: 'Call History' },
-    { key: 'alerts', label: 'Branch Alerts', badge: openAlerts },
-    { key: 'telecallers', label: 'Telecallers' },
   ];
   const pad = { padding: 16, paddingBottom: insets.bottom + 32, gap: 12 } as const;
 
   const overview = (
-    <ScrollView contentContainerStyle={pad} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={pad} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}>
       <View style={styles.tiles}>
-        <Tile label="Total calls" value={String(S.total)} caption="Last 30 days" tint="blue" icon="phone" />
-        <Tile label="Inbound" value={String(S.inbound)} caption="Customer calls" tint="primary" icon="refresh" />
-        <Tile label="Outbound" value={String(S.outbound)} caption="Telecaller calls" tint="purple" icon="target" />
-        <Tile label="Answered" value={String(S.answered)} caption={`${S.answerRate}% answer rate`} tint="green" icon="check" />
-        <Tile label="Missed" value={String(S.missed)} caption="Needs attention" tint="orange" icon="clock" />
-        <Tile label="Appointments" value={String(S.appointments)} caption={`${S.converted} converted · ${S.followUps} follow-ups`} tint="green" icon="calendar" />
-        <Tile label="Avg talk time" value={S.avgTalk} caption="Per answered call" tint="blue" icon="clock" />
-        <Tile label="Open alerts" value={String(openAlerts)} caption="Branch head" tint="orange" icon="bell" />
+        <Tile label="Total calls" value={n(S?.total)} caption="Last 30 days" tint="blue" icon="phone" />
+        <Tile label="Inbound" value={n(S?.inbound)} caption="Customer calls" tint="primary" icon="refresh" />
+        <Tile label="Outbound" value={n(S?.outbound)} caption="Telecaller calls" tint="purple" icon="target" />
+        <Tile label="Answered" value={n(S?.answered)} caption={S ? `${S.answerRate}% answer rate` : '-'} tint="green" icon="check" />
+        <Tile label="Missed" value={n(S?.missed)} caption="Needs attention" tint="orange" icon="clock" />
+        <Tile label="Appointments" value={n(S?.appointments)} caption={S ? `${S.converted} converted · ${S.followUps} follow-ups` : '-'} tint="green" icon="calendar" />
+        <Tile label="Avg talk time" value={S?.avgTalk ?? '-'} caption="Per answered call" tint="blue" icon="clock" />
       </View>
 
       <View style={styles.secRow}>
         <View><Text style={styles.secTitle}>Recent calls</Text><Text style={styles.sub}>Live call activity</Text></View>
         <Pressable onPress={() => setTab('history')} accessibilityRole="button"><Text style={styles.link}>View all</Text></Pressable>
       </View>
-      {SAMPLE_CALLS.slice(0, 3).map(c => <CallCard key={c.id} c={c} />)}
-
-      <View style={styles.secRow}>
-        <View><Text style={styles.secTitle}>Branch alerts</Text><Text style={styles.sub}>Missed / rejected / unassigned calls</Text></View>
-        <Pressable onPress={() => setTab('alerts')} accessibilityRole="button"><Text style={styles.link}>Open</Text></Pressable>
-      </View>
-      {alerts.slice(0, 1).map(a => <AlertCard key={a.id} a={a} onState={onState} />)}
+      {loading && calls.length === 0 ? <ActivityIndicator color={colors.primary} /> : null}
+      {error ? <Pressable onPress={refresh}><Text style={styles.empty}>{error} Tap to retry.</Text></Pressable> : null}
+      {!loading && !error && calls.length === 0 ? <Text style={styles.empty}>No calls found.</Text> : null}
+      {calls.slice(0, 3).map(c => <CallCard key={c.id} c={c} onPlay={onPlay} />)}
     </ScrollView>
   );
 
@@ -209,7 +172,7 @@ const CallCenterScreen = () => {
     <FlatList
       data={calls}
       keyExtractor={c => c.id}
-      renderItem={({ item }) => <CallCard c={item} />}
+      renderItem={({ item }) => <CallCard c={item} onPlay={onPlay} />}
       ListHeaderComponent={
         <View style={styles.header}>
           <View style={[styles.search, cardShadow(colors, isDark, true)]}>
@@ -229,34 +192,12 @@ const CallCenterScreen = () => {
           </View>
           <View style={styles.countRow}>
             <Text style={styles.secTitle}>Call History</Text>
-            <View style={styles.countBadge}><Text style={styles.countText}>{calls.length} of {S.total}</Text></View>
+            <View style={styles.countBadge}><Text style={styles.countText}>{calls.length} of {total}</Text></View>
           </View>
         </View>
       }
-      ListEmptyComponent={<Text style={styles.empty}>No calls found.</Text>}
-      contentContainerStyle={pad}
-      showsVerticalScrollIndicator={false}
-    />
-  );
-
-  const alertsView = (
-    <ScrollView contentContainerStyle={pad} showsVerticalScrollIndicator={false}>
-      <View><Text style={styles.secTitle}>Branch Head Alerts</Text><Text style={styles.sub}>Escalations generated by missed or rejected calls.</Text></View>
-      {alerts.length === 0 ? <Text style={styles.empty}>No alerts.</Text> : alerts.map(a => <AlertCard key={a.id} a={a} onState={onState} />)}
-    </ScrollView>
-  );
-
-  const telecallers = (
-    <FlatList
-      data={SAMPLE_TELECALLERS}
-      keyExtractor={t => t.id}
-      renderItem={({ item }) => <TelecallerCard t={item} />}
-      ListHeaderComponent={
-        <View style={styles.countRow}>
-          <Text style={styles.secTitle}>Telecallers</Text>
-          <View style={styles.countBadge}><Text style={styles.countText}>{SAMPLE_TELECALLERS.length} agents</Text></View>
-        </View>
-      }
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />}
+      ListEmptyComponent={error ? <Pressable onPress={refresh}><Text style={styles.empty}>{error} Tap to retry.</Text></Pressable> : loading ? <ActivityIndicator color={colors.primary} style={{ padding: 24 }} /> : <Text style={styles.empty}>No calls found.</Text>}
       contentContainerStyle={pad}
       showsVerticalScrollIndicator={false}
     />
@@ -271,13 +212,12 @@ const CallCenterScreen = () => {
             return (
               <Pressable key={t.key} onPress={() => setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.tab, on && styles.tabOn]}>
                 <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>
-                {t.badge ? <View style={styles.badge}><Text style={styles.badgeText}>{t.badge}</Text></View> : null}
               </Pressable>
             );
           })}
         </ScrollView>
       </View>
-      {tab === 'overview' ? overview : tab === 'history' ? history : tab === 'alerts' ? alertsView : telecallers}
+      {tab === 'overview' ? overview : history}
     </View>
   );
 };

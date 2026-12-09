@@ -4,6 +4,7 @@ import type { Coordinates, LocationErrorType, PlaceInfo } from '../../../core/lo
 export type AttendanceEventType =
   | 'login' // logged in to the app
   | 'check_in' // pressed "Mark attendance"
+  | 'check_out' // pressed "Check out"
   | 'logout' // logged out by the user
   | 'auto_logout'; // logged out because they left the allowed range
 
@@ -44,4 +45,12 @@ export interface AttendanceState {
   /** Newest first */
   history: AttendanceEvent[];
   geofence: GeofenceState;
+  /** Work location from attendance/today (lat/lng). Distance is measured from here. null = API sent none */
+  reference: { latitude: number; longitude: number } | null;
+  /** allowed_radius_m from attendance/today (null until loaded) */
+  radiusM: number | null;
+  /** worked_minutes from attendance/today */
+  workedMinutes: number;
+  /** check_out time from attendance/today (ms), null = not checked out */
+  checkOutAt: number | null;
 }

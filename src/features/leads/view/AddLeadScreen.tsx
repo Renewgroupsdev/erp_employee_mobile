@@ -50,7 +50,7 @@ const EMPTY_FORM: LeadForm = {
   status: 'new',
   belongsTo: 'branch',
   branch: '',
-  telecaller: 'Unassigned',
+  telecaller: '',
   address: '',
   reason: '',
 };
@@ -80,7 +80,7 @@ const Select = memo(({ value, placeholder, onPress }: SelectProps) => {
 });
 
 /**
- * Add / Edit lead. Pass `leadId` to edit. Saves through LeadsService (sample data now, API later).
+ * Add / Edit lead. Pass `leadId` to edit. Saves through LeadsService (real API).
  * Dropdowns are bottom sheets, so iOS and Android behave the same.
  */
 const AddLeadScreen = ({ route, navigation }: ScreenProps<'AddLead'>) => {
@@ -95,6 +95,8 @@ const AddLeadScreen = ({ route, navigation }: ScreenProps<'AddLead'>) => {
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const set = useCallback(<K extends keyof LeadForm>(key: K, value: LeadForm[K]) => {
     setForm(prev => ({ ...prev, [key]: value }));
@@ -105,16 +107,19 @@ const AddLeadScreen = ({ route, navigation }: ScreenProps<'AddLead'>) => {
   }, [navigation, leadId, readOnly]);
 
   useEffect(() => {
-    let active = true;
+    const ctrl = new AbortController();
+    setLoading(true);
+    setLoadError(null);
     (async () => {
       try {
-        const opts = await LeadsService.options();
-        const list = leadId ? await LeadsService.list() : [];
-        if (!active) {
+        const [opts, lead] = await Promise.all([
+          LeadsService.options(ctrl.signal),
+          leadId ? LeadsService.get(leadId, ctrl.signal) : Promise.resolve(null),
+        ]);
+        if (ctrl.signal.aborted) {
           return;
         }
         setOptions(opts);
-        const lead = list.find(l => l.id === leadId);
         if (lead) {
           setForm({
             name: lead.name,
@@ -131,18 +136,18 @@ const AddLeadScreen = ({ route, navigation }: ScreenProps<'AddLead'>) => {
             reason: lead.reason ?? '',
           });
         }
-      } catch {
-        // The dropdowns stay empty; saving still works
+      } catch (e) {
+        if (!ctrl.signal.aborted) {
+          setLoadError(e instanceof Error ? e.message : 'Could not load the form.');
+        }
       } finally {
-        if (active) {
+        if (!ctrl.signal.aborted) {
           setLoading(false);
         }
       }
     })();
-    return () => {
-      active = false;
-    };
-  }, [leadId]);
+    return () => ctrl.abort();
+  }, [leadId, attempt]);
 
   const errors = useMemo(
     () => ({
@@ -203,7 +208,7 @@ const AddLeadScreen = ({ route, navigation }: ScreenProps<'AddLead'>) => {
       case 'telecaller':
         return {
           title: 'Assign Telecaller',
-          options: list(options.telecallers),
+          options: list(options.telecallers, 'Unassigned'),
           selected: form.telecaller,
         };
       default:
@@ -227,6 +232,21 @@ const AddLeadScreen = ({ route, navigation }: ScreenProps<'AddLead'>) => {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <View style={styles.center}>
+        <Text style={{ color: colors.textSecondary, textAlign: 'center', paddingHorizontal: 32 }}>{loadError}</Text>
+        <Pressable
+          onPress={() => setAttempt(n => n + 1)}
+          accessibilityRole="button"
+          style={{ marginTop: 12, paddingHorizontal: 22, paddingVertical: 10, borderRadius: 20, backgroundColor: colors.primary }}
+        >
+          <Text style={{ color: colors.buttonText, fontWeight: '800' }}>Retry</Text>
+        </Pressable>
       </View>
     );
   }

@@ -1,3 +1,4 @@
+import { Api, apiGet, apiList, apiPost, ENDPOINTS, ListQuery, rolePath } from '../../../core/api';
 import { ATTENDANCE_CONFIG } from '../../../core/constants/appConstants';
 import {
   Coordinates,
@@ -8,7 +9,8 @@ import {
 } from '../../../core/location';
 import { AttendanceEvent } from '../model/attendance.types';
 import { createEvent } from '../model/attendance.utils';
-import { AttendanceStore } from './attendanceStore';
+import { AttendanceStore, getAllowedRadius } from './attendanceStore';
+import { Selfie } from './selfie';
 
 /** Looks up the address in the background and adds it to the row */
 const resolvePlace = (event: AttendanceEvent) => {
@@ -22,19 +24,165 @@ const resolvePlace = (event: AttendanceEvent) => {
   });
 };
 
+/** Body of attendance/check-in and attendance/check-out */
+const toBody = (c: Partial<Coordinates> | null) => ({
+  latitude: c?.latitude ?? null,
+  longitude: c?.longitude ?? null,
+  accuracy: c?.accuracy ?? null,
+  mocked: c?.mocked ?? false,
+});
+
+/**
+ * check-in / manual check-out with the selfie: multipart/form-data
+ * (latitude, longitude, accuracy, mocked + the photo in the "photo" field).
+ * Booleans go as 1 / 0 so every backend accepts them.
+ */
+const sendWithPhoto = (path: string, c: Partial<Coordinates> | null, photo: Selfie) => {
+  const form = new FormData();
+  const body = toBody(c);
+  if (body.latitude !== null) {
+    form.append('latitude', String(body.latitude));
+  }
+  if (body.longitude !== null) {
+    form.append('longitude', String(body.longitude));
+  }
+  if (body.accuracy !== null) {
+    form.append('accuracy', String(body.accuracy));
+  }
+  form.append('mocked', body.mocked ? '1' : '0');
+  form.append('photo', { uri: photo.uri, name: photo.name, type: photo.type } as unknown as Blob);
+  return Api.upload(rolePath(path), form);
+};
+
+/** One event as the server sends it (keys already camelCase) */
+interface ApiEvent {
+  id: string | number;
+  type: AttendanceEvent['type'];
+  at: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  accuracy?: number | null;
+  mocked?: boolean;
+  place?: { name?: string; address?: string } | null;
+}
+
+const fromApi = (e: ApiEvent): AttendanceEvent => ({
+  id: String(e.id),
+  type: e.type,
+  at: Date.parse(e.at) || Date.now(),
+  latitude: e.latitude ?? null,
+  longitude: e.longitude ?? null,
+  accuracy: e.accuracy ?? null,
+  mocked: e.mocked === true,
+  place: e.place ? { name: e.place.name, fullAddress: e.place.address } : null,
+});
+
+const coordsOf = (e: AttendanceEvent): Partial<Coordinates> | null =>
+  e.latitude !== null && e.longitude !== null
+    ? { latitude: e.latitude, longitude: e.longitude, accuracy: e.accuracy ?? undefined, mocked: e.mocked }
+    : null;
+
+/** attendance/today answer (keys already camelCase). check_in / check_out can be a time string or an object. */
+interface ApiToday {
+  marked?: boolean;
+  checkIn?: string | number | (Partial<ApiEvent> & { time?: string }) | null;
+  checkOut?: string | number | (Partial<ApiEvent> & { time?: string }) | null;
+  workedMinutes?: number;
+  allowedRadiusM?: number;
+  id?: string | number | null;
+  type?: string | null;
+  at?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  accuracy?: number | null;
+  place?: { name?: string; address?: string; latitude?: number | null; longitude?: number | null } | null;
+  branch?: { latitude?: number | null; longitude?: number | null } | null;
+}
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** Work location sent by attendance/today: place or branch lat/lng, else the top level lat/lng */
+const referenceOf = (t: ApiToday | null) => {
+  const list = [t?.place, t?.branch, t];
+  for (const c of list) {
+    if (c && isNum(c.latitude) && isNum(c.longitude)) {
+      return { latitude: c.latitude, longitude: c.longitude };
+    }
+  }
+  return undefined;
+};
+
+const toMs = (v: unknown): number | null => {
+  if (typeof v === 'number') {
+    return v > 1e12 ? v : v * 1000;
+  }
+  if (typeof v === 'string' && v) {
+    const ms = Date.parse(v);
+    return Number.isNaN(ms) ? null : ms;
+  }
+  if (v && typeof v === 'object') {
+    const o = v as { at?: string; time?: string };
+    return toMs(o.at ?? o.time);
+  }
+  return null;
+};
+
+const isSameDay = (ms: number) => new Date(ms).toDateString() === new Date().toDateString();
+
 /**
  * Attendance actions.
  * (Doesn't import AuthService, so AuthService can call recordLogout safely.)
  */
 export const AttendanceService = {
+  /**
+   * The server refuses check-in when accuracy is worse than MAX_ACCEPTED_ACCURACY_M (422).
+   * Listens to GPS for up to timeoutMs and returns the first reading that is good enough,
+   * otherwise the best reading seen (the caller checks its accuracy).
+   */
+  getAccurateFix(start: Coordinates, timeoutMs = 20000): Promise<Coordinates> {
+    const max = ATTENDANCE_CONFIG.MAX_ACCEPTED_ACCURACY_M;
+    if (start.accuracy <= max) {
+      return Promise.resolve(start);
+    }
+    return new Promise<Coordinates>(resolve => {
+      let best = start;
+      let done = false;
+      let stop: () => void = () => undefined;
+      const finish = () => {
+        if (done) {
+          return;
+        }
+        done = true;
+        clearTimeout(timer);
+        stop();
+        resolve(best);
+      };
+      const timer = setTimeout(finish, timeoutMs);
+      stop = LocationService.watch(
+        fix => {
+          if (fix.accuracy < best.accuracy) {
+            best = fix;
+          }
+          if (best.accuracy <= max) {
+            finish();
+          }
+        },
+        () => finish(),
+        { distanceFilter: 0, interval: 1000 },
+      );
+    });
+  },
+
   /** "Mark attendance": saves time + location. place = address if already known. */
-  async markAttendance(coords: Coordinates, place: PlaceInfo | null) {
+  async markAttendance(coords: Coordinates, place: PlaceInfo | null, photo: Selfie) {
     // Last line of defence: never save a fake GPS reading
     if (ATTENDANCE_CONFIG.BLOCK_MOCK_LOCATION && coords.mocked) {
       throw new Error('mock_location');
     }
+    // POST attendance/check-in first: the server may refuse (fake GPS, outside branch range)
+    await sendWithPhoto(ENDPOINTS.ATTENDANCE_CHECK_IN, coords, photo);
     const event = createEvent('check_in', coords, place);
-    await AttendanceStore.addEvent(event);
+    await AttendanceStore.setActive(event);
     AttendanceStore.setGeofence({
       lastFix: coords,
       lastFixAt: Date.now(),
@@ -44,28 +192,124 @@ export const AttendanceService = {
       watchError: null,
     });
     resolvePlace(event);
+    AttendanceService.fetchHistory().catch(() => undefined); // server rows are the truth
     return event;
   },
 
-  /** Called right after a successful login. Never throws, never blocks the login. */
-  async recordLogin(coords?: Coordinates | null) {
-    let position = coords ?? null;
-    if (!position) {
+  /** "Check out": POST attendance/check-out, then closes today's attendance (stays logged in) */
+  async checkOut(coords: Coordinates | null, photo: Selfie) {
+    await sendWithPhoto(ENDPOINTS.ATTENDANCE_CHECK_OUT, coords, photo);
+    const event = createEvent('check_out', coords);
+    await AttendanceStore.closeActive();
+    AttendanceService.fetchHistory().catch(() => undefined);
+    return event;
+  },
+
+  /**
+   * GET attendance/today?latitude=&longitude=&accuracy=
+   * Sends the phone's current position so the server can judge the range.
+   * Answer: { marked, check_in, check_out, worked_minutes, allowed_radius_m, place, ... }
+   */
+  async fetchToday(signal?: AbortSignal): Promise<AttendanceEvent | null> {
+    // Current position (last known reading first, then a fresh one). Missing GPS = no coordinates sent.
+    let fix: Coordinates | null = AttendanceStore.get().geofence.lastFix;
+    if (!fix || Date.now() - (AttendanceStore.get().geofence.lastFixAt ?? 0) > 60 * 1000) {
       try {
-        position = await LocationService.getCurrentPosition();
+        // Never hold the screen more than 3 s for GPS: send the call without coordinates instead
+        const fresh = await Promise.race([
+          LocationService.getCurrentPosition(),
+          new Promise<null>(resolve => setTimeout(() => resolve(null), 3000)),
+        ]);
+        fix = fresh ?? fix;
       } catch {
-        position = null; // saved without location
+        fix = fix ?? null;
       }
     }
-    const event = createEvent('login', position);
-    await AttendanceStore.addEvent(event);
-    resolvePlace(event);
+    const params: ListQuery = {};
+    if (fix) {
+      params.latitude = fix.latitude;
+      params.longitude = fix.longitude;
+      params.accuracy = fix.accuracy;
+      params.mocked = fix.mocked === true;
+    }
+
+    let raw: ApiToday | null = null;
+    try {
+      raw = await apiGet<ApiToday | null>(ENDPOINTS.ATTENDANCE_TODAY, { signal, params });
+    } catch (e) {
+      if ((e as { status?: number })?.status === 404) {
+        raw = null; // nothing marked today
+      } else {
+        throw e;
+      }
+    }
+
+    const today = raw && typeof raw === 'object' ? raw : null;
+    const inObj = today && typeof today.checkIn === 'object' && today.checkIn ? today.checkIn : null;
+    const checkInMs = toMs(today?.checkIn) ?? toMs(today?.at);
+    const checkOutMs = toMs(today?.checkOut);
+    const marked = today?.marked === true && checkInMs !== null && isSameDay(checkInMs);
+
+    let event: AttendanceEvent | null = null;
+    if (marked && checkInMs !== null) {
+      const prev = AttendanceStore.get().active;
+      const lat = inObj?.latitude ?? today?.latitude ?? prev?.latitude ?? null;
+      const lng = inObj?.longitude ?? today?.longitude ?? prev?.longitude ?? null;
+      const place = today?.place ? { name: today.place.name, fullAddress: today.place.address } : prev?.place ?? null;
+      event = {
+        id: String(today?.id ?? inObj?.id ?? prev?.id ?? 'today'),
+        type: 'check_in',
+        at: checkInMs,
+        latitude: lat,
+        longitude: lng,
+        accuracy: inObj?.accuracy ?? today?.accuracy ?? prev?.accuracy ?? null,
+        mocked: false,
+        place,
+      };
+    }
+
+    // Marked and not yet checked out = open attendance. Checked out = closed.
+    await AttendanceStore.syncFromServer({
+      active: event && checkOutMs === null ? event : null,
+      reference: referenceOf(today),
+      radiusM: typeof today?.allowedRadiusM === 'number' ? today.allowedRadiusM : null,
+      workedMinutes: typeof today?.workedMinutes === 'number' ? today.workedMinutes : 0,
+      checkOutAt: checkOutMs,
+    });
+    return event;
+  },
+
+  /** GET attendance/history (page, perPage, from, to, type...). Page 1 also refreshes the store. */
+  async fetchHistory(
+    query?: ListQuery,
+    signal?: AbortSignal,
+  ): Promise<{ events: AttendanceEvent[]; hasMore: boolean }> {
+    const page = await apiList<ApiEvent>(ENDPOINTS.ATTENDANCE_HISTORY, { page: 1, perPage: 50, ...query }, { signal });
+    const events = (page.items ?? []).map(fromApi);
+    if ((query?.page ?? 1) === 1 && !query?.type && !query?.from && !query?.to) {
+      await AttendanceStore.syncFromServer({ history: events });
+    }
+    return { events, hasMore: page.pagination?.hasMore === true };
+  },
+
+  /** Today + history together (used when the Attendance screen or History screen opens). Never throws. */
+  async refreshFromServer(signal?: AbortSignal) {
+    await Promise.all([
+      AttendanceService.fetchToday(signal).catch(() => undefined),
+      AttendanceService.fetchHistory(undefined, signal).catch(() => undefined),
+    ]);
+  },
+
+  /** Login rows come from the server only; nothing is stored on the device. */
+  async recordLogin(_coords?: Coordinates | null) {
+    return undefined;
   },
 
   /** Called by AuthService.logout */
   async recordLogout(type: 'logout' | 'auto_logout') {
     const event = await AttendanceStore.endSession(type);
-    resolvePlace(event);
+    // POST attendance/check-out, no photo (auto logout and plain logout never open the camera). Never blocks logout.
+    apiPost(ENDPOINTS.ATTENDANCE_CHECK_OUT, toBody(coordsOf(event))).catch(() => undefined);
   },
 
   /**
@@ -73,15 +317,21 @@ export const AttendanceService = {
    * Outside starts the countdown (once). Back inside cancels it.
    */
   evaluateFix(fix: Coordinates) {
-    const { active, geofence } = AttendanceStore.get();
-    if (!active || active.latitude === null || active.longitude === null) {
+    const { active, geofence, reference } = AttendanceStore.get();
+    if (!active) {
+      return;
+    }
+    // Anchor = work location from attendance/today, else the spot where attendance was marked
+    const anchor =
+      reference ??
+      (active.latitude !== null && active.longitude !== null
+        ? { latitude: active.latitude, longitude: active.longitude }
+        : null);
+    if (!anchor) {
       return;
     }
 
-    const distance = distanceInMeters(
-      { latitude: active.latitude, longitude: active.longitude },
-      fix,
-    );
+    const distance = distanceInMeters(anchor, fix);
     const base = {
       lastFix: fix,
       lastFixAt: Date.now(),
@@ -107,7 +357,7 @@ export const AttendanceService = {
       return;
     }
 
-    const outside = distance > ATTENDANCE_CONFIG.ALLOWED_RADIUS_M;
+    const outside = distance > getAllowedRadius();
     AttendanceStore.setGeofence({
       ...base,
       outOfRangeDeadline: outside

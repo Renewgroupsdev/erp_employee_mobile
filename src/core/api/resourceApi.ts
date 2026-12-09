@@ -90,7 +90,7 @@ interface Envelope<T> {
 type Opts = { signal?: AbortSignal };
 
 /** auth/* is the only group outside the role prefix */
-const rolePath = (url: string): string => {
+export const rolePath = (url: string): string => {
   if (url.startsWith('auth/')) {
     return url;
   }
@@ -98,7 +98,7 @@ const rolePath = (url: string): string => {
   if (roleId === null || roleId === undefined || roleId === '') {
     throw new Error('No role id: log in first.');
   }
-  return `${roleId}/${url}`;
+  return `${roleId}/${url.replace(/^\/+/, '')}`;
 };
 
 /** Drops empty filters ('' / undefined / 'all') and converts the names to snake_case */
@@ -154,29 +154,6 @@ export const apiPatch = async <T>(url: string, body?: unknown, opts?: Opts): Pro
 export const apiDelete = async (url: string, opts?: Opts): Promise<{ id: string; deleted: boolean }> => {
   const res = await Api.delete<Envelope<{ id: string; deleted: boolean }>>(rolePath(url), { signal: opts?.signal });
   return res.data;
-};
-
-/* ------------------------------------------------------------------ */
-/*  Mock-mode helpers: same shape as the API, so screens do not change  */
-/* ------------------------------------------------------------------ */
-
-/** Wraps a local list in the API page shape, with search + page / perPage like the server does */
-export const mockPage = <T>(all: readonly T[], query: ListQuery = {}, searchIn: (item: T) => string = x => JSON.stringify(x)): Page<T> => {
-  const text = (query.search ?? '').toString().trim().toLowerCase();
-  const filtered = text ? all.filter(i => searchIn(i).toLowerCase().includes(text)) : [...all];
-  const perPage = Number(query.perPage) || 20;
-  const page = Number(query.page) || 1;
-  const start = (page - 1) * perPage;
-  return {
-    items: filtered.slice(start, start + perPage),
-    pagination: {
-      page,
-      perPage,
-      total: filtered.length,
-      totalPages: Math.max(1, Math.ceil(filtered.length / perPage)),
-      hasMore: start + perPage < filtered.length,
-    },
-  };
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

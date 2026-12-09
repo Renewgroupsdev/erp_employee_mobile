@@ -24,6 +24,7 @@ interface Look {
 const eventLook = (c: ThemeColors): Record<AttendanceEventType, Look> => ({
   login: { Icon: LoginIcon, fg: c.tintBlue, bg: c.tintBlueBg },
   check_in: { Icon: AttendanceIcon, fg: c.successText, bg: c.successSoft },
+  check_out: { Icon: LogoutIcon, fg: c.tintOrange, bg: c.tintOrangeBg },
   logout: { Icon: LogoutIcon, fg: c.tintPurple, bg: c.tintPurpleBg },
   auto_logout: { Icon: WarningIcon, fg: c.error, bg: c.errorBackground },
 });

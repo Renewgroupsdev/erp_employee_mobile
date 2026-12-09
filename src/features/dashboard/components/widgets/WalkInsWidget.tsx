@@ -20,14 +20,14 @@ import { WidgetProps } from '../../types/DashboardTypes';
  * WALKIN_SUMMARY: "Walk-in customers today": total, converted (with a progress bar),
  * payment received, and the new vs regular split.
  * Total / new / regular come from the dashboard API; converted and payment are optional
- * (sample data while USE_SAMPLE_DASHBOARD_DATA is on, "—" otherwise).
+ * ("—" when not sent).
  */
 const WalkInsWidget = ({ widget }: WidgetProps<'WALKIN_SUMMARY'>) => {
   const { colors } = useAppThemeContext();
   const { data } = useSourceState<DashboardData>(widget.source);
   const opener = useSectionOpener(data);
 
-  const view = useMemo(() => (data ? buildWalkIns(data.stats) : null), [data]);
+  const view = useMemo(() => (data?.stats ? buildWalkIns(data.stats) : null), [data]);
   if (!view) {
     return null;
   }

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { apiPost, ENDPOINTS } from '../../../core/api';
 
 export type ApprovalType = 'leave' | 'bill' | 'product';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
@@ -48,9 +49,20 @@ export const setApprovals = (next: ApprovalRequest[]) => {
   listeners.forEach(l => l());
 };
 
-/** TODO: call your API first, then update the list */
-export const decideApproval = (id: string, status: Exclude<ApprovalStatus, 'pending'>) =>
-  setApprovals(approvals.map(a => (a.id === id ? { ...a, status } : a)));
+/** Sends the decision to the server first; the store changes only after the server accepts. Never throws. */
+export const decideApproval = async (id: string, status: Exclude<ApprovalStatus, 'pending'>): Promise<boolean> => {
+  try {
+    if (status === 'approved') {
+      await apiPost(ENDPOINTS.approvalApprove(id), {});
+    } else {
+      await apiPost(ENDPOINTS.approvalReject(id), { remarks: 'Rejected from the mobile app' });
+    }
+    setApprovals(approvals.map(a => (a.id === id ? { ...a, status } : a)));
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 export const useApprovalsStore = () => useSyncExternalStore(subscribe, getSnapshot);
 

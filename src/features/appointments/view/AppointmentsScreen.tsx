@@ -1,8 +1,10 @@
 import React, { memo, useCallback, useLayoutEffect, useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { ActivityIndicator, FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ListQuery } from '../../../core/api';
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
@@ -24,8 +26,6 @@ import { initialsOf } from '../../leads/model/leads.utils';
 import {
   addDays,
   Appointment,
-  BRANCHES,
-  FRANCHISES,
   AppointmentStatus,
   dateKey,
   formatTime,
@@ -33,8 +33,8 @@ import {
   sortByTime,
   STATUS_LABELS,
   STATUS_TINT,
-  useAppointments,
 } from '../model/appointments';
+import { useAppointmentList } from '../service/useAppointmentList';
 
 
 type StatusFilter = '' | AppointmentStatus;
@@ -48,22 +48,25 @@ const DATE_LABELS: Record<DateFilter, string> = {
   week: 'Next 7 days',
   past: 'Past',
 };
-const ALL_BRANCHES: readonly string[] = [...BRANCHES, ...FRANCHISES];
 
-const inDate = (key: string, f: DateFilter, today: string) => {
+/** Date pill -> server filter (date / from / to, YYYY-MM-DD) */
+const dateParams = (f: DateFilter, today: string): ListQuery => {
   switch (f) {
     case 'today':
-      return key === today;
+      return { date: today };
     case 'tomorrow':
-      return key === dateKey(addDays(fromKey(today), 1));
+      return { date: dateKey(addDays(fromKey(today), 1)) };
     case 'week':
-      return key >= today && key <= dateKey(addDays(fromKey(today), 7));
+      return { from: today, to: dateKey(addDays(fromKey(today), 7)) };
     case 'past':
-      return key < today;
+      return { to: dateKey(addDays(fromKey(today), -1)) };
     default:
-      return true;
+      return {};
   }
 };
+
+const CARD_TINTS: StatCardItem['tint'][] = ['primary', 'blue', 'orange', 'green'];
+const CARD_ICONS = [CalendarIcon, ClockIcon, RefreshIcon, CheckIcon];
 
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
@@ -80,39 +83,55 @@ const AppointmentsScreen = ({ navigation }: ScreenProps<'Appointments'>) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
-  const all = useAppointments();
-
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('');
   const [branch, setBranch] = useState('');
   const [dateF, setDateF] = useState<DateFilter>('all');
   const [picker, setPicker] = useState<PillKey | null>(null);
+  const [search, setSearch] = useState('');
 
   const todayKey = dateKey(new Date());
 
-  const cards: StatCardItem[] = useMemo(() => {
-    const converted = all.filter(a => a.status === 'converted').length;
-    const percent = all.length ? Math.round((converted / all.length) * 100) : 0;
-    const live = all.filter(a => a.status === 'consultation' || a.status === 'awaitingTerms').length;
-    return [
-      { key: 'today', label: "TODAY'S", value: `${all.filter(a => a.date === todayKey && a.status !== 'cancelled').length}`, hint: 'Visits booked for today', tint: 'primary', Icon: CalendarIcon },
-      { key: 'sched', label: 'SCHEDULED', value: `${all.filter(a => a.status === 'scheduled').length}`, hint: 'Waiting for consultation', tint: 'blue', Icon: ClockIcon },
-      { key: 'prog', label: 'IN PROGRESS', value: `${live}`, hint: 'Consultation / terms / invoice', tint: 'orange', Icon: RefreshIcon },
-      { key: 'conv', label: 'CONVERTED', value: `${converted}`, hint: `${percent}% of appointments`, tint: 'green', Icon: CheckIcon },
-    ];
-  }, [all, todayKey]);
+  // Debounce the search box, then let the server filter (GET appointments?search=)
+  React.useEffect(() => {
+    const t = setTimeout(() => setSearch(query.trim()), 400);
+    return () => clearTimeout(t);
+  }, [query]);
 
-  const data = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const base = all.filter(
-      a =>
-        (!status || a.status === status) &&
-        (!branch || a.branch === branch) &&
-        inDate(a.date, dateF, todayKey) &&
-        (!q || a.name.toLowerCase().includes(q) || a.phone.includes(q) || a.id.toLowerCase().includes(q)),
-    );
-    return sortByTime(base);
-  }, [all, query, status, branch, dateF, todayKey]);
+  const listQuery = useMemo<ListQuery>(
+    () => ({ search, status, branch, ...dateParams(dateF, todayKey) }),
+    [search, status, branch, dateF, todayKey],
+  );
+  const { items: all, stats, filters, loading, error, reload } = useAppointmentList(listQuery);
+  const branchOptions = filters.find(f => f.key === 'branch')?.options ?? [];
+
+  // Hit the API again every time the screen is opened (e.g. after booking one)
+  const first = React.useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      reload();
+    }, [reload]),
+  );
+
+  // Count cards come from the server (stats of GET appointments); none sent = no cards
+  const cards: StatCardItem[] = useMemo(
+    () =>
+      stats.map((st, i) => ({
+        key: st.key,
+        label: st.label.toUpperCase(),
+        value: `${st.value}`,
+        hint: '',
+        tint: CARD_TINTS[i % CARD_TINTS.length],
+        Icon: CARD_ICONS[i % CARD_ICONS.length],
+      })),
+    [stats],
+  );
+
+  const data = useMemo(() => sortByTime(all), [all]);
 
   const openAdd = useCallback(() => navigation.navigate('AddAppointment'), [navigation]);
 
@@ -147,7 +166,7 @@ const AppointmentsScreen = ({ navigation }: ScreenProps<'Appointments'>) => {
       case 'branch':
         return {
           title: 'Branch',
-          options: [{ value: '', label: 'All Branch' }, ...ALL_BRANCHES.map(b => ({ value: b, label: b }))],
+          options: [{ value: '', label: 'All Branch' }, ...branchOptions.map(b => ({ value: b.value, label: b.label }))],
           selected: branch,
         };
       case 'date':
@@ -159,7 +178,7 @@ const AppointmentsScreen = ({ navigation }: ScreenProps<'Appointments'>) => {
       default:
         return null;
     }
-  }, [picker, status, branch, dateF]);
+  }, [picker, status, branch, dateF, branchOptions]);
 
   const onPick = (value: string) => {
     if (picker === 'status') {
@@ -173,7 +192,9 @@ const AppointmentsScreen = ({ navigation }: ScreenProps<'Appointments'>) => {
 
   const pills: { key: PillKey; label: string; active: boolean; Icon: typeof CheckIcon }[] = [
     { key: 'status', label: status ? STATUS_LABELS[status] : 'All Status', active: !!status, Icon: CheckIcon },
-    { key: 'branch', label: branch || 'All Branch', active: !!branch, Icon: BuildingIcon },
+    ...(branchOptions.length > 0
+      ? [{ key: 'branch' as PillKey, label: branchOptions.find(b => b.value === branch)?.label ?? 'All Branch', active: !!branch, Icon: BuildingIcon }]
+      : []),
     { key: 'date', label: DATE_LABELS[dateF], active: dateF !== 'all', Icon: CalendarIcon },
   ];
   const renderItem = useCallback(
@@ -183,7 +204,7 @@ const AppointmentsScreen = ({ navigation }: ScreenProps<'Appointments'>) => {
 
   const header = (
     <View style={styles.headerWrap}>
-      <StatCardsRow cards={cards} />
+      {cards.length > 0 ? <StatCardsRow cards={cards} /> : null}
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
         <View style={styles.searchBadge}>
@@ -233,13 +254,21 @@ const AppointmentsScreen = ({ navigation }: ScreenProps<'Appointments'>) => {
         keyExtractor={a => a.id}
         renderItem={renderItem}
         ListHeaderComponent={header}
+        refreshControl={<RefreshControl refreshing={loading && all.length > 0} onRefresh={reload} />}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>
-              No appointments found
-            </Text>
-            <Text style={styles.emptyText}>Tap "Add" at the top to book a free slot.</Text>
-          </View>
+          loading ? (
+            <ActivityIndicator color={colors.primary} style={styles.empty} />
+          ) : error ? (
+            <Pressable style={styles.empty} onPress={reload} accessibilityRole="button">
+              <Text style={styles.emptyTitle}>Could not load appointments</Text>
+              <Text style={styles.emptyText}>{error} Tap to retry.</Text>
+            </Pressable>
+          ) : (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>No appointments found</Text>
+              <Text style={styles.emptyText}>Pull down to refresh, or tap "Add" at the top to book a slot.</Text>
+            </View>
+          )
         }
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
@@ -272,7 +301,7 @@ const Detail = memo(({ label, value }: { label: string; value: string }) => {
 const AppointmentCard = memo(({ item }: { item: Appointment }) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const tint = getTint(colors, STATUS_TINT[item.status]);
+  const tint = getTint(colors, STATUS_TINT[item.status] ?? 'blue');
   const d = fromKey(item.date);
   const paid = item.payment === 'paid';
 
@@ -291,24 +320,24 @@ const AppointmentCard = memo(({ item }: { item: Appointment }) => {
           </Text>
         </View>
         <View style={[styles.status, { backgroundColor: tint.bg }]}>
-          <Text style={[styles.statusText, { color: tint.fg }]}>{STATUS_LABELS[item.status]}</Text>
+          <Text style={[styles.statusText, { color: tint.fg }]}>{STATUS_LABELS[item.status] ?? item.status}</Text>
         </View>
       </View>
 
       <View style={styles.details}>
         <Detail label="Date & time" value={`${`${d.getDate()}`.padStart(2, '0')} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${formatTime(item.time)}`} />
-        <Detail label="Treatment" value={item.treatment ?? 'Consultation'} />
-        <Detail label="Branch" value={item.branch} />
-        <Detail label="Doctor" value={item.doctor} />
+        <Detail label="Treatment" value={item.treatment || '-'} />
+        <Detail label="Branch" value={item.branch || '-'} />
+        <Detail label="Doctor" value={item.doctor || '-'} />
       </View>
 
       <View style={styles.cardBottom}>
-        <View style={[styles.payment, { backgroundColor: paid ? colors.successSoft : colors.mutedChip }]}>
+        {item.payment ? (<View style={[styles.payment, { backgroundColor: paid ? colors.successSoft : colors.mutedChip }]}>
           <Text style={[styles.paymentText, { color: paid ? colors.successText : colors.textSecondary }]}>
             {paid ? 'Paid' : 'Payment pending'}
             {item.amount ? `  ·  ${rupees(item.amount)}` : ''}
           </Text>
-        </View>
+        </View>) : <View />}
         <Pressable
           onPress={() => call(item.phone)}
           accessibilityRole="button"

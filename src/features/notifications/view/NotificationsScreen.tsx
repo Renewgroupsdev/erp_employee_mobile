@@ -1,33 +1,67 @@
-import React, { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { memo, useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ListQuery } from '../../../core/api';
+import { useApi } from '../../../core/hooks/useApi';
 import { ThemeColors } from '../../../core/theme/colors';
+import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
-import {
-  markAllNotificationsRead,
-  openNotification,
-  useNotificationsStore,
-} from '../model/notificationsStore';
+import { openNotification, useNotificationsStore } from '../model/notificationsStore';
+import { NotificationsService } from '../service/notificationsService';
 
 import NotificationList from './components/NotificationList';
 
-/** Full-screen notifications (same list UI that used to be in the bottom sheet). */
+/** Full-screen notifications: loads GET notifications on open, mark read / read-all hit the API. */
 const NotificationsScreen = () => {
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useAppThemeContext();
   const notifications = useNotificationsStore();
   const unreadCount = notifications.filter(n => !n.read).length;
+  const { execute, loading, error } = useApi((signal: AbortSignal, q?: ListQuery) => NotificationsService.load(q, signal));
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(() => execute({ perPage: 50 }), [execute]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }, [load]);
+
+  const onPressItem = useCallback((id: string) => {
+    // service updates the store only after the API call succeeds
+    NotificationsService.markRead(id).catch(() => undefined);
+    openNotification(id);
+  }, []);
+
+  const onMarkAllRead = useCallback(() => {
+    NotificationsService.markAllRead().catch(() => undefined);
+  }, []);
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.screen}>
       <View style={styles.body}>
-        <NotificationList
-          fill
-          notifications={notifications}
-          unreadCount={unreadCount}
-          onPressItem={openNotification}
-          onMarkAllRead={markAllNotificationsRead}
-        />
+        {loading && notifications.length === 0 ? (
+          <ActivityIndicator style={styles.state} color={colors.primary} />
+        ) : error && notifications.length === 0 ? (
+          <Pressable onPress={load} accessibilityRole="button">
+            <Text style={styles.stateText}>{error.message} Tap to retry.</Text>
+          </Pressable>
+        ) : (
+          <NotificationList
+            fill
+            notifications={notifications}
+            unreadCount={unreadCount}
+            onPressItem={onPressItem}
+            onMarkAllRead={onMarkAllRead}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        )}
       </View>
     </SafeAreaView>
   );
@@ -37,6 +71,8 @@ const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.surface },
     body: { flex: 1, paddingHorizontal: 16, paddingTop: 12 },
+    state: { padding: 24 },
+    stateText: { fontSize: 14, color: c.textSecondary, textAlign: 'center', padding: 24 },
   });
 
 export default memo(NotificationsScreen);

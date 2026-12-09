@@ -9,7 +9,7 @@ import LeadSourcesCard from '../charts/LeadSourcesCard';
 
 /**
  * LEAD_SOURCES: donut + ranked list of leads by source (`stats.leadSources`).
- * Numbers the API does not send come from sample data while USE_SAMPLE_DASHBOARD_DATA is on
+ * Hidden when the API sends no lead sources.
  * "View details" has no screen yet: it shows "coming soon".
  */
 const LeadSourcesWidget = ({ widget }: WidgetProps<'LEAD_SOURCES'>) => {

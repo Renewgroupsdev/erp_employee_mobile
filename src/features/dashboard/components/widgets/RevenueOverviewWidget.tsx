@@ -28,7 +28,7 @@ const RevenueOverviewWidget = ({ widget }: WidgetProps<'REVENUE_OVERVIEW'>) => {
   const { data } = useSourceState<DashboardData>(widget.source);
   const [mode, setMode] = useState<RevenueMode>('income');
 
-  const revenue = useMemo(() => (data ? data.stats.revenue : undefined), [data]);
+  const revenue = useMemo(() => (data?.stats ? data.stats.revenue : undefined), [data]);
   const series = revenue?.series ?? NO_POINTS;
   const metrics = useMemo(() => buildRevenueMetrics(revenue), [revenue]);
   const insight = useMemo(

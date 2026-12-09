@@ -1,14 +1,16 @@
-import React, { memo, ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { memo, ReactNode, useEffect } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useApi } from '../../../core/hooks/useApi';
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { ScreenProps } from '../../../navigation/types';
 import { BuildingIcon, CalendarIcon, LocationIcon, MailIcon, PhoneIcon } from '../../../shared/icons/Icons';
 import { cardShadow, getTint, Tint } from '../../../shared/ui/tint';
-import { Branch, BranchStatus, BranchStore } from '../model/branch';
+import { Branch, BranchStatus } from '../model/branch';
+import { BranchService } from '../service/branchService';
 
 const STATUS_TINT: Record<BranchStatus, Tint> = { Active: 'green', Inactive: 'pink' };
 
@@ -110,15 +112,30 @@ const Body = ({ b }: { b: Branch }) => {
 /** Branch details: hero, counts, basic info and branch head (read only) */
 const BranchDetailScreen = ({ route }: ScreenProps<'BranchDetail'>) => {
   const styles = useThemedStyles(makeStyles);
-  const b = BranchStore.get(route.params.branchId);
-  if (!b) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.rowLabel}>Branch not found.</Text>
-      </View>
-    );
+  const { colors } = useAppThemeContext();
+  const detail = useApi((signal: AbortSignal, id: string) => BranchService.get(id, signal));
+  const { execute } = detail;
+  const id = route.params.branchId;
+  useEffect(() => {
+    execute(id);
+  }, [execute, id]);
+
+  if (detail.data) {
+    return <Body b={detail.data} />;
   }
-  return <Body b={b} />;
+  return (
+    <View style={styles.center}>
+      {detail.loading ? (
+        <ActivityIndicator color={colors.primary} />
+      ) : detail.error ? (
+        <Pressable onPress={() => execute(id)} accessibilityRole="button">
+          <Text style={styles.rowLabel}>{detail.error.message} Tap to retry.</Text>
+        </Pressable>
+      ) : (
+        <Text style={styles.rowLabel}>Branch not found.</Text>
+      )}
+    </View>
+  );
 };
 
 const makeStyles = (c: ThemeColors) =>

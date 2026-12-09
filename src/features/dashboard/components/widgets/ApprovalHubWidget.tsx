@@ -16,16 +16,15 @@ import {
   decideApproval,
   useApprovalsStore,
 } from '../../../approvals/model/approvalsStore';
-import { MOCK_HR_PENDING } from '../../model/dashboardMock';
-import { hasServerPermissions, permissionGranted, useAccess, useCanOr } from '../../../../core/access/accessStore';
+import { hasServerPermissions, permissionGranted, useAccess } from '../../../../core/access/accessStore';
 import { APPROVAL_RIGHTS, useRoleGroup } from '../../model/roles';
 import { WidgetProps } from '../../types/DashboardTypes';
 
 const TYPE_TINT: Record<ApprovalType, Tint> = { leave: 'orange', bill: 'blue', product: 'purple' };
 
 /**
- * APPROVAL_HUB: what THIS role may approve. Count per type (tap = open that tab of Approvals),
- * the first two pending requests with Approve / Reject, and (HR / Admin) the HR queues.
+ * APPROVAL_HUB: what THIS role may approve. Count per type (tap = open that tab of Approvals)
+ * and the first two pending requests with Approve / Reject (real data from the approvals API).
  * Hidden when the role can approve nothing.
  */
 const ApprovalHubWidget = (_props: WidgetProps<'APPROVAL_HUB'>) => {
@@ -46,7 +45,6 @@ const ApprovalHubWidget = (_props: WidgetProps<'APPROVAL_HUB'>) => {
         : APPROVAL_RIGHTS[role],
     [access, role],
   );
-  const hrQueues = useCanOr('hr.leave.approve', role === 'hr' || role === 'admin');
   const pending = useMemo(() => all.filter(a => a.status === 'pending' && allowed.includes(a.type)), [all, allowed]);
 
   const openAll = useCallback((type?: ApprovalType) => NavigationService.navigate(Routes.Approvals, type ? { type } : undefined), []);
@@ -102,12 +100,6 @@ const ApprovalHubWidget = (_props: WidgetProps<'APPROVAL_HUB'>) => {
         </View>
       ))}
 
-      {hrQueues ? (
-        <Pressable onPress={() => NavigationService.navigate(Routes.HRManagement)} style={styles.hrRow} accessibilityRole="button">
-          <Text style={styles.hrLabel}>HR queues</Text>
-          <Text style={styles.hrText}>Appraisals {MOCK_HR_PENDING.appraisals} · Bonus {MOCK_HR_PENDING.bonus} · Manpower {MOCK_HR_PENDING.manpower}</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 };

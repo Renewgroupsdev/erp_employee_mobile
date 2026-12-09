@@ -72,7 +72,7 @@ const ProfileContent = ({ vm, user }: { vm: ProfileViewModel; user: ProfileUser 
       { label: 'Reporting to', value: show(user.reporting_to) },
       { label: 'Employment type', value: show(user.employment_type) },
       { label: 'Joining date', value: formatDate(user.join_date) },
-      { label: 'Work from home', value: user.is_wfh === 1 ? 'Yes' : 'No' },
+      { label: 'Work from home', value: user.is_wfh == null ? '—' : user.is_wfh === 1 ? 'Yes' : 'No' },
     ],
     [user],
   );

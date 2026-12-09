@@ -7,7 +7,7 @@ import { ManagerNotification } from '../../dashboard/model/dashboard.types';
 /**
  * Tiny shared store so the dashboard bell badge and the Notifications screen
  * always show the same data.
- * To use your API: load the list and call setNotifications(...).
+ * Holds only server data (filled by NotificationsService.load).
  */
 let notifications: ManagerNotification[] = [];
 const listeners = new Set<() => void>();
@@ -32,9 +32,8 @@ export const markNotificationRead = (id: string) =>
 export const markAllNotificationsRead = () =>
   setNotifications(notifications.map(n => ({ ...n, read: true })));
 
-/** Tap on a notification: mark it read, then open its screen (if it has one) */
+/** Tap on a notification: open its screen (if it has one). Read state is set by the service after the API call. */
 export const openNotification = (id: string) => {
-  markNotificationRead(id);
   const target = notifications.find(n => n.id === id);
   if (target?.approvalType) {
     const params = { type: target.approvalType };

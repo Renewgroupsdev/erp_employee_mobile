@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../../core/theme/colors';
@@ -11,6 +11,7 @@ import { CloseIcon, GridIcon, PhoneIcon } from '../../../shared/icons/Icons';
 import { PickerOption, PickerSheet } from '../../../shared/ui/PickerSheet';
 import { cardShadow, getTint, Tint } from '../../../shared/ui/tint';
 import { ChevronDownIcon, SearchIcon } from '../../leads/view/components/leadIcons';
+import HrStatus from './HrStatus';
 import LeaveTab from './LeaveTab';
 import AppraisalsTab from './AppraisalsTab';
 import PayrollTab from './PayrollTab';
@@ -22,11 +23,11 @@ import {
   Employee,
   EmployeeStatus,
   formatRupees,
-  getTeamAttendance,
   HR_TABS,
   HrTabKey,
-  SAMPLE_EMPLOYEES,
 } from '../model/hr';
+import { HrService } from '../service/hrService';
+import { useHrLoad } from '../viewmodel/useHrLoad';
 
 type FilterKey = 'status' | 'department' | 'branch';
 
@@ -152,7 +153,7 @@ const AttendanceRecord = memo(({ item, onOpen }: { item: DayAttendance; onOpen: 
 
 /**
  * HR Management: tab strip, grid stat cards, search / filters and record cards.
- * Employees and Attendance tabs have data (mock); the others show a placeholder.
+ * Every tab loads its data from the HR API (see service/hrService.ts).
  */
 const HRManagementScreen = ({ navigation }: ScreenProps<'HRManagement'>) => {
   const { colors, isDark } = useAppThemeContext();
@@ -167,7 +168,14 @@ const HRManagementScreen = ({ navigation }: ScreenProps<'HRManagement'>) => {
   const [dayOffset, setDayOffset] = useState(0);
   const [attFilter, setAttFilter] = useState<'All' | AttendanceStatus>('All');
 
-  const employees = SAMPLE_EMPLOYEES;
+  // GET hr/employees  (always loaded: stats, filters and the attendance total use it)
+  const empLoad = useHrLoad(signal => HrService.employees({ perPage: 100 }, signal), []);
+  const employees = useMemo(() => empLoad.data?.items ?? [], [empLoad.data]);
+  // GET hr/attendance?date=  (only while the Attendance tab is open)
+  const attLoad = useHrLoad(
+    signal => (tab === 'attendance' ? HrService.teamAttendance(dayOffset, { perPage: 100 }, signal) : Promise.resolve(null)),
+    [tab, dayOffset],
+  );
 
   const openEmployee = useCallback((e: Employee) => navigation.navigate('EmployeeDetail', { employeeId: e.id }), [navigation]);
 
@@ -202,7 +210,7 @@ const HRManagementScreen = ({ navigation }: ScreenProps<'HRManagement'>) => {
   );
 
   /* attendance */
-  const dayRows = useMemo(() => getTeamAttendance(employees, dayOffset), [employees, dayOffset]);
+  const dayRows = useMemo(() => attLoad.data?.items ?? [], [attLoad.data]);
   const attCount = (s: AttendanceStatus) => dayRows.filter(r => r.status === s).length;
   const attRows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -349,7 +357,14 @@ const HRManagementScreen = ({ navigation }: ScreenProps<'HRManagement'>) => {
           keyExtractor={e => e.id}
           renderItem={({ item }) => <EmployeeRecord item={item} onOpen={openEmployee} />}
           ListHeaderComponent={employeesHeader}
-          ListEmptyComponent={<Text style={styles.empty}>No employees match your search.</Text>}
+          ListEmptyComponent={
+            empLoad.loading || empLoad.error ? (
+              <HrStatus loading={empLoad.loading} error={empLoad.error} onRetry={empLoad.reload} />
+            ) : (
+              <Text style={styles.empty}>No employees match your search.</Text>
+            )
+          }
+          refreshControl={<RefreshControl refreshing={empLoad.refreshing} onRefresh={empLoad.refresh} />}
           contentContainerStyle={listPad}
           showsVerticalScrollIndicator={false}
         />
@@ -359,7 +374,14 @@ const HRManagementScreen = ({ navigation }: ScreenProps<'HRManagement'>) => {
           keyExtractor={r => r.employee.id}
           renderItem={({ item }) => <AttendanceRecord item={item} onOpen={openEmployee} />}
           ListHeaderComponent={attendanceHeader}
-          ListEmptyComponent={<Text style={styles.empty}>No records for this filter.</Text>}
+          ListEmptyComponent={
+            attLoad.loading || attLoad.error ? (
+              <HrStatus loading={attLoad.loading} error={attLoad.error} onRetry={attLoad.reload} />
+            ) : (
+              <Text style={styles.empty}>No records for this filter.</Text>
+            )
+          }
+          refreshControl={<RefreshControl refreshing={attLoad.refreshing} onRefresh={attLoad.refresh} />}
           contentContainerStyle={listPad}
           showsVerticalScrollIndicator={false}
         />

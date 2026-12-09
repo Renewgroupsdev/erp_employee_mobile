@@ -64,7 +64,10 @@ export const resolveWidgets = (
     const widget = {
       key: spec.key ?? `${spec.type}-${i}`,
       type: spec.type,
-      placement: (PLACEMENTS.includes(spec.placement ?? '') ? spec.placement : base?.placement ?? 'scroll') as WidgetPlacement,
+      // The profile card is built for the header: whatever placement the server sends, it stays there
+      placement: (spec.type === 'PROFILE_SUMMARY'
+        ? 'header'
+        : PLACEMENTS.includes(spec.placement ?? '') ? spec.placement : base?.placement ?? 'scroll') as WidgetPlacement,
       ...(spec.source ?? (base && 'source' in base ? base.source : undefined) ? { source: spec.source ?? (base as { source?: string }).source } : {}),
       settings: { ...baseSettings, ...(spec.settings ?? {}) },
     };

@@ -12,7 +12,7 @@ import { Routes } from '../../../navigation/routes';
  */
 export const useSectionOpener = (data: DashboardData | null) => {
   const sectionKeys = useMemo(
-    () => new Set(data ? buildDetailSections(data.stats).map(s => s.key) : []),
+    () => new Set(data?.stats ? buildDetailSections(data.stats).map(s => s.key) : []),
     [data],
   );
 

@@ -8,7 +8,7 @@ import { NavigationService } from '../../../navigation/navigationRef';
 import { Routes } from '../../../navigation/routes';
 import { AuthService } from '../../login/service/authService';
 import { AttendanceService } from '../service/attendanceService';
-import { AttendanceStore, useAttendanceState } from '../service/attendanceStore';
+import { AttendanceStore, getAllowedRadius, useAttendanceState } from '../service/attendanceStore';
 
 /**
  * Watches the user's position while attendance is marked.
@@ -74,7 +74,7 @@ export const useRangeMonitor = () => {
           'You were logged out',
           wasMock
             ? 'Fake GPS stayed on. Turn it off, log in and mark attendance again with your real location.'
-            : `You stayed more than ${ATTENDANCE_CONFIG.ALLOWED_RADIUS_M} m away from your work location. Log in and mark attendance again.`,
+            : `You stayed more than ${getAllowedRadius()} m away from your work location. Log in and mark attendance again.`,
         );
       }
     }

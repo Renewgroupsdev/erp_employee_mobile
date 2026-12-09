@@ -16,16 +16,17 @@ export class Endpoints {
   static readonly LOGIN = 'auth/login'; //            POST
   static readonly BOOTSTRAP = 'auth/bootstrap'; //        GET (user, permissions, menu, nav of the token's role)
   static readonly LOGOUT = 'auth/logout'; //              POST
+  static readonly REFRESH = 'auth/refresh'; //            POST
 
   /* ---------- Profile ---------- */
   static readonly PROFILE = 'profile'; //        GET  | PUT (update editable fields)
 
-  /* ---------- Leads (PROPOSED paths, used when USE_MOCK = false in leadsService.ts) ---------- */
+  /* ---------- Leads ---------- */
   static readonly LEADS = 'leads'; //                   GET (list) | POST (create)
   static readonly LEAD_OPTIONS = 'leads/options'; //    GET (dropdown lists)
   static lead = (id: string | number) => `leads/${id}`; // PUT (update) | DELETE
 
-  /* ---------- Follow-ups (PROPOSED path, used when USE_MOCK = false in followUpsService.ts) ---------- */
+  /* ---------- Follow-ups ---------- */
   static readonly FOLLOW_UPS = 'follow-ups'; //          GET (list)
   static followUp = (id: string | number) => `follow-ups/${id}`; // GET (details + notes)
 
@@ -35,7 +36,7 @@ export class Endpoints {
   static readonly ATTENDANCE_CHECK_OUT = 'attendance/check-out'; //  POST
   static readonly ATTENDANCE_HISTORY = 'attendance/history'; //      GET  ?page=&per_page=
 
-  /* ---------- Contract endpoints (PROPOSED: see docs/API_COMPLETE_GUIDE.md, used when a service has USE_MOCK = false) ---------- */
+  /* ---------- Other endpoints (contract: docs/API_COMPLETE_GUIDE.md) ---------- */
   static readonly DASHBOARD = 'dashboard'; //                     GET (role based numbers)
   static readonly NOTIFICATIONS = 'notifications'; //             GET
   static notificationRead = (id: string | number) => `notifications/${id}/read`; // PATCH
@@ -45,6 +46,11 @@ export class Endpoints {
   static approvalApprove = (id: string | number) => `approvals/${id}/approve`; // POST
   static approvalReject = (id: string | number) => `approvals/${id}/reject`; //   POST
 
+  static readonly LEAD_FORM = 'leads/form'; //                    GET ?id=
+  static readonly APPOINTMENT_FORM = 'appointments/form'; //      GET ?id=
+  static readonly HR_MANPOWER_FORM = 'hr/manpower-requests/form'; // GET ?id=
+  static readonly HR_APPRAISAL_FORM = 'hr/appraisals/form'; //    GET ?id=
+  static readonly HR_BONUS_FORM = 'hr/bonuses/form'; //           GET ?id=
   static readonly LEAD_STATS = 'leads/stats'; //                  GET
   static readonly FOLLOW_UP_STATS = 'follow-ups/stats'; //        GET
   static followUpNotes = (id: string | number) => `follow-ups/${id}/notes`; // POST

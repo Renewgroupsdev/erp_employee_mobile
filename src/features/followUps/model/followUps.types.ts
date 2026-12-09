@@ -29,6 +29,13 @@ export interface FollowUpStats {
   appointments: number;
 }
 
+/** Dropdown lists for the filter chips (from the follow-ups list response) */
+export interface FollowUpOptions {
+  sources: string[];
+  branches: string[];
+  telecallers: string[];
+}
+
 export type FollowUpDateFilter = 'all' | 'today' | 'week' | 'month';
 
 export interface FollowUpFilters {

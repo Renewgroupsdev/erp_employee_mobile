@@ -1,7 +1,10 @@
-import React, { memo, useCallback, useLayoutEffect, useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { ComponentType, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { ActivityIndicator, FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FilterDef, StatItem } from '../../../core/api';
+import { CustomersService } from '../service/customersService';
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
@@ -11,7 +14,6 @@ import {
   CheckIcon,
   CloseIcon,
   PhoneIcon,
-  StethoscopeIcon,
   TargetIcon,
   UsersIcon,
   WalletIcon,
@@ -19,38 +21,38 @@ import {
 } from '../../../shared/icons/Icons';
 import { PickerOption, PickerSheet } from '../../../shared/ui/PickerSheet';
 import StatCardsRow, { StatCardItem } from '../../../shared/ui/StatCardsRow';
-import { cardShadow, getTint } from '../../../shared/ui/tint';
+import { IconProps } from '../../../shared/icons/Icons';
+import { cardShadow, getTint, Tint } from '../../../shared/ui/tint';
 import { initialsOf } from '../../leads/model/leads.utils';
 import { ChevronDownIcon, PlusIcon, SearchIcon } from '../../leads/view/components/leadIcons';
 import {
-  BRANCHES,
   Customer,
   DATE_LABELS,
   DateFilter,
   formatDate,
-  inDateFilter,
-  isThisMonth,
   paymentOf,
   PAYMENT_LABELS,
   PAYMENT_TINT,
+  PaymentStatus,
   rupees,
   SEGMENT_LABELS,
   Segment,
-  SERVICES,
   STATUS_LABELS,
   CustomerStatus,
-  useCustomers,
 } from '../model/customers';
 
-type PillKey = 'status' | 'segment' | 'branch' | 'service' | 'date';
+type PillKey = 'status' | 'segment' | 'payment' | 'branch' | 'date';
 
 const PILL_ICONS = {
   status: CheckIcon,
   segment: TargetIcon,
   branch: BuildingIcon,
-  service: StethoscopeIcon,
+  payment: WalletIcon,
   date: CalendarIcon,
 } as const;
+
+const STAT_TINT: Record<string, Tint> = { blue: 'blue', green: 'green', purple: 'purple', amber: 'orange', orange: 'orange', pink: 'pink', red: 'pink' };
+const STAT_ICON: Record<string, ComponentType<IconProps>> = { users: UsersIcon, plus: UsersIcon, wallet: WalletIcon, check: CheckIcon };
 
 const call = (phone: string) => {
   Linking.openURL(`tel:${phone}`).catch(() => undefined);
@@ -59,21 +61,100 @@ const call = (phone: string) => {
 /**
  * Customer Management: four count cards, search, five filter chips and one card per customer.
  * "Add Treatment" (top right) records a visit and bill for a customer. List only, no export.
- * Data is a mock store (model/customers.ts) until the API exists.
+ * Data: GET customers (server paging, search and filters; stat cards + branch options come from the response).
  */
 const CustomersScreen = ({ navigation }: ScreenProps<'Customers'>) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
-  const all = useCustomers();
+  const [items, setItems] = useState<Customer[]>([]);
+  const [stats, setStats] = useState<StatItem[]>([]);
+  const [filterDefs, setFilterDefs] = useState<FilterDef[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'' | CustomerStatus>('');
   const [segment, setSegment] = useState<'' | Segment>('');
   const [branch, setBranch] = useState('');
-  const [service, setService] = useState('');
+  const [payment, setPayment] = useState<'' | PaymentStatus>('');
   const [dateF, setDateF] = useState<DateFilter>('all');
   const [picker, setPicker] = useState<PillKey | null>(null);
+  const [search, setSearch] = useState('');
+
+  // debounce the search box so we do not call the API on every key
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(query.trim()), 400);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  const params = useMemo(
+    () => ({ search, status, segment, payment, branch, date: dateF }),
+    [search, status, segment, payment, branch, dateF],
+  );
+  const ctrlRef = useRef<AbortController | null>(null);
+
+  // GET customers (apiClient logs the request in __DEV__)
+  const load = useCallback(
+    async (pageNo: number, mode: 'initial' | 'refresh' | 'more') => {
+      ctrlRef.current?.abort();
+      const ctrl = new AbortController();
+      ctrlRef.current = ctrl;
+      setError(null);
+      if (mode === 'initial') {
+        setLoading(true);
+      } else if (mode === 'refresh') {
+        setRefreshing(true);
+      } else {
+        setLoadingMore(true);
+      }
+      try {
+        const res = await CustomersService.list({ ...params, page: pageNo, perPage: 20 }, ctrl.signal);
+        setItems(prev => (mode === 'more' ? [...prev, ...res.items] : res.items));
+        setPage(res.pagination?.page ?? pageNo);
+        setHasMore(!!res.pagination?.hasMore);
+        setTotal(res.pagination?.total ?? res.items.length);
+        if (res.stats) {
+          setStats(res.stats);
+        }
+        if (res.filters) {
+          setFilterDefs(res.filters);
+        }
+      } catch (e) {
+        if ((e as { isCancelled?: boolean })?.isCancelled || ctrl.signal.aborted) {
+          return;
+        }
+        setError(e instanceof Error ? e.message : 'Could not load customers.');
+      } finally {
+        if (!ctrl.signal.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+          setLoadingMore(false);
+        }
+      }
+    },
+    [params],
+  );
+
+  // reload when a filter changes and whenever the screen is shown again
+  useFocusEffect(
+    useCallback(() => {
+      load(1, 'initial');
+      return () => ctrlRef.current?.abort();
+    }, [load]),
+  );
+
+  const onEnd = useCallback(() => {
+    if (hasMore && !loading && !loadingMore && !refreshing && !error) {
+      load(page + 1, 'more');
+    }
+  }, [hasMore, loading, loadingMore, refreshing, error, page, load]);
+
 
   const openAdd = useCallback(() => navigation.navigate('AddTreatment'), [navigation]);
 
@@ -94,49 +175,36 @@ const CustomersScreen = ({ navigation }: ScreenProps<'Customers'>) => {
     });
   }, [navigation, openAdd, styles, colors.primary]);
 
-  const cards: StatCardItem[] = useMemo(() => {
-    const active = all.filter(c => c.status === 'active').length;
-    const avg = all.length ? all.reduce((sum, c) => sum + c.totalAmount, 0) / all.length : 0;
-    return [
-      { key: 'total', label: 'TOTAL CUSTOMERS', value: `${all.length}`, hint: 'Across all branches', tint: 'blue', Icon: UsersIcon },
-      { key: 'new', label: 'NEW THIS MONTH', value: `${all.filter(c => isThisMonth(c.joined)).length}`, hint: 'Recently onboarded', tint: 'green', Icon: UsersIcon },
-      { key: 'active', label: 'ACTIVE CUSTOMERS', value: `${active}`, hint: `${all.length ? Math.round((active / all.length) * 100) : 0}% of base`, tint: 'primary', Icon: CheckIcon },
-      { key: 'avg', label: 'AVG. TOTAL AMOUNT', value: rupees(Math.round(avg * 100) / 100), hint: 'Per customer', tint: 'orange', Icon: WalletIcon },
-    ];
-  }, [all]);
+  // count cards come straight from the server response
+  const cards: StatCardItem[] = useMemo(
+    () =>
+      stats.map(st => ({
+        key: st.key,
+        label: st.label.toUpperCase(),
+        value: `${st.value ?? '-'}`,
+        hint: '',
+        tint: STAT_TINT[st.tone ?? ''] ?? 'primary',
+        Icon: STAT_ICON[st.icon ?? ''] ?? CheckIcon,
+      })),
+    [stats],
+  );
 
-  const data = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return all.filter(
-      c =>
-        (!status || c.status === status) &&
-        (!segment || c.segment === segment) &&
-        (!branch || c.branch === branch) &&
-        (!service || c.preferredService === service) &&
-        inDateFilter(c.lastVisit, dateF) &&
-        (!q ||
-          c.name.toLowerCase().includes(q) ||
-          c.phone.includes(q) ||
-          c.id.toLowerCase().includes(q) ||
-          (c.email ?? '').toLowerCase().includes(q)),
-    );
-  }, [all, query, status, segment, branch, service, dateF]);
+  const branchOptions = useMemo(
+    () => (filterDefs.find(f => f.key === 'branch')?.options ?? []).filter(o => o.value && o.value !== 'all'),
+    [filterDefs],
+  );
 
-  const hasFilters = !!(query || status || segment || branch || service || dateF !== 'all');
+  const hasFilters = !!(query || status || segment || payment || branch || dateF !== 'all');
   const clear = () => {
     setQuery('');
     setStatus('');
     setSegment('');
     setBranch('');
-    setService('');
+    setPayment('');
     setDateF('all');
   };
 
   const sheet = useMemo(() => {
-    const names = (all_: string, list: readonly string[]): PickerOption[] => [
-      { value: '', label: all_ },
-      ...list.map(v => ({ value: v, label: v })),
-    ];
     switch (picker) {
       case 'status':
         return {
@@ -150,10 +218,18 @@ const CustomersScreen = ({ navigation }: ScreenProps<'Customers'>) => {
           options: [{ value: '', label: 'All Segment' }, ...(Object.keys(SEGMENT_LABELS) as Segment[]).map(k => ({ value: k, label: SEGMENT_LABELS[k] }))],
           selected: segment as string,
         };
+      case 'payment':
+        return {
+          title: 'Payment',
+          options: [{ value: '', label: 'All Payment' }, ...(Object.keys(PAYMENT_LABELS) as PaymentStatus[]).map(k => ({ value: k, label: PAYMENT_LABELS[k] }))],
+          selected: payment as string,
+        };
       case 'branch':
-        return { title: 'Branch', options: names('All Branch', BRANCHES), selected: branch };
-      case 'service':
-        return { title: 'Preferred Service', options: names('All Preferred Service', SERVICES), selected: service };
+        return {
+          title: 'Branch',
+          options: [{ value: '', label: 'All Branch' }, ...branchOptions.map(o => ({ value: o.value, label: o.label }))] as PickerOption[],
+          selected: branch,
+        };
       case 'date':
         return {
           title: 'Last visit',
@@ -163,7 +239,7 @@ const CustomersScreen = ({ navigation }: ScreenProps<'Customers'>) => {
       default:
         return null;
     }
-  }, [picker, status, segment, branch, service, dateF]);
+  }, [picker, status, segment, payment, branch, branchOptions, dateF]);
 
   const onPick = (value: string) => {
     switch (picker) {
@@ -173,8 +249,8 @@ const CustomersScreen = ({ navigation }: ScreenProps<'Customers'>) => {
         return setSegment(value as '' | Segment);
       case 'branch':
         return setBranch(value);
-      case 'service':
-        return setService(value);
+      case 'payment':
+        return setPayment(value as '' | PaymentStatus);
       case 'date':
         return setDateF((value || 'all') as DateFilter);
     }
@@ -183,14 +259,16 @@ const CustomersScreen = ({ navigation }: ScreenProps<'Customers'>) => {
   const pills: { key: PillKey; label: string; active: boolean }[] = [
     { key: 'status', label: status ? STATUS_LABELS[status] : 'All Status', active: !!status },
     { key: 'segment', label: segment ? SEGMENT_LABELS[segment] : 'All Segment', active: !!segment },
-    { key: 'branch', label: branch || 'All Branch', active: !!branch },
-    { key: 'service', label: service || 'All Services', active: !!service },
+    { key: 'payment', label: payment ? PAYMENT_LABELS[payment] : 'All Payment', active: !!payment },
+    ...(branchOptions.length
+      ? [{ key: 'branch' as PillKey, label: branchOptions.find(o => o.value === branch)?.label ?? 'All Branch', active: !!branch }]
+      : []),
     { key: 'date', label: DATE_LABELS[dateF], active: dateF !== 'all' },
   ];
 
   const header = (
     <View style={styles.header}>
-      <StatCardsRow cards={cards} />
+      {cards.length ? <StatCardsRow cards={cards} /> : null}
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
         <View style={styles.searchBadge}>
@@ -235,7 +313,7 @@ const CustomersScreen = ({ navigation }: ScreenProps<'Customers'>) => {
 
       <View style={styles.countRow}>
         <Text style={styles.count}>
-          {data.length} {data.length === 1 ? 'customer' : 'customers'}
+          {total} {total === 1 ? 'customer' : 'customers'}
         </Text>
         {hasFilters ? (
           <Pressable onPress={clear} accessibilityRole="button" hitSlop={8}>
@@ -251,14 +329,27 @@ const CustomersScreen = ({ navigation }: ScreenProps<'Customers'>) => {
   return (
     <View style={styles.screen}>
       <FlatList
-        data={data}
+        data={items}
         keyExtractor={c => c.id}
         renderItem={renderItem}
         ListHeaderComponent={header}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(1, 'refresh')} />}
+        onEndReached={onEnd}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.more} color={colors.primary} /> : undefined}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>No customers found</Text>
-            <Text style={styles.emptyText}>Try another search or filter.</Text>
+            <Text style={styles.emptyTitle}>
+              {loading ? 'Loading customers...' : error ? 'Could not load customers' : 'No customers found'}
+            </Text>
+            <Text style={styles.emptyText}>
+              {loading ? 'Please wait.' : error ? error : 'Try another search or filter.'}
+            </Text>
+            {error && !loading ? (
+              <Pressable onPress={() => load(1, 'initial')} accessibilityRole="button" style={({ pressed }) => [styles.retry, pressed && styles.pressed]}>
+                <Text style={styles.retryText}>Retry</Text>
+              </Pressable>
+            ) : null}
           </View>
         }
         ItemSeparatorComponent={Gap}
@@ -305,19 +396,19 @@ const CustomerCard = memo(({ item }: { item: Customer }) => {
             {item.name}
           </Text>
           <Text style={styles.sub}>
-            {item.id} · {SEGMENT_LABELS[item.segment]}
+            {item.id} · {SEGMENT_LABELS[item.segment] ?? '-'}
           </Text>
         </View>
         <View style={[styles.status, { backgroundColor: active ? colors.successSoft : colors.mutedChip }]}>
           <Text style={[styles.statusText, { color: active ? colors.successText : colors.textSecondary }]}>
-            {STATUS_LABELS[item.status]}
+            {STATUS_LABELS[item.status] ?? '-'}
           </Text>
         </View>
       </View>
 
       <View style={styles.details}>
         <Detail label="Contact" value={`+91 ${item.phone}`} />
-        <Detail label="Branch" value={item.branch} />
+        <Detail label="Branch" value={item.branch || '-'} />
         <Detail label="Visits" value={`${item.visits}`} />
         <Detail label="Last visit" value={formatDate(item.lastVisit)} />
         <Detail label="Total amount" value={rupees(item.totalAmount)} strong />
@@ -416,6 +507,9 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
     callBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingHorizontal: 18, borderRadius: 20 },
     callText: { fontSize: 14, fontWeight: '800' },
 
+    more: { paddingVertical: 16 },
+    retry: { marginTop: 10, paddingHorizontal: 22, paddingVertical: 9, borderRadius: 18, backgroundColor: c.primary },
+    retryText: { fontSize: 13, fontWeight: '800', color: c.buttonText },
     empty: { alignItems: 'center', gap: 6, paddingVertical: 48, paddingHorizontal: 32 },
     emptyTitle: { fontSize: 16, fontWeight: '800', color: c.text },
     emptyText: { fontSize: 13, color: c.textSecondary, textAlign: 'center' },

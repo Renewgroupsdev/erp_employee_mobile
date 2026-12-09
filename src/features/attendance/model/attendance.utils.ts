@@ -19,6 +19,7 @@ export const createEvent = (
 export const EVENT_LABELS: Record<AttendanceEventType, string> = {
   login: 'Logged in',
   check_in: 'Attendance marked',
+  check_out: 'Checked out',
   logout: 'Logged out',
   auto_logout: 'Auto logged out · left work area',
 };

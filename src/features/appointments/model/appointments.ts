@@ -106,63 +106,33 @@ export const slotsOf = (period: Period) => {
   return out;
 };
 
-/* ---------------- store (in memory, MOCK until the appointments endpoint exists) ---------------- */
+/** One option of a select field of GET appointments/form */
+export interface FormOption {
+  value: string;
+  label: string;
+}
+export interface AppointmentFormOptions {
+  branches: FormOption[];
+  doctors: FormOption[];
+  sources: FormOption[];
+}
 
-const today = () => dateKey(new Date());
-const inDays = (n: number) => dateKey(addDays(new Date(), n));
-
-let items: Appointment[] = [
-  { id: 'AP-00007', name: 'Anitha Rajan', phone: '9840012345', date: today(), time: '10:30', branch: 'Renew Madurai', doctor: 'Dr. Anitha', status: 'scheduled', payment: 'pending', treatment: 'Consultation', source: 'Instagram' },
-  { id: 'AP-00006', name: 'Karthik S', phone: '9944455566', date: today(), time: '12:45', branch: 'Renew Madurai', doctor: 'Dr. Karthik', status: 'consultation', payment: 'pending', treatment: 'Hair consultation', source: 'Facebook' },
-  { id: 'AP-00005', name: 'Divya Menon', phone: '9876501234', date: today(), time: '16:30', branch: 'Renew Chennai', doctor: 'Dr. Meena', status: 'scheduled', payment: 'pending', treatment: 'Consultation', source: 'Google' },
-  { id: 'AP-00004', name: 'Mohammed Imran', phone: '9790098765', date: inDays(1), time: '11:15', branch: 'Renew Madurai', doctor: 'Dr. Anitha', status: 'scheduled', payment: 'pending', treatment: 'Consultation', source: 'Walk-in' },
-  { id: 'AP-00003', name: 'Lakshmi Narayanan', phone: '9600123987', date: inDays(-1), time: '14:15', branch: 'Renew Bengaluru', doctor: 'Dr. Karthik', status: 'converted', payment: 'paid', amount: 12500, treatment: 'Skin treatment', source: 'Referral' },
-  { id: 'AP-00002', name: 'Revathi P', phone: '9087654321', date: inDays(-2), time: '09:45', branch: 'Renew Chennai', doctor: 'Dr. Meena', status: 'cancelled', payment: 'pending', treatment: 'Consultation', source: 'Facebook' },
-  { id: 'AP-00001', name: 'Suresh Kumar', phone: '9500776655', date: inDays(-3), time: '17:15', branch: 'Renew Madurai', doctor: 'Dr. Anitha', status: 'converted', payment: 'paid', amount: 12500, treatment: 'Skin treatment', source: 'Instagram' },
-];
-let nextNumber = 8;
-
-const listeners = new Set<() => void>();
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => {
-    listeners.delete(l);
-  };
-};
-const emit = () => listeners.forEach(l => l());
-
-/** Read the list outside React (used by appointmentsService mock mode) */
-export const getAppointments = () => items;
-
-export const useAppointments = () => useSyncExternalStore(subscribe, () => items);
-
-export const addAppointment = (input: Omit<Appointment, 'id' | 'status' | 'payment'>): Appointment => {
-  const appointment: Appointment = { ...input, id: `AP-${pad(nextNumber++).padStart(5, '0')}`, status: 'scheduled', payment: 'pending' };
-  items = [...items, appointment];
-  emit();
-  return appointment;
-};
-
-export const setAppointmentStatus = (id: string, status: AppointmentStatus) => {
-  items = items.map(a => (a.id === id ? { ...a, status } : a));
-  emit();
-};
-
-/** Slot is taken when a live (not cancelled) appointment of this branch uses the same date + time */
+/** A doctor is busy when a live (not cancelled) appointment uses the same date + time */
 const isLive = (a: Appointment) => a.status !== 'cancelled';
 
-export const doctorsFree = (list: readonly Appointment[], date: string, time: string) =>
-  DOCTORS.filter(d => !list.some(a => isLive(a) && a.date === date && a.time === time && a.doctor === d));
+export const doctorsFree = (list: readonly Appointment[], date: string, time: string, doctors: readonly string[]) =>
+  doctors.filter(d => !list.some(a => isLive(a) && a.date === date && a.time === time && a.doctor === d));
 
-export const isSlotFull = (list: readonly Appointment[], date: string, time: string) =>
-  doctorsFree(list, date, time).length === 0;
+/** Full only when the doctor list is known and every doctor is taken */
+export const isSlotFull = (list: readonly Appointment[], date: string, time: string, doctors: readonly string[]) =>
+  doctors.length > 0 && doctorsFree(list, date, time, doctors).length === 0;
 
 /** A slot already in the past (only matters for today) */
 export const isSlotPast = (date: string, time: string, now = new Date()) =>
   date === dateKey(now) && toMinutes(time) <= now.getHours() * 60 + now.getMinutes();
 
-export const freeSlotsOf = (list: readonly Appointment[], date: string, period: Period) =>
-  slotsOf(period).filter(t => !isSlotPast(date, t) && !isSlotFull(list, date, t));
+export const freeSlotsOf = (list: readonly Appointment[], date: string, period: Period, doctors: readonly string[]) =>
+  slotsOf(period).filter(t => !isSlotPast(date, t) && !isSlotFull(list, date, t, doctors));
 
 export const sortByTime = (list: readonly Appointment[]) =>
   [...list].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));

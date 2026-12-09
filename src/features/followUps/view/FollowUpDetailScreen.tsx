@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -42,15 +43,22 @@ const DASH = '-';
 /**
  * Follow-up details (opened by "View"): blue header with the lead's name, id, status and phone,
  * three summary cards, contact and source, service interest, and the recent call notes.
- * Read only. Data comes from FollowUpsService.get().
+ * Data comes from FollowUpsService.get(); notes are added with FollowUpsService.addNote().
  */
 const FollowUpDetailScreen = ({ route, navigation }: ScreenProps<'FollowUpDetail'>) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
-  const { detail, loading, error } = useFollowUpDetail(route.params.followUpId);
+  const { detail, loading, error, retry, addNote, saving, saveError } = useFollowUpDetail(route.params.followUpId);
+  const [noteText, setNoteText] = useState('');
 
   const close = () => navigation.goBack();
+  const saveNote = async () => {
+    const text = noteText.trim();
+    if (text && (await addNote(text))) {
+      setNoteText('');
+    }
+  };
 
   if (!detail) {
     return (
@@ -60,6 +68,11 @@ const FollowUpDetailScreen = ({ route, navigation }: ScreenProps<'FollowUpDetail
         ) : (
           <>
             <Text style={styles.errorText}>{error ?? 'Follow-up not found.'}</Text>
+            {error ? (
+              <Pressable onPress={retry} accessibilityRole="button" style={styles.errorBtn}>
+                <Text style={styles.errorBtnText}>Retry</Text>
+              </Pressable>
+            ) : null}
             <Pressable onPress={close} accessibilityRole="button" style={styles.errorBtn}>
               <Text style={styles.errorBtnText}>Close</Text>
             </Pressable>
@@ -156,6 +169,23 @@ const FollowUpDetailScreen = ({ route, navigation }: ScreenProps<'FollowUpDetail
         {/* Call notes */}
         <Section Icon={BuildingIcon} title="RECENT CALL NOTES" badge={detail.notes.length} />
         <View style={styles.notes}>
+          <TextInput
+            value={noteText}
+            onChangeText={setNoteText}
+            placeholder="Write a call note"
+            placeholderTextColor={colors.placeholder}
+            multiline
+            style={styles.noteInput}
+          />
+          {saveError ? <Text style={styles.errorText}>{saveError}</Text> : null}
+          <Pressable
+            onPress={saveNote}
+            disabled={saving || !noteText.trim()}
+            accessibilityRole="button"
+            style={[styles.errorBtn, styles.saveBtn, (saving || !noteText.trim()) && { opacity: 0.5 }]}
+          >
+            <Text style={styles.errorBtnText}>{saving ? 'Saving...' : 'Add note'}</Text>
+          </Pressable>
           {detail.notes.length === 0 ? (
             <Text style={styles.empty}>No call notes yet.</Text>
           ) : (
@@ -349,6 +379,18 @@ const makeStyles = (c: ThemeColors) =>
     infoValue: { fontSize: 14, fontWeight: '800', color: c.text },
 
     notes: { paddingHorizontal: 16, gap: 12 },
+    noteInput: {
+      minHeight: 70,
+      padding: 12,
+      borderRadius: 14,
+      fontSize: 14,
+      color: c.text,
+      textAlignVertical: 'top',
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    saveBtn: { alignSelf: 'flex-end' },
     empty: { fontSize: 13, color: c.textSecondary, paddingVertical: 8 },
     noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
     noteAvatar: { width: 32, height: 32, borderRadius: 16, marginTop: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primary },

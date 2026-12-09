@@ -1,4 +1,3 @@
-import type { KpiItem } from '../model/dashboardMock';
 import type { RoleGroup } from '../model/roles';
 
 /**
@@ -140,10 +139,21 @@ export interface MyDayWidget extends BaseWidget {
   type: 'MY_DAY';
 }
 
-/** Sideways row of KPI tiles for the role (data: model/dashboardMock.ts KPI_BY_ROLE) */
+/** One KPI tile */
+export interface KpiItem {
+  key: string;
+  label: string;
+  value: string;
+  caption?: string;
+  tint: 'primary' | 'blue' | 'orange' | 'purple' | 'green' | 'pink';
+  icon: string;
+  route?: string;
+}
+
+/** Sideways row of KPI tiles for the role (data: the dashboard API, kpis.items) */
 export interface KpiStripWidget extends BaseWidget {
   type: 'KPI_STRIP';
-  /** items = the tiles (value, label, route...) the server sends; none = built-in sample tiles */
+  /** items = the tiles (value, label, route...) the server sends; none = the tiles of the dashboard API */
   settings: { title: string; subtitle?: string; items?: readonly KpiItem[] };
 }
 
@@ -192,4 +202,6 @@ export interface SourceState<T = unknown> {
   data: T | null;
   loading: boolean;
   error: string | null;
+  /** When `data` was last loaded OK (ms). Used to skip a reload while the data is fresh. */
+  loadedAt?: number;
 }

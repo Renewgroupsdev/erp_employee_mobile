@@ -47,6 +47,7 @@ const DashboardScreen = ({ config }: Props) => {
   );
 
   const openGmail = useCallback(() => NavigationService.navigate(Routes.GmailInbox), []);
+  const openScanner = useCallback(() => NavigationService.navigate(Routes.QrScanner), []);
 
   const onMenuClosed = useCallback(() => {
     const go = pending.current;
@@ -65,6 +66,7 @@ const DashboardScreen = ({ config }: Props) => {
           unreadCount={vm.unreadCount}
           onNotifications={vm.openNotifications}
           onMail={openGmail}
+          onScan={openScanner}
         >
           <DashboardRenderer placement="header" />
         </DashboardHeader>

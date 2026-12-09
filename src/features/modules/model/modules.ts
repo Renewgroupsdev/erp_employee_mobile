@@ -3,13 +3,11 @@
  * One entry = one drawer menu item = one screen. Every module opens the SAME reusable
  * ModuleScreen, which draws itself from this config.
  *
- * To add a menu item: add one object here. Nothing else.
- * To connect a module to the server: set `endpoint` (relative to the API base url,
- * `{role_id}` is replaced by the logged-in role id). Expected response:
+ * The menu comes ONLY from the server (bootstrap `menu`). Each item's `endpoint` is relative
+ * to the API base url (`{role_id}` is replaced by the logged-in role id). Expected response:
  *   { success, message, data: { stats?: [{ label, value, caption? }], items?: [ModuleItem] } }
  */
 import { accessAllows, AccessData, getAccess, ServerMenuItem } from '../../../core/access/accessStore';
-import type { RoleGroup } from '../../dashboard/model/roles';
 
 export type ModuleTint = 'primary' | 'blue' | 'orange' | 'purple' | 'green' | 'pink';
 
@@ -32,8 +30,6 @@ export interface ModuleConfig {
   route?: 'Leads' | 'FollowUps' | 'Appointments' | 'Customers' | 'HRManagement' | 'Franchise' | 'Branch' | 'CallCenter';
   /** Sub menu items: the drawer shows them under this item, each opens its own ModuleScreen */
   children?: readonly ModuleConfig[];
-  /** Only these role groups see the menu item (no list = everyone) */
-  roles?: readonly RoleGroup[];
 }
 
 /** What one row of the list looks like (same shape as the dashboard card records) */
@@ -53,140 +49,6 @@ export interface ModuleStat {
 
 /** Home is the dashboard itself, not a ModuleScreen */
 export const HOME_KEY = 'home';
-
-export const MODULES: readonly ModuleConfig[] = [
-  {
-    key: 'leadManagement',
-    roles: ['admin', 'manager', 'telecaller'],
-    route: 'Leads',
-    label: 'Lead Management',
-    icon: 'target',
-    tint: 'blue',
-    description: 'Track leads from first contact to conversion.',
-    stats: [
-      { key: 'total', label: 'Total leads' },
-      { key: 'new', label: 'New' },
-      { key: 'converted', label: 'Converted' },
-    ],
-    listTitle: 'Recent leads',
-    children: [
-      {
-        key: 'allLeads',
-        route: 'Leads',
-        label: 'All Leads',
-        icon: 'target',
-        tint: 'blue',
-        description: 'Every lead you can see.',
-        stats: [],
-        listTitle: 'Leads',
-      },
-      {
-        key: 'followUp',
-        route: 'FollowUps',
-        label: 'Follow Up',
-        icon: 'refresh',
-        tint: 'orange',
-        description: 'Scheduled follow-ups for your leads.',
-        stats: [
-          { key: 'today', label: 'Due today' },
-          { key: 'overdue', label: 'Overdue' },
-          { key: 'done', label: 'Completed' },
-        ],
-        listTitle: 'Follow-ups',
-      },
-    ],
-  },
-  {
-    key: 'teleCaller',
-    roles: ['admin', 'manager', 'telecaller'],
-    route: 'CallCenter',
-    label: 'TeleCaller',
-    icon: 'phone',
-    tint: 'green',
-    description: 'Calls, follow-ups and telecaller performance.',
-    stats: [
-      { key: 'calls', label: 'Calls today' },
-      { key: 'followUps', label: 'Follow-ups' },
-      { key: 'missed', label: 'Missed' },
-    ],
-    listTitle: 'Call activity',
-  },
-  {
-    key: 'appointment',
-    roles: ['admin', 'manager', 'staff'],
-    route: 'Appointments',
-    label: 'Appointment',
-    icon: 'calendar',
-    tint: 'purple',
-    description: 'Bookings, slots and visit status.',
-    stats: [
-      { key: 'today', label: 'Today' },
-      { key: 'upcoming', label: 'Upcoming' },
-      { key: 'cancelled', label: 'Cancelled' },
-    ],
-    listTitle: 'Appointments',
-  },
-  {
-    key: 'customerManagement',
-    roles: ['admin', 'manager', 'staff'],
-    route: 'Customers',
-    label: 'Customer Management',
-    icon: 'users',
-    tint: 'orange',
-    description: 'Customer records, visits and history.',
-    stats: [
-      { key: 'total', label: 'Customers' },
-      { key: 'new', label: 'New this month' },
-      { key: 'returning', label: 'Returning' },
-    ],
-    listTitle: 'Customers',
-  },
-  {
-    key: 'hrManagement',
-    roles: ['admin', 'hr'],
-    route: 'HRManagement',
-    label: 'HR Management',
-    icon: 'idCard',
-    tint: 'purple',
-    description: 'Staff, leave and payroll.',
-    stats: [
-      { key: 'staff', label: 'Staff' },
-      { key: 'present', label: 'Present' },
-      { key: 'leave', label: 'On leave' },
-    ],
-    listTitle: 'Staff',
-  },
-  {
-    key: 'franchiseManagement',
-    roles: ['admin'],
-    route: 'Franchise',
-    label: 'Franchise Management',
-    icon: 'map',
-    tint: 'orange',
-    description: 'Franchise partners and their performance.',
-    stats: [
-      { key: 'total', label: 'Franchises' },
-      { key: 'active', label: 'Active' },
-      { key: 'pending', label: 'Pending' },
-    ],
-    listTitle: 'Franchises',
-  },
-  {
-    key: 'branchManagement',
-    roles: ['admin', 'manager'],
-    route: 'Branch',
-    label: 'Branch Management',
-    icon: 'building',
-    tint: 'primary',
-    description: 'Branches, working hours and managers.',
-    stats: [
-      { key: 'total', label: 'Branches' },
-      { key: 'active', label: 'Active' },
-      { key: 'staff', label: 'Staff' },
-    ],
-    listTitle: 'Branches',
-  },
-];
 
 /* ---------------- menu sent by the server (any role) ---------------- */
 
@@ -216,9 +78,9 @@ export const serverModules = (access: AccessData | null): readonly ModuleConfig[
     ? access.menu.filter(m => accessAllows(access, m.permission)).map(m => fromServer(m, access))
     : null;
 
-/** Finds a module or a sub menu item by key (server menu first, built-in list when none was sent) */
+/** Finds a module or a sub menu item by key (server menu only) */
 export const getModule = (key: string): ModuleConfig | undefined => {
-  for (const m of serverModules(getAccess()) ?? MODULES) {
+  for (const m of serverModules(getAccess()) ?? []) {
     if (m.key === key) {
       return m;
     }

@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../../core/theme/colors';
@@ -16,11 +16,12 @@ import {
   formatRupees,
   ManpowerRequest,
   ManpowerStatus,
-  SAMPLE_CANDIDATES,
-  SAMPLE_MANPOWER,
-  SAMPLE_VACANCIES,
   Vacancy,
 } from '../model/hr';
+import { HrService } from '../service/hrService';
+import { useHrLoad } from '../viewmodel/useHrLoad';
+import HrFormModal from './HrFormModal';
+import HrStatus from './HrStatus';
 
 type Mode = 'requests' | 'vacancies' | 'candidates';
 const MODES: { key: Mode; label: string }[] = [
@@ -30,7 +31,9 @@ const MODES: { key: Mode; label: string }[] = [
 ];
 const STATUS_TINT: Record<ManpowerStatus, Tint> = { Pending: 'orange', Approved: 'green', Rejected: 'pink' };
 const STAGE_TINT: Record<CandidateStage, Tint> = { Applied: 'blue', Screening: 'purple', Interview: 'orange', Offer: 'green' };
+const STAGES = Object.keys(STAGE_TINT) as CandidateStage[];
 const AVATAR_TINTS: Tint[] = ['primary', 'green', 'orange', 'purple', 'pink', 'blue'];
+const numOf = (id: string) => Number(String(id).replace(/\D/g, '')) || 0;
 const initialsOf = (n: string) => n.split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase()).join('');
 
 const Tile = memo(({ label, value, tint, icon }: { label: string; value: string; tint: Tint; icon: string }) => {
@@ -88,15 +91,13 @@ const RequestCard = memo(({ r, onAct }: { r: ManpowerRequest; onAct: (id: string
         <View style={styles.flex2}><Text style={styles.label}>Budget / month</Text><Text style={styles.value}>{formatRupees(r.budgetMin)} - {formatRupees(r.budgetMax)}</Text></View>
         <View style={styles.flex}><Text style={styles.label}>Total</Text><Text style={styles.value}>{formatRupees(r.monthlyTotal)}</Text></View>
       </View>
-      <Text style={styles.sub}>Requested by {r.requestedBy}</Text>
+      {r.requestedBy ? <Text style={styles.sub}>Requested by {r.requestedBy}</Text> : null}
 
       {r.status === 'Pending' ? (
         <View style={styles.actions}>
           <Pressable onPress={() => onAct(r.id, 'Rejected')} style={[styles.act, styles.actGhost]} accessibilityRole="button"><Text style={styles.actGhostText}>Reject</Text></Pressable>
           <Pressable onPress={() => onAct(r.id, 'Approved')} style={[styles.act, styles.actPrimary]} accessibilityRole="button"><Text style={styles.actPrimaryText}>Approve</Text></Pressable>
         </View>
-      ) : r.status === 'Approved' ? (
-        <Pressable style={[styles.act, styles.actSoft]} accessibilityRole="button"><Text style={styles.actSoftText}>Post job on Indeed / LinkedIn / Naukri</Text></Pressable>
       ) : null}
     </View>
   );
@@ -122,28 +123,28 @@ const VacancyCard = memo(({ v }: { v: Vacancy }) => {
         <View style={styles.flex}><Text style={styles.label}>Applicants</Text><Text style={styles.value}>{v.applicants}</Text></View>
       </View>
       <View style={styles.metaRow}>
-        {v.portals.map(p => <View key={p} style={styles.tag}><Text style={styles.tagText}>{p}</Text></View>)}
+        {(v.portals ?? []).map(p => <View key={p} style={styles.tag}><Text style={styles.tagText}>{p}</Text></View>)}
       </View>
     </View>
   );
 });
 
-const CandidateCard = memo(({ c }: { c: Candidate }) => {
+const CandidateCard = memo(({ c, onStage }: { c: Candidate; onStage: (c: Candidate) => void }) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const av = getTint(colors, AVATAR_TINTS[Number(c.id.slice(1)) % AVATAR_TINTS.length]);
+  const av = getTint(colors, AVATAR_TINTS[numOf(c.id) % AVATAR_TINTS.length]);
   return (
     <View style={[styles.card, cardShadow(colors, isDark, false)]}>
       <View style={styles.cardTop}>
         <View style={[styles.avatar, { backgroundColor: av.bg }]}><Text style={[styles.avatarText, { color: av.fg }]}>{initialsOf(c.name)}</Text></View>
         <View style={styles.flex}>
           <Text style={styles.title} numberOfLines={1}>{c.name}</Text>
-          <Text style={styles.sub}>{c.role} · {c.experience}</Text>
+          <Text style={styles.sub}>{[c.role, c.experience].filter(Boolean).join(' · ') || '-'}</Text>
         </View>
-        <Pill label={c.stage} tint={STAGE_TINT[c.stage]} />
+        <Pressable onPress={() => onStage(c)} accessibilityRole="button" accessibilityLabel="Change stage"><Pill label={c.stage} tint={STAGE_TINT[c.stage] ?? 'blue'} /></Pressable>
       </View>
       <View style={styles.footRow}>
-        <View style={styles.tag}><Text style={styles.tagText}>via {c.source}</Text></View>
+        {c.source ? <View style={styles.tag}><Text style={styles.tagText}>via {c.source}</Text></View> : <View />}
         <Pressable onPress={() => Linking.openURL(`tel:${c.mobile}`)} style={styles.call} accessibilityRole="button">
           <PhoneIcon color={colors.primary} size={14} />
           <Text style={styles.callText}>{c.mobile}</Text>
@@ -163,12 +164,47 @@ const RecruitmentTab = () => {
   const insets = useSafeAreaInsets();
   const listPad = [styles.list, { paddingBottom: insets.bottom + 32 }];
   const [mode, setMode] = useState<Mode>('requests');
-  const [requests, setRequests] = useState<ManpowerRequest[]>([...SAMPLE_MANPOWER]);
+  // GET hr/manpower-requests, hr/vacancies, hr/candidates
+  const reqLoad = useHrLoad(signal => HrService.manpowerRequests({ perPage: 100 }, signal), []);
+  const vacLoad = useHrLoad(signal => HrService.vacancies({ perPage: 100 }, signal), []);
+  const candLoad = useHrLoad(signal => HrService.candidates({ perPage: 100 }, signal), []);
+  const requests = useMemo(() => reqLoad.data?.items ?? [], [reqLoad.data]);
+  const vacancies = useMemo(() => vacLoad.data?.items ?? [], [vacLoad.data]);
+  const candidates = useMemo(() => candLoad.data?.items ?? [], [candLoad.data]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [picker, setPicker] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [stageFor, setStageFor] = useState<Candidate | null>(null);
 
-  const act = useCallback((id: string, s: ManpowerStatus) => setRequests(l => l.map(r => (r.id === id ? { ...r, status: s } : r))), []);
+  // POST hr/manpower-requests/{id}/approve | reject
+  const act = useCallback(
+    async (id: string, s: ManpowerStatus) => {
+      try {
+        await HrService.decideManpower(id, s === 'Approved' ? 'approve' : 'reject');
+        reqLoad.setData(d => (d ? { ...d, items: d.items.map(r => (r.id === id ? { ...r, status: s } : r)) } : d));
+      } catch (e) {
+        Alert.alert('Could not update', e instanceof Error ? e.message : 'Try again.');
+      }
+    },
+    [reqLoad.setData], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  // PUT hr/candidates/{id}
+  const changeStage = useCallback(
+    async (c: Candidate, stage: CandidateStage) => {
+      if (stage === c.stage) {
+        return;
+      }
+      try {
+        await HrService.setCandidateStage(c.id, stage);
+        candLoad.setData(d => (d ? { ...d, items: d.items.map(x => (x.id === c.id ? { ...x, stage } : x)) } : d));
+      } catch (e) {
+        Alert.alert('Could not update', e instanceof Error ? e.message : 'Try again.');
+      }
+    },
+    [candLoad.setData], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   const approved = requests.filter(r => r.status === 'Approved');
   const q = query.trim().toLowerCase();
@@ -177,8 +213,8 @@ const RecruitmentTab = () => {
     () => requests.filter(r => (!status || r.status === status) && (!q || [r.reqNo, r.designation, r.branch].some(v => v.toLowerCase().includes(q)))),
     [requests, status, q],
   );
-  const vacRows = useMemo(() => SAMPLE_VACANCIES.filter(v => !q || [v.title, v.branch].some(x => x.toLowerCase().includes(q))), [q]);
-  const candRows = useMemo(() => SAMPLE_CANDIDATES.filter(c => !q || [c.name, c.role].some(x => x.toLowerCase().includes(q))), [q]);
+  const vacRows = useMemo(() => vacancies.filter(v => !q || [v.title, v.branch].some(x => x.toLowerCase().includes(q))), [vacancies, q]);
+  const candRows = useMemo(() => candidates.filter(c => !q || [c.name, c.role].some(x => x.toLowerCase().includes(q))), [candidates, q]);
 
   const sheet: PickerOption[] = [{ value: '', label: 'All Status' }, ...(['Pending', 'Approved', 'Rejected'] as const).map(v => ({ value: v, label: v }))];
   const total = mode === 'requests' ? reqRows.length : mode === 'vacancies' ? vacRows.length : candRows.length;
@@ -199,7 +235,7 @@ const RecruitmentTab = () => {
       <View style={styles.tiles}>
         <Tile label="Pending requests" value={String(requests.filter(r => r.status === 'Pending').length)} tint="orange" icon="clock" />
         <Tile label="Open positions" value={String(approved.reduce((s, r) => s + r.positions, 0))} tint="blue" icon="idCard" />
-        <Tile label="Total applicants" value={String(SAMPLE_CANDIDATES.length)} tint="purple" icon="users" />
+        <Tile label="Total applicants" value={String(candidates.length)} tint="purple" icon="users" />
         <Tile label="Open budget / month" value={formatRupees(approved.reduce((s, r) => s + r.monthlyTotal, 0))} tint="green" icon="receipt" />
       </View>
 
@@ -219,7 +255,7 @@ const RecruitmentTab = () => {
           </Pressable>
         ) : <View />}
         {mode === 'requests' ? (
-          <Pressable style={styles.apply} accessibilityRole="button">
+          <Pressable onPress={() => setAdding(true)} style={styles.apply} accessibilityRole="button">
             <PlusIcon color={colors.onPrimary} size={14} strokeWidth={2.8} />
             <Text style={styles.applyText}>Add Request</Text>
           </Pressable>
@@ -229,7 +265,14 @@ const RecruitmentTab = () => {
     </View>
   );
 
-  const common = { ListHeaderComponent: header, contentContainerStyle: listPad, showsVerticalScrollIndicator: false, ListEmptyComponent: <Text style={styles.empty}>No records found.</Text> };
+  const cur = mode === 'requests' ? reqLoad : mode === 'vacancies' ? vacLoad : candLoad;
+  const common = {
+    ListHeaderComponent: header,
+    contentContainerStyle: listPad,
+    showsVerticalScrollIndicator: false,
+    ListEmptyComponent: cur.loading || cur.error ? <HrStatus loading={cur.loading} error={cur.error} onRetry={cur.reload} /> : <Text style={styles.empty}>No records found.</Text>,
+    refreshControl: <RefreshControl refreshing={cur.refreshing} onRefresh={cur.refresh} />,
+  };
 
   return (
     <>
@@ -238,8 +281,20 @@ const RecruitmentTab = () => {
       ) : mode === 'vacancies' ? (
         <FlatList data={vacRows} keyExtractor={v => v.id} renderItem={({ item }) => <VacancyCard v={item} />} {...common} />
       ) : (
-        <FlatList data={candRows} keyExtractor={c => c.id} renderItem={({ item }) => <CandidateCard c={item} />} {...common} />
+        <FlatList data={candRows} keyExtractor={c => c.id} renderItem={({ item }) => <CandidateCard c={item} onStage={setStageFor} />} {...common} />
       )}
+      <PickerSheet visible={!!stageFor} title="Move to stage" options={STAGES.map(v => ({ value: v, label: v }))} selected={stageFor?.stage ?? ''} onSelect={v => stageFor && changeStage(stageFor, v as CandidateStage)} onClose={() => setStageFor(null)} />
+      {/* GET hr/manpower-requests/form + POST hr/manpower-requests */}
+      <HrFormModal
+        visible={adding}
+        title="Add Request"
+        loadForm={HrService.manpowerForm}
+        onSubmit={async body => {
+          await HrService.createManpowerRequest(body);
+          reqLoad.reload();
+        }}
+        onClose={() => setAdding(false)}
+      />
       <PickerSheet visible={picker} title="Status" options={sheet} selected={status} onSelect={v => { setStatus(v); setPicker(false); }} onClose={() => setPicker(false)} />
     </>
   );
@@ -299,8 +354,6 @@ const makeStyles = (c: ThemeColors) =>
     actGhostText: { fontSize: 13, fontWeight: '800', color: c.error },
     actPrimary: { backgroundColor: c.primary },
     actPrimaryText: { fontSize: 13, fontWeight: '800', color: c.onPrimary },
-    actSoft: { backgroundColor: c.primarySoft },
-    actSoftText: { fontSize: 12, fontWeight: '800', color: c.primarySoftText },
 
     footRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     call: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: c.primarySoft },

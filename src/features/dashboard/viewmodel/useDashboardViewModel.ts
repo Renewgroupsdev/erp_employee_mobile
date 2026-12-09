@@ -9,9 +9,10 @@ import { useNotificationsStore } from '../../notifications/model/notificationsSt
 import { useSessionUser } from '../../login/model/sessionUser';
 import { confirmLogout } from '../../login/service/confirmLogout';
 import { setSourceState, useAnySourceLoading } from '../model/sourceStore';
-import { getDataSource } from '../registry/dataSources';
+import { DASHBOARD_STATS_SOURCE, getDataSource } from '../registry/dataSources';
 import { DashboardConfig, DashboardWidgetConfig } from '../types/DashboardTypes';
-import { seedMockApprovals } from '../model/dashboardMock';
+import { ApprovalsService } from '../../approvals/service/approvalsService';
+import { setApprovals } from '../../approvals/model/approvalsStore';
 import { useAccess } from '../../../core/access/accessStore';
 import { useRoleGroup } from '../model/roles';
 import { resolveWidgets } from '../registry/serverWidgets';
@@ -28,7 +29,7 @@ const loadSource = async (key: string) => {
   setSourceState(key, { loading: true, error: null });
   try {
     const data = await source.load();
-    setSourceState(key, { data, loading: false });
+    setSourceState(key, { data, loading: false, loadedAt: Date.now() });
   } catch (e) {
     setSourceState(key, {
       loading: false,
@@ -55,25 +56,34 @@ export const useDashboardViewModel = (config: DashboardConfig) => {
   const role = useRoleGroup();
   const access = useAccess();
   const widgets = useMemo(() => resolveWidgets(config, access, role), [config, access, role]);
-  useMemo(() => seedMockApprovals(), []);
 
   const sourceKeys = useMemo(
-    () => Array.from(new Set(widgets.map(sourceOf).filter((s): s is string => Boolean(s)))),
+    // The dashboard API is always loaded: widgets from the server carry no `source`, so it is added here
+    () => Array.from(new Set([DASHBOARD_STATS_SOURCE, ...widgets.map(sourceOf).filter((s): s is string => Boolean(s))])),
     [widgets],
   );
 
   const loading = useAnySourceLoading(sourceKeys);
 
-  const reload = useCallback(
-    () => Promise.all(sourceKeys.map(loadSource)).then(() => undefined),
-    [sourceKeys],
-  );
+  const reload = useCallback(() => {
+    if (__DEV__) {
+      console.log('[dashboard] pull-to-refresh -> API CALL', sourceKeys.join(', '));
+    }
+    return Promise.all(sourceKeys.map(loadSource)).then(() => undefined);
+  }, [sourceKeys]);
 
-  // Reload every time the dashboard tab / screen gets focus
+  // Every time the dashboard gets focus: call the API again
   useFocusEffect(
     useCallback(() => {
-      reload();
-    }, [reload]),
+      if (__DEV__) {
+        console.log('[dashboard] focus -> API CALL', sourceKeys.join(', '));
+      }
+      Promise.all(sourceKeys.map(loadSource));
+      // Real approvals for the dashboard hub + Approvals screen (the shared store)
+      ApprovalsService.list({ perPage: 100 })
+        .then(page => setApprovals(page.items))
+        .catch(() => undefined);
+    }, [sourceKeys]),
   );
 
   const greeting = useMemo(() => getGreeting(), []);

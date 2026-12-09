@@ -27,6 +27,10 @@ let state: AttendanceState = {
   active: null,
   history: [],
   geofence: EMPTY_GEOFENCE,
+  reference: null,
+  radiusM: null,
+  workedMinutes: 0,
+  checkOutAt: null,
 };
 
 type Listener = () => void;
@@ -36,7 +40,7 @@ let loading: Promise<void> | null = null;
 const persist = () => {
   AsyncStorage.setItem(
     STORAGE_KEY,
-    JSON.stringify({ active: state.active, history: state.history }),
+    JSON.stringify({ active: state.active }),
   ).catch(error => {
     if (__DEV__) {
       console.log('[attendance] save error:', error);
@@ -75,31 +79,70 @@ export const AttendanceStore = {
     if (!loading) {
       loading = (async () => {
         let active: AttendanceEvent | null = null;
-        let history: AttendanceEvent[] = [];
         try {
           const raw = await AsyncStorage.getItem(STORAGE_KEY);
           if (raw) {
             const saved = JSON.parse(raw);
             active = saved?.active ?? null;
-            history = Array.isArray(saved?.history) ? saved.history : [];
           }
         } catch (error) {
           if (__DEV__) {
             console.log('[attendance] load error:', error);
           }
         }
-        update({ loaded: true, active, history }, false);
+        update({ loaded: true, active }, false);
       })();
     }
     return loading;
   },
 
-  /** Adds a history row. A check-in also becomes the active attendance. */
-  async addEvent(event: AttendanceEvent) {
+  /** A check-in becomes the active attendance (history rows come only from the server). */
+  async setActive(event: AttendanceEvent) {
+    await AttendanceStore.load();
+    update({ active: event });
+  },
+
+  /**
+   * Server is the truth (attendance/today + attendance/history).
+   * `active` undefined = leave as is, null = not checked in. `history` = latest server page (memory only).
+   */
+  async syncFromServer(patch: {
+    active?: AttendanceEvent | null;
+    history?: AttendanceEvent[];
+    reference?: AttendanceState['reference'];
+    radiusM?: number | null;
+    workedMinutes?: number;
+    checkOutAt?: number | null;
+  }) {
+    await AttendanceStore.load();
+    const next: Partial<AttendanceState> = {};
+    if (patch.active !== undefined) {
+      next.active = patch.active;
+    }
+    if (patch.history) {
+      next.history = patch.history.slice(0, ATTENDANCE_CONFIG.HISTORY_LIMIT);
+    }
+    if (patch.reference !== undefined) {
+      next.reference = patch.reference;
+    }
+    if (patch.radiusM !== undefined) {
+      next.radiusM = patch.radiusM;
+    }
+    if (patch.workedMinutes !== undefined) {
+      next.workedMinutes = patch.workedMinutes;
+    }
+    if (patch.checkOutAt !== undefined) {
+      next.checkOutAt = patch.checkOutAt;
+    }
+    update(next, patch.active !== undefined);
+  },
+
+  /** Check out: closes today's attendance (user stays logged in) */
+  async closeActive() {
     await AttendanceStore.load();
     update({
-      history: [event, ...state.history].slice(0, ATTENDANCE_CONFIG.HISTORY_LIMIT),
-      active: event.type === 'check_in' ? event : state.active,
+      active: null,
+      geofence: EMPTY_GEOFENCE,
     });
   },
 
@@ -116,8 +159,8 @@ export const AttendanceStore = {
   },
 
   /**
-   * Logout: closes today's attendance and adds a logout row
-   * (at the last known position). Returns the new row.
+   * Logout: closes today's attendance. Returns a transient event (last known
+   * position) used only for the check-out request; not stored in history.
    */
   async endSession(type: Extract<AttendanceEventType, 'logout' | 'auto_logout'>) {
     await AttendanceStore.load();
@@ -129,14 +172,13 @@ export const AttendanceStore = {
         : null);
 
     const event = createEvent(type, coords, geofence.lastFix ? null : active?.place ?? null);
-    update({
-      history: [event, ...state.history].slice(0, ATTENDANCE_CONFIG.HISTORY_LIMIT),
-      active: null,
-      geofence: EMPTY_GEOFENCE,
-    });
+    update({ active: null, geofence: EMPTY_GEOFENCE });
     return event;
   },
 };
+
+/** Allowed distance in meters: the server value (attendance/today) or the app default */
+export const getAllowedRadius = () => state.radiusM ?? ATTENDANCE_CONFIG.ALLOWED_RADIUS_M;
 
 /** React hook: re-renders when attendance data changes */
 export const useAttendanceState = () =>

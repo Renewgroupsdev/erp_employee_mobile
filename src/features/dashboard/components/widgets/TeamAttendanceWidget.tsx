@@ -1,4 +1,5 @@
-import React, { memo, useMemo } from 'react';
+import React, { memo, useCallback, useMemo, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ThemeColors } from '../../../../core/theme/colors';
@@ -7,7 +8,8 @@ import useThemedStyles from '../../../../core/theme/useThemedStyles';
 import { NavigationService } from '../../../../navigation/navigationRef';
 import { Routes } from '../../../../navigation/routes';
 import { cardShadow, getTint, Tint } from '../../../../shared/ui/tint';
-import { AttendanceStatus, getTeamAttendance, SAMPLE_EMPLOYEES } from '../../../hr/model/hr';
+import { AttendanceStatus, DayAttendance } from '../../../hr/model/hr';
+import { HrService } from '../../../hr/service/hrService';
 import { useCanOr } from '../../../../core/access/accessStore';
 import { useRoleGroup } from '../../model/roles';
 import { WidgetProps } from '../../types/DashboardTypes';
@@ -24,10 +26,23 @@ const TeamAttendanceWidget = (_props: WidgetProps<'TEAM_ATTENDANCE'>) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const role = useRoleGroup();
-  const rows = useMemo(() => getTeamAttendance(SAMPLE_EMPLOYEES, 0), []);
+  // Today's team attendance from the HR attendance API
+  const [list, setList] = useState<DayAttendance[] | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      HrService.teamAttendance(0, { perPage: 100 })
+        .then(page => setList(page.items))
+        .catch(() => setList(null));
+    }, []),
+  );
+  const rows = useMemo(() => list ?? [], [list]);
   const n = (s: AttendanceStatus) => rows.filter(r => r.status === s).length;
   const present = n('Present') + n('Late') + n('Half Day');
   const canOpen = useCanOr('hr.employees.list', role === 'hr' || role === 'admin');
+
+  if (list === null) {
+    return null; // nothing from the API (yet)
+  }
 
   return (
     <Pressable

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { AppAlert } from '../../../shared/alert';
 
+import { ApiError } from '../../../core/api';
 import { ATTENDANCE_CONFIG } from '../../../core/constants/appConstants';
 import {
   Coordinates,
@@ -18,6 +20,7 @@ import {
   useVpnStatus,
 } from '../../../core/security/deviceSecurity';
 import { AttendanceService } from '../service/attendanceService';
+import { SelfieError, takeSelfie } from '../service/selfie';
 import { AttendanceStore, useAttendanceState } from '../service/attendanceStore';
 import { groupByDay, isToday } from '../model/attendance.utils';
 
@@ -66,20 +69,6 @@ const useNow = (intervalMs: number) => {
   return now;
 };
 
-/** Ask before marking with a weak GPS signal */
-const confirmWeakSignal = (accuracy: number) =>
-  new Promise<boolean>(resolve => {
-    AppAlert.show(
-      'Weak GPS signal',
-      `Your location is accurate to about ${Math.round(accuracy)} m. For best results move near a window, then try again.`,
-      [
-        { text: 'Try again', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'Mark anyway', onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) },
-    );
-  });
-
 /**
  * Attendance screen logic.
  *  - Asks location permission + reads GPS when the screen opens
@@ -88,7 +77,7 @@ const confirmWeakSignal = (accuracy: number) =>
  *  - Login / attendance / logout history
  */
 export const useAttendanceViewModel = () => {
-  const { loaded, active, history, geofence } = useAttendanceState();
+  const { loaded, active, history, geofence, radiusM, workedMinutes, checkOutAt, reference } = useAttendanceState();
   const location = useCurrentLocation({ maxAgeMs: 30 * 1000 });
   const { load: loadLocation, error: locationError } = location;
   const now = useNow(1000);
@@ -99,10 +88,52 @@ export const useAttendanceViewModel = () => {
   const [placeLoading, setPlaceLoading] = useState(false);
   const placeCoordsRef = useRef<Coordinates | null>(null);
   const [marking, setMarking] = useState(false);
+  const [checkingOut, setCheckingOut] = useState(false);
+
+  // Live GPS reading kept warm while the screen is open (so "Mark attendance" is instant)
+  const [liveFix, setLiveFix] = useState<Coordinates | null>(null);
+  const liveRef = useRef<{ fix: Coordinates; at: number } | null>(null);
+  // GPS wait: after GPS_WAIT_MS without a good reading the spinner stops and a Retry button shows
+  const [gpsTimedOut, setGpsTimedOut] = useState(false);
+  const [gpsTry, setGpsTry] = useState(0);
 
   useEffect(() => {
     AttendanceStore.load();
   }, []);
+
+  // GET attendance/today + attendance/history every time the tab is shown
+  useFocusEffect(
+    useCallback(() => {
+      const ctrl = new AbortController();
+      AttendanceStore.load().then(() => AttendanceService.refreshFromServer(ctrl.signal));
+      return () => ctrl.abort();
+    }, []),
+  );
+
+  // Keep GPS warm: while this tab is shown and attendance is not marked, follow the position.
+  // Keeps the best (most accurate) recent reading, so marking does not wait for a new GPS fix.
+  const hasCoords = location.coords !== null;
+  useFocusEffect(
+    useCallback(() => {
+      if (active || !hasCoords) {
+        return undefined;
+      }
+      return LocationService.watch(
+        fix => {
+          const prev = liveRef.current;
+          // keep the more accurate reading, unless the saved one is older than 15 s
+          if (prev && fix.accuracy > prev.fix.accuracy && Date.now() - prev.at < 15000) {
+            return;
+          }
+          liveRef.current = { fix, at: Date.now() };
+          setLiveFix(fix);
+          AttendanceStore.setGeofence({ lastFix: fix, lastFixAt: Date.now() });
+        },
+        () => undefined,
+        { distanceFilter: 0, interval: 1000 },
+      );
+    }, [active, hasCoords]),
+  );
 
   // Address for the latest reading
   const { coords } = location;
@@ -132,6 +163,10 @@ export const useAttendanceViewModel = () => {
   /* ---------------- Actions ---------------- */
 
   const refresh = useCallback(() => {
+    liveRef.current = null;
+    setLiveFix(null);
+    setGpsTimedOut(false);
+    setGpsTry(n => n + 1); // restarts the GPS wait
     loadLocation().catch(() => undefined); // shown through location.error
   }, [loadLocation]);
 
@@ -147,14 +182,36 @@ export const useAttendanceViewModel = () => {
     }
   }, [locationError, refresh]);
 
+  // Allowed distance: allowed_radius_m from attendance/today (app default until it loads)
+  const radius = radiusM ?? ATTENDANCE_CONFIG.ALLOWED_RADIUS_M;
+  // BEFORE marking: is the phone inside the allowed range of the work location from attendance/today?
+  const currentForArea: Coordinates | null = liveFix ?? location.coords ?? null;
+  const areaDistance =
+    !active && reference && currentForArea ? distanceInMeters(reference, currentForArea) : null;
+  const outsideArea = areaDistance !== null && areaDistance > radius;
+
   const markAttendance = useCallback(async () => {
     if (marking || active) {
+      return;
+    }
+    if (outsideArea) {
+      AppAlert.show('You are outside the work area', `Move within ${radius} m of your work location to mark attendance.`);
       return;
     }
     setMarking(true);
     try {
       // Always a fresh reading + fresh VPN check at the moment of marking
-      const [fresh, vpnNow] = await Promise.all([loadLocation(), checkVpn()]);
+      // Live reading (kept warm above) if it is recent and accurate enough: no new GPS wait.
+      const live = liveRef.current;
+      const liveGood =
+        live !== null &&
+        Date.now() - live.at < 10000 &&
+        live.fix.accuracy <= ATTENDANCE_CONFIG.MAX_ACCEPTED_ACCURACY_M;
+      // VPN: the screen already re-checks every few seconds, so use that result
+      const [fresh, vpnNow] = await Promise.all([
+        liveGood && live ? Promise.resolve(live.fix) : loadLocation(),
+        security.vpn !== undefined ? Promise.resolve(security.vpn) : checkVpn(),
+      ]);
 
       const blocked = DeviceSecurity.getIssues(fresh.mocked, vpnNow);
       if (blocked.length > 0) {
@@ -165,25 +222,74 @@ export const useAttendanceViewModel = () => {
         return;
       }
 
-      if (fresh.accuracy > ATTENDANCE_CONFIG.MAX_ACCEPTED_ACCURACY_M) {
-        const proceed = await confirmWeakSignal(fresh.accuracy);
-        if (!proceed) {
-          return;
-        }
+      // The server only accepts a reading within MAX_ACCEPTED_ACCURACY_M: wait for a good one
+      const fix = await AttendanceService.getAccurateFix(fresh);
+      if (fix.accuracy > ATTENDANCE_CONFIG.MAX_ACCEPTED_ACCURACY_M) {
+        AppAlert.show(
+          'GPS signal too weak',
+          'Your location is accurate to about ' +
+            Math.round(fix.accuracy) +
+            ' m, but attendance needs ' +
+            ATTENDANCE_CONFIG.MAX_ACCEPTED_ACCURACY_M +
+            ' m or better. Move to an open area (near a window or outside) and try again.',
+        );
+        return;
+      }
+
+      // Everything is fine: now take the profile photo (front camera), then mark attendance
+      const photo = await takeSelfie();
+      if (!photo) {
+        return; // camera closed without a photo: nothing is marked
       }
 
       // Reuse the address we already have if it's for (almost) the same spot
       const known = placeCoordsRef.current;
-      const reusePlace = known && distanceInMeters(known, fresh) < 25 ? place : null;
+      const reusePlace = known && distanceInMeters(known, fix) < 25 ? place : null;
 
-      await AttendanceService.markAttendance(fresh, reusePlace);
+      await AttendanceService.markAttendance(fix, reusePlace, photo);
     } catch (error) {
-      const problem = LOCATION_PROBLEMS[toLocationError(error).type];
-      AppAlert.show(problem.title, problem.message);
+      if (error instanceof SelfieError) {
+        AppAlert.show('Photo needed', error.message);
+      } else if (error instanceof ApiError) {
+        // Server said no (outside branch range, fake GPS, no permission...)
+        AppAlert.show('Attendance not marked', error.message);
+      } else {
+        const problem = LOCATION_PROBLEMS[toLocationError(error).type];
+        AppAlert.show(problem.title, problem.message);
+      }
     } finally {
       setMarking(false);
     }
-  }, [marking, active, loadLocation, checkVpn, place]);
+  }, [marking, active, outsideArea, radius, loadLocation, checkVpn, security.vpn, place]);
+
+  /** "Check out": POST attendance/check-out, closes today's attendance */
+  const checkOut = useCallback(async () => {
+    if (checkingOut || !active) {
+      return;
+    }
+    setCheckingOut(true);
+    try {
+      let fresh: Coordinates | null = null;
+      try {
+        fresh = await loadLocation();
+      } catch {
+        fresh = geofence.lastFix; // still check out without a new reading
+      }
+      // Profile photo first, then check out (auto logout never asks for a photo)
+      const photo = await takeSelfie();
+      if (!photo) {
+        return; // camera closed without a photo: stay checked in
+      }
+      await AttendanceService.checkOut(fresh, photo);
+    } catch (error) {
+      AppAlert.show(
+        error instanceof SelfieError ? 'Photo needed' : 'Check out failed',
+        error instanceof Error ? error.message : 'Try again.',
+      );
+    } finally {
+      setCheckingOut(false);
+    }
+  }, [checkingOut, active, loadLocation, geofence.lastFix]);
 
   /** "I turned it off · Try again" on the security card */
   const recheckSecurity = useCallback(() => {
@@ -193,13 +299,26 @@ export const useAttendanceViewModel = () => {
 
   /* ---------------- Derived values ---------------- */
 
-  const radius = ATTENDANCE_CONFIG.ALLOWED_RADIUS_M;
   const distance = active ? geofence.distance : null;
   const inRange = distance === null ? null : distance <= radius;
 
+
   // While attendance is active, the live tracker has the newest position
   const currentCoords: Coordinates | null =
-    (active && geofence.lastFix) || location.coords || null;
+    (active && geofence.lastFix) || liveFix || location.coords || null;
+
+  const gpsReady =
+    currentCoords !== null && currentCoords.accuracy <= ATTENDANCE_CONFIG.MAX_ACCEPTED_ACCURACY_M;
+
+  // Stop "Getting accurate GPS…" after 20 s so the user is never stuck on a spinner
+  useEffect(() => {
+    setGpsTimedOut(false);
+    if (active || gpsReady) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setGpsTimedOut(true), 20 * 1000);
+    return () => clearTimeout(timer);
+  }, [active, gpsReady, gpsTry]);
 
   const lastLogin = useMemo(() => history.find(e => e.type === 'login') ?? null, [history]);
   const todayCount = useMemo(() => history.filter(e => isToday(e.at)).length, [history]);
@@ -235,6 +354,15 @@ export const useAttendanceViewModel = () => {
     loaded,
     active,
     marking,
+    checkingOut,
+    checkOutAt,
+    workedMinutes,
+    outsideArea,
+    areaDistance,
+    // GPS accuracy: the server needs this many meters or better
+    maxAccuracy: ATTENDANCE_CONFIG.MAX_ACCEPTED_ACCURACY_M,
+    gpsReady,
+    gpsTimedOut,
     workedMs: active ? now - active.at : 0,
     distance,
     inRange,
@@ -258,6 +386,7 @@ export const useAttendanceViewModel = () => {
     refresh,
     fixLocation,
     markAttendance,
+    checkOut,
   };
 };
 

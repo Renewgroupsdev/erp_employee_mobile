@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../../core/theme/colors';
@@ -16,10 +16,11 @@ import {
   Employee,
   FlowStatus,
   formatRupees,
-  getEmployee,
-  SAMPLE_APPRAISALS,
-  SAMPLE_BONUSES,
 } from '../model/hr';
+import { HrService } from '../service/hrService';
+import { useEmployeeDirectory, useHrLoad } from '../viewmodel/useHrLoad';
+import HrFormModal from './HrFormModal';
+import HrStatus from './HrStatus';
 
 type Mode = 'appraisals' | 'bonus';
 const STATUS_TINT: Record<FlowStatus, Tint> = { Submitted: 'orange', Approved: 'blue', Released: 'green', Rejected: 'pink' };
@@ -67,10 +68,7 @@ const Actions = memo(({ status, release, onAct }: { status: FlowStatus; release:
   const styles = useThemedStyles(makeStyles);
   if (status === 'Submitted') {
     return (
-      <View style={styles.actions}>
-        <Pressable onPress={() => onAct('Rejected')} style={[styles.act, styles.actGhost]} accessibilityRole="button"><Text style={styles.actGhostText}>Reject</Text></Pressable>
-        <Pressable onPress={() => onAct('Approved')} style={[styles.act, styles.actPrimary]} accessibilityRole="button"><Text style={styles.actPrimaryText}>Approve</Text></Pressable>
-      </View>
+      <Pressable onPress={() => onAct('Approved')} style={[styles.act, styles.actPrimary]} accessibilityRole="button"><Text style={styles.actPrimaryText}>Approve</Text></Pressable>
     );
   }
   if (status === 'Approved') {
@@ -81,14 +79,14 @@ const Actions = memo(({ status, release, onAct }: { status: FlowStatus; release:
   return null;
 });
 
-const AppraisalCard = memo(({ r, onAct }: { r: AppraisalRecord; onAct: (id: string, s: FlowStatus) => void }) => {
+const AppraisalCard = memo(({ r, emp, onAct }: { r: AppraisalRecord; emp?: Employee; onAct: (id: string, s: FlowStatus) => void }) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const emp = getEmployee(r.employeeId);
   if (!emp) {
     return null;
   }
-  const newGross = Math.round(emp.monthlyGross * (1 + r.incrementPct / 100));
+  const hasGross = typeof emp.monthlyGross === 'number';
+  const newGross = hasGross ? Math.round(emp.monthlyGross * (1 + r.incrementPct / 100)) : 0;
   return (
     <View style={[styles.card, cardShadow(colors, isDark, false)]}>
       <Head emp={emp} status={r.status} line={r.cycle} />
@@ -99,7 +97,7 @@ const AppraisalCard = memo(({ r, onAct }: { r: AppraisalRecord; onAct: (id: stri
       <View style={styles.track}><View style={[styles.fill, { width: `${r.kpi}%`, backgroundColor: r.kpi >= 80 ? colors.brandGreen : r.kpi >= 60 ? colors.badge : colors.error }]} /></View>
       <View style={styles.box}>
         <View style={styles.flex}><Text style={styles.label}>Increment</Text><Text style={[styles.value, { color: r.incrementPct > 0 ? colors.successText : colors.text }]}>{r.incrementPct > 0 ? `+${r.incrementPct}%` : '0%'}</Text></View>
-        <View style={styles.flex2}><Text style={styles.label}>Old → new gross</Text><Text style={styles.value}>{formatRupees(emp.monthlyGross)} → {formatRupees(newGross)}</Text></View>
+        {hasGross ? <View style={styles.flex2}><Text style={styles.label}>Old → new gross</Text><Text style={styles.value}>{formatRupees(emp.monthlyGross)} → {formatRupees(newGross)}</Text></View> : null}
       </View>
       <Text style={styles.sub}>Effective {r.effective}</Text>
       <Actions status={r.status} release="Release & revise salary" onAct={s => onAct(r.id, s)} />
@@ -107,10 +105,9 @@ const AppraisalCard = memo(({ r, onAct }: { r: AppraisalRecord; onAct: (id: stri
   );
 });
 
-const BonusCard = memo(({ r, onAct }: { r: BonusRecord; onAct: (id: string, s: FlowStatus) => void }) => {
+const BonusCard = memo(({ r, emp, onAct }: { r: BonusRecord; emp?: Employee; onAct: (id: string, s: FlowStatus) => void }) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const emp = getEmployee(r.employeeId);
   if (!emp) {
     return null;
   }
@@ -121,7 +118,7 @@ const BonusCard = memo(({ r, onAct }: { r: BonusRecord; onAct: (id: string, s: F
         <View style={styles.flex}><Text style={styles.label}>Amount</Text><Text style={styles.value}>{formatRupees(r.amount)}</Text></View>
         <View style={styles.flex}><Text style={styles.label}>Pay month</Text><Text style={styles.value}>{r.payMonth}</Text></View>
       </View>
-      <Text style={styles.reason}>“{r.reason}”</Text>
+      {r.reason ? <Text style={styles.reason}>“{r.reason}”</Text> : null}
       <Actions status={r.status} release={`Release for ${r.payMonth}`} onAct={s => onAct(r.id, s)} />
     </View>
   );
@@ -129,7 +126,7 @@ const BonusCard = memo(({ r, onAct }: { r: BonusRecord; onAct: (id: string, s: F
 
 /**
  * Appraisals & Bonus tab: Appraisals / Bonus switch, four stat tiles, search + status filter,
- * and one card per record. Flow: submitted -> approve -> HR release (mock, local state).
+ * and one card per record. Flow: submitted -> approve -> HR release (POST hr/appraisals/{id}/approve | release, hr/bonuses/{id}/approve).
  */
 const AppraisalsTab = () => {
   const { colors, isDark } = useAppThemeContext();
@@ -137,23 +134,50 @@ const AppraisalsTab = () => {
   const insets = useSafeAreaInsets();
   const listPad = [styles.list, { paddingBottom: insets.bottom + 32 }];
   const [mode, setMode] = useState<Mode>('appraisals');
-  const [apps, setApps] = useState<AppraisalRecord[]>([...SAMPLE_APPRAISALS]);
-  const [bonuses, setBonuses] = useState<BonusRecord[]>([...SAMPLE_BONUSES]);
+  // GET hr/appraisals, hr/bonuses  +  GET hr/employees (to show the person on each card)
+  const appLoad = useHrLoad(signal => HrService.appraisals({ perPage: 100 }, signal), []);
+  const bonusLoad = useHrLoad(signal => HrService.bonuses({ perPage: 100 }, signal), []);
+  const dir = useEmployeeDirectory();
+  const apps = useMemo(() => appLoad.data?.items ?? [], [appLoad.data]);
+  const bonuses = useMemo(() => bonusLoad.data?.items ?? [], [bonusLoad.data]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [picker, setPicker] = useState(false);
+  const [adding, setAdding] = useState(false);
 
-  const actApp = useCallback((id: string, s: FlowStatus) => setApps(l => l.map(r => (r.id === id ? { ...r, status: s } : r))), []);
-  const actBonus = useCallback((id: string, s: FlowStatus) => setBonuses(l => l.map(r => (r.id === id ? { ...r, status: s } : r))), []);
+  // POST hr/appraisals/{id}/approve | release
+  const actApp = useCallback(
+    async (id: string, s: FlowStatus) => {
+      try {
+        await HrService.appraisalAction(id, s === 'Approved' ? 'approve' : 'release');
+        appLoad.setData(d => (d ? { ...d, items: d.items.map(r => (r.id === id ? { ...r, status: s } : r)) } : d));
+      } catch (e) {
+        Alert.alert('Could not update', e instanceof Error ? e.message : 'Try again.');
+      }
+    },
+    [appLoad.setData], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  // POST hr/bonuses/{id}/approve
+  const actBonus = useCallback(
+    async (id: string, s: FlowStatus) => {
+      try {
+        await HrService.approveBonus(id);
+        bonusLoad.setData(d => (d ? { ...d, items: d.items.map(r => (r.id === id ? { ...r, status: s } : r)) } : d));
+      } catch (e) {
+        Alert.alert('Could not update', e instanceof Error ? e.message : 'Try again.');
+      }
+    },
+    [bonusLoad.setData], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   const all = [...apps, ...bonuses];
   const q = query.trim().toLowerCase();
   const match = (employeeId: string, extra: string, st: FlowStatus) => {
-    const name = getEmployee(employeeId)?.name ?? '';
+    const name = dir.find(employeeId)?.name ?? '';
     return (!status || st === status) && (!q || name.toLowerCase().includes(q) || extra.toLowerCase().includes(q));
   };
-  const appRows = useMemo(() => apps.filter(r => match(r.employeeId, r.cycle, r.status)), [apps, status, q]); // eslint-disable-line react-hooks/exhaustive-deps
-  const bonusRows = useMemo(() => bonuses.filter(r => match(r.employeeId, `${r.type} ${r.reason}`, r.status)), [bonuses, status, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  const appRows = useMemo(() => apps.filter(r => match(r.employeeId, r.cycle, r.status)), [apps, status, q, dir.list]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bonusRows = useMemo(() => bonuses.filter(r => match(r.employeeId, `${r.type} ${r.reason}`, r.status)), [bonuses, status, q, dir.list]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sheet: PickerOption[] = [{ value: '', label: 'All Status' }, ...(['Submitted', 'Approved', 'Released', 'Rejected'] as const).map(v => ({ value: v, label: STATUS_LABEL[v] }))];
   const total = mode === 'appraisals' ? appRows.length : bonusRows.length;
@@ -175,7 +199,7 @@ const AppraisalsTab = () => {
         <Tile label="Pending approval" value={String(all.filter(r => r.status === 'Submitted').length)} tint="orange" icon="clock" />
         <Tile label="Awaiting HR release" value={String(all.filter(r => r.status === 'Approved').length)} tint="blue" icon="refresh" />
         <Tile label="Released" value={String(all.filter(r => r.status === 'Released').length)} tint="green" icon="check" />
-        <Tile label="Bonus 2026" value={formatRupees(bonuses.filter(b => b.status === 'Released').reduce((s, b) => s + b.amount, 0))} tint="purple" icon="receipt" />
+        <Tile label="Bonus released" value={formatRupees(bonuses.filter(b => b.status === 'Released').reduce((s, b) => s + b.amount, 0))} tint="purple" icon="receipt" />
       </View>
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
@@ -189,7 +213,7 @@ const AppraisalsTab = () => {
           <Text style={[styles.pillBtnText, { color: status ? colors.buttonText : colors.primary }]}>{status ? STATUS_LABEL[status as FlowStatus] : 'All Status'}</Text>
           <ChevronDownIcon color={status ? colors.buttonText : colors.primary} size={14} />
         </Pressable>
-        <Pressable style={styles.apply} accessibilityRole="button">
+        <Pressable onPress={() => setAdding(true)} style={styles.apply} accessibilityRole="button">
           <PlusIcon color={colors.onPrimary} size={14} strokeWidth={2.8} />
           <Text style={styles.applyText}>{mode === 'appraisals' ? 'Add Appraisal' : 'Add Bonus'}</Text>
         </Pressable>
@@ -198,15 +222,39 @@ const AppraisalsTab = () => {
     </View>
   );
 
-  const common = { ListHeaderComponent: header, contentContainerStyle: listPad, showsVerticalScrollIndicator: false, ListEmptyComponent: <Text style={styles.empty}>No records found.</Text> };
+  const cur = mode === 'appraisals' ? appLoad : bonusLoad;
+  const common = {
+    ListHeaderComponent: header,
+    contentContainerStyle: listPad,
+    showsVerticalScrollIndicator: false,
+    ListEmptyComponent: cur.loading || cur.error ? <HrStatus loading={cur.loading} error={cur.error} onRetry={cur.reload} /> : <Text style={styles.empty}>No records found.</Text>,
+    refreshControl: <RefreshControl refreshing={cur.refreshing} onRefresh={cur.refresh} />,
+  };
 
   return (
     <>
       {mode === 'appraisals' ? (
-        <FlatList data={appRows} keyExtractor={r => r.id} renderItem={({ item }) => <AppraisalCard r={item} onAct={actApp} />} {...common} />
+        <FlatList data={appRows} keyExtractor={r => r.id} renderItem={({ item }) => <AppraisalCard r={item} emp={dir.find(item.employeeId)} onAct={actApp} />} {...common} />
       ) : (
-        <FlatList data={bonusRows} keyExtractor={r => r.id} renderItem={({ item }) => <BonusCard r={item} onAct={actBonus} />} {...common} />
+        <FlatList data={bonusRows} keyExtractor={r => r.id} renderItem={({ item }) => <BonusCard r={item} emp={dir.find(item.employeeId)} onAct={actBonus} />} {...common} />
       )}
+      {/* GET hr/appraisals/form | hr/bonuses/form  +  POST hr/appraisals | hr/bonuses */}
+      <HrFormModal
+        visible={adding}
+        title={mode === 'appraisals' ? 'Add Appraisal' : 'Add Bonus'}
+        loadForm={mode === 'appraisals' ? HrService.appraisalForm : HrService.bonusForm}
+        onSubmit={async body => {
+          if (mode === 'appraisals') {
+            await HrService.createAppraisal(body);
+            appLoad.reload();
+          } else {
+            await HrService.createBonus(body);
+            bonusLoad.reload();
+          }
+        }}
+        onClose={() => setAdding(false)}
+        employees={dir.list}
+      />
       <PickerSheet visible={picker} title="Status" options={sheet} selected={status} onSelect={v => { setStatus(v); setPicker(false); }} onClose={() => setPicker(false)} />
     </>
   );
@@ -260,10 +308,7 @@ const makeStyles = (c: ThemeColors) =>
     value: { fontSize: 13, fontWeight: '800', color: c.text, marginTop: 2 },
     reason: { fontSize: 12, color: c.text, fontStyle: 'italic' },
 
-    actions: { flexDirection: 'row', gap: 10 },
     act: { flex: 1, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-    actGhost: { backgroundColor: c.errorBackground },
-    actGhostText: { fontSize: 13, fontWeight: '800', color: c.error },
     actPrimary: { backgroundColor: c.primary },
     actPrimaryText: { fontSize: 13, fontWeight: '800', color: c.onPrimary },
 

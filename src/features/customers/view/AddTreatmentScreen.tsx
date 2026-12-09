@@ -1,4 +1,4 @@
-import React, { memo, ReactNode, useCallback, useMemo, useState } from 'react';
+import React, { memo, ReactNode, useCallback, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,49 +12,44 @@ import {
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CustomersService } from '../service/customersService';
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { ScreenProps } from '../../../navigation/types';
 import { AppAlert } from '../../../shared/alert';
 import { CalendarIcon, CheckIcon, StethoscopeIcon, UsersIcon } from '../../../shared/icons/Icons';
-import { Field, PickerSheet } from '../../../shared/ui/PickerSheet';
+import { Field } from '../../../shared/ui/PickerSheet';
 import { cardShadow, getTint, Tint } from '../../../shared/ui/tint';
 import { SearchIcon } from '../../leads/view/components/leadIcons';
 import {
-  confirmNillCard,
   Customer,
-  dateKey,
-  findCustomer,
   formatDate,
   isTreatmentDone,
-  rescheduleSitting,
   rupees,
   Sitting,
   SittingStatus,
-  SERVICES,
-  startTreatment,
-  useCustomers,
 } from '../model/customers';
 
 const SITTING_TINT: Record<SittingStatus, Tint> = { completed: 'green', missed: 'pink', upcoming: 'blue' };
 const SITTING_LABEL: Record<SittingStatus, string> = { completed: 'COMPLETED', missed: 'MISSED', upcoming: 'UPCOMING' };
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
- * Add Treatment, step by step: find the customer (ID or mobile) -> their details load ->
- * if a course is running, see its sittings and reschedule; if not, start a course or
- * confirm a Nill Card consultation. Same on iOS and Android.
+/**
+ * Add Treatment, step by step: find the customer (ID or mobile, GET customers?search=) -> details load ->
+ * if a course is running, see its sittings; if not, start a course (POST customers/{id}/treatments).
  */
 const AddTreatmentScreen = ({ navigation }: ScreenProps<'AddTreatment'>) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const headerHeight = useHeaderHeight();
   const insets = useSafeAreaInsets();
-  const customers = useCustomers();
+  const [saving, setSaving] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [findError, setFindError] = useState('');
 
   const [query, setQuery] = useState('');
-  const [foundId, setFoundId] = useState('');
   const [notFound, setNotFound] = useState(false);
 
   // New course form
@@ -64,56 +59,74 @@ const AddTreatmentScreen = ({ navigation }: ScreenProps<'AddTreatment'>) => {
   const [paid, setPaid] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const [resched, setResched] = useState<number | null>(null);
-
-  const customer = customers.find(c => c.id === foundId);
   const running = customer && !isTreatmentDone(customer.treatment);
 
-  const find = useCallback(() => {
-    const hit = findCustomer(customers, query);
-    setNotFound(!hit);
-    setFoundId(hit?.id ?? '');
+  // GET customers?search=<id or mobile>, then GET customers/{id} for the full record
+  const find = useCallback(async () => {
+    const q = query.trim();
+    if (!q || finding) {
+      return;
+    }
+    setFinding(true);
+    setFindError('');
+    setNotFound(false);
     setSubmitted(false);
-  }, [customers, query]);
+    try {
+      const page = await CustomersService.list({ search: q, perPage: 10 });
+      const lower = q.toLowerCase();
+      const hit =
+        page.items.find(c => String(c.id).toLowerCase() === lower || c.phone === q) ??
+        (page.items.length === 1 ? page.items[0] : undefined);
+      if (!hit) {
+        setCustomer(null);
+        setNotFound(true);
+        return;
+      }
+      const full = await CustomersService.get(hit.id).catch(() => undefined);
+      setCustomer(full ?? hit);
+    } catch (e) {
+      setCustomer(null);
+      setFindError(e instanceof Error ? e.message : 'Could not search customers.');
+    } finally {
+      setFinding(false);
+    }
+  }, [query, finding]);
 
   const amountNum = Number(amount) || 0;
   const paidNum = Number(paid) || 0;
   const errors = {
-    treatment: treatment ? '' : 'Pick a treatment',
+    treatment: treatment.trim() ? '' : 'Enter the treatment name',
     amount: amountNum > 0 ? '' : 'Enter the amount',
     paid: paidNum <= amountNum ? '' : 'Paid cannot be more than the amount',
   };
 
-  const start = useCallback(() => {
+  const start = useCallback(async () => {
     setSubmitted(true);
-    if (!customer || errors.treatment || errors.amount || errors.paid) {
+    if (!customer || saving || errors.treatment || errors.amount || errors.paid) {
       return;
     }
-    startTreatment({ customerId: customer.id, treatment, sittings, amount: amountNum, paid: paidNum });
-    AppAlert.show('Treatment started', `${customer.name} · ${treatment} · ${sittings} sittings`, [
-      { text: 'OK', onPress: () => navigation.goBack() },
-    ]);
-  }, [customer, errors.treatment, errors.amount, errors.paid, treatment, sittings, amountNum, paidNum, navigation]);
-
-  const nill = useCallback(() => {
-    if (!customer) {
-      return;
+    setSaving(true);
+    try {
+      // POST customers/{id}/treatments
+      const updated = await CustomersService.startTreatment({
+        customerId: customer.id,
+        treatment,
+        sittings,
+        amount: amountNum,
+        paid: paidNum,
+      });
+      if (updated) {
+        setCustomer(updated);
+      }
+      AppAlert.show('Treatment started', `${customer.name} · ${treatment} · ${sittings} sittings`, [
+        { text: 'OK', onPress: () => navigation.goBack() },
+      ]);
+    } catch (e) {
+      AppAlert.show('Could not start treatment', e instanceof Error ? e.message : 'Try again.', [{ text: 'OK' }]);
+    } finally {
+      setSaving(false);
     }
-    confirmNillCard(customer.id);
-    AppAlert.show('Consultation confirmed', `${customer.name} · Nill Card consultation`, [
-      { text: 'OK', onPress: () => navigation.goBack() },
-    ]);
-  }, [customer, navigation]);
-
-  const days = useMemo(
-    () =>
-      Array.from({ length: 21 }, (_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() + i);
-        return { value: dateKey(d), label: `${DAY_NAMES[d.getDay()]}, ${formatDate(dateKey(d))}` };
-      }),
-    [],
-  );
+  }, [customer, saving, errors.treatment, errors.amount, errors.paid, treatment, sittings, amountNum, paidNum, navigation]);
 
   const digits = (setter: (v: string) => void) => (t: string) => setter(t.replace(/[^\d.]/g, '').slice(0, 9));
 
@@ -141,6 +154,7 @@ const AddTreatmentScreen = ({ navigation }: ScreenProps<'AddTreatment'>) => {
                     onChangeText={t => {
                       setQuery(t);
                       setNotFound(false);
+                      setFindError('');
                     }}
                     onSubmitEditing={find}
                     placeholder="e.g. CUST00004 or 9000000011"
@@ -153,16 +167,17 @@ const AddTreatmentScreen = ({ navigation }: ScreenProps<'AddTreatment'>) => {
                 </View>
                 <Pressable
                   onPress={find}
-                  disabled={!query.trim()}
+                  disabled={!query.trim() || finding}
                   accessibilityRole="button"
                   accessibilityLabel="Find customer"
                   style={({ pressed }) => [styles.findBtn, !query.trim() && styles.findOff, pressed && styles.pressed]}
                 >
-                  <Text style={styles.findText}>Find</Text>
+                  <Text style={styles.findText}>{finding ? '...' : 'Find'}</Text>
                 </Pressable>
               </View>
             </Field>
             {notFound ? <Text style={styles.notFound}>No customer found for "{query.trim()}".</Text> : null}
+            {findError ? <Text style={styles.notFound}>{findError}</Text> : null}
           </View>
 
           {customer ? (
@@ -177,7 +192,7 @@ const AddTreatmentScreen = ({ navigation }: ScreenProps<'AddTreatment'>) => {
               <PersonalCard customer={customer} />
 
               {running && customer.treatment ? (
-                <CurrentCard customer={customer} onReschedule={setResched} />
+                <CurrentCard customer={customer} />
               ) : (
                 <>
                   {/* New course */}
@@ -188,22 +203,13 @@ const AddTreatmentScreen = ({ navigation }: ScreenProps<'AddTreatment'>) => {
                     </View>
 
                     <Field label="Treatment" required error={submitted ? errors.treatment : ''}>
-                      <View style={styles.chips}>
-                        {SERVICES.map(s => {
-                          const active = s === treatment;
-                          return (
-                            <Pressable
-                              key={s}
-                              onPress={() => setTreatment(s)}
-                              accessibilityRole="button"
-                              accessibilityState={{ selected: active }}
-                              style={[styles.chip, active && styles.chipActive]}
-                            >
-                              <Text style={[styles.chipText, active && styles.chipTextActive]}>{s}</Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
+                      <TextInput
+                        value={treatment}
+                        onChangeText={setTreatment}
+                        placeholder="Treatment name"
+                        placeholderTextColor={colors.placeholder}
+                        style={[styles.input, submitted && !!errors.treatment && styles.inputError]}
+                      />
                     </Field>
 
                     <Field label="Sittings">
@@ -263,37 +269,12 @@ const AddTreatmentScreen = ({ navigation }: ScreenProps<'AddTreatment'>) => {
                       <Text style={styles.primaryText}>Start treatment</Text>
                     </Pressable>
                   </View>
-
-                  {/* Nill Card */}
-                  <View style={[styles.card, cardShadow(colors, isDark, false)]}>
-                    <Text style={styles.cardTitle}>Nill Card consultation</Text>
-                    <Text style={styles.muted}>Only a consultation today, no treatment and no bill.</Text>
-                    <Pressable
-                      onPress={nill}
-                      accessibilityRole="button"
-                      style={({ pressed }) => [styles.outlineBtn, pressed && styles.pressed]}
-                    >
-                      <CheckIcon color={colors.primary} size={16} />
-                      <Text style={styles.outlineText}>Confirm consultation</Text>
-                    </Pressable>
-                  </View>
                 </>
               )}
             </>
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
-
-      {resched !== null && customer ? (
-        <PickerSheet
-          visible
-          title={`Reschedule sitting ${resched}`}
-          options={days}
-          selected=""
-          onSelect={value => rescheduleSitting(customer.id, resched, value)}
-          onClose={() => setResched(null)}
-        />
-      ) : null}
     </View>
   );
 };
@@ -338,7 +319,7 @@ const PersonalCard = memo(({ customer: c }: { customer: Customer }) => {
 });
 
 const CurrentCard = memo(
-  ({ customer, onReschedule }: { customer: Customer; onReschedule: (no: number) => void }) => {
+  ({ customer }: { customer: Customer }) => {
     const { colors } = useAppThemeContext();
     const styles = useThemedStyles(makeStyles);
     const t = customer.treatment!;
@@ -366,7 +347,7 @@ const CurrentCard = memo(
 
         <View style={styles.sittings}>
           {t.sittings.map((s, i) => (
-            <SittingRow key={s.no} sitting={s} last={i === t.sittings.length - 1} onReschedule={onReschedule} />
+            <SittingRow key={s.no} sitting={s} last={i === t.sittings.length - 1} />
           ))}
         </View>
 
@@ -377,7 +358,7 @@ const CurrentCard = memo(
 );
 
 const SittingRow = memo(
-  ({ sitting: s, last, onReschedule }: { sitting: Sitting; last: boolean; onReschedule: (no: number) => void }) => {
+  ({ sitting: s, last }: { sitting: Sitting; last: boolean }) => {
     const { colors } = useAppThemeContext();
     const styles = useThemedStyles(makeStyles);
     const tint = getTint(colors, SITTING_TINT[s.status]);
@@ -407,17 +388,6 @@ const SittingRow = memo(
             </View>
           </View>
           <Text style={styles.sitDetail}>{detail}</Text>
-          {s.status !== 'completed' ? (
-            <Pressable
-              onPress={() => onReschedule(s.no)}
-              accessibilityRole="button"
-              accessibilityLabel={`Reschedule sitting ${s.no}`}
-              style={({ pressed }) => [styles.resched, pressed && styles.pressed]}
-            >
-              <CalendarIcon color={colors.primary} size={14} />
-              <Text style={styles.reschedText}>Reschedule</Text>
-            </Pressable>
-          ) : null}
         </View>
       </View>
     );

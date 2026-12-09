@@ -51,7 +51,7 @@ const StatRow = memo(({ Icon, tint, value, label, valueColor }: RowProps) => {
 
 /**
  * CALL_CENTER: answer-rate ring, calls / missed / average talk time, and the live team bar.
- * Shown only when the API sends `callCenter` (sample data while USE_SAMPLE_DASHBOARD_DATA is on).
+ * Shown only when the API sends `callCenter`.
  * "Call center" has no screen yet: it shows "coming soon".
  */
 const CallCenterWidget = ({ widget }: WidgetProps<'CALL_CENTER'>) => {

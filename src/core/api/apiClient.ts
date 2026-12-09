@@ -23,12 +23,41 @@ export const apiClient: AxiosInstance = axios.create({
   },
 });
 
+// -------- LOGGING (debug builds only): one line per request and per response --------
+const SECRET_KEYS = /pass(word)?|token|secret|authorization|otp/i;
+const MAX_LOG = 1500;
+
+const redact = (v: unknown): unknown => {
+  if (Array.isArray(v)) {
+    return v.map(redact);
+  }
+  if (v && typeof v === 'object') {
+    return Object.fromEntries(
+      Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, SECRET_KEYS.test(k) ? '***' : redact(x)]),
+    );
+  }
+  return v;
+};
+
+const show = (v: unknown) => {
+  if (v === undefined || v === null || v === '') {
+    return '-';
+  }
+  let text: string;
+  try {
+    text = typeof v === 'string' ? v : JSON.stringify(redact(v));
+  } catch {
+    text = String(v);
+  }
+  return text.length > MAX_LOG ? `${text.slice(0, MAX_LOG)}… (${text.length} chars)` : text;
+};
+
+const fullUrl = (c: { baseURL?: string; url?: string }) => `${c.baseURL ?? ''}${c.url ?? ''}`;
+const started = new WeakMap<object, number>();
+
 // -------- REQUEST: add token + log --------
 apiClient.interceptors.request.use(config => {
   const token = TokenStorage.get();
-
-  console.log('URL:', `${config.baseURL}${config.url}`);
-
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -40,11 +69,9 @@ apiClient.interceptors.request.use(config => {
   }
 
   if (__DEV__) {
-    console.log("----->check method")
-    console.log(config.params)
+    started.set(config, Date.now());
     console.log(
-      `➡️ ${config.method?.toUpperCase()} ${config.url}`,
-      config.params ?? config.data ?? '',
+      `[API] → ${config.method?.toUpperCase()} ${fullUrl(config)} | params: ${show(config.params)} | body: ${show(config.data)}`,
     );
   }
 
@@ -55,7 +82,10 @@ apiClient.interceptors.request.use(config => {
 apiClient.interceptors.response.use(
   response => {
     if (__DEV__) {
-      console.log(`✅ ${response.status} ${response.config.url}`);
+      const ms = Date.now() - (started.get(response.config) ?? Date.now());
+      console.log(
+        `[API] ← ${response.status} ${response.config.method?.toUpperCase()} ${fullUrl(response.config)} (${ms}ms) | ${show(response.data)}`,
+      );
     }
     return response;
   },
@@ -63,9 +93,10 @@ apiClient.interceptors.response.use(
     const apiError = toApiError(error);
 
     if (__DEV__ && !apiError.isCancelled) {
+      const cfg = error?.config ?? {};
+      const ms = Date.now() - (started.get(cfg) ?? Date.now());
       console.log(
-        `❌ ${apiError.status ?? apiError.type} ${error?.config?.url ?? ''}`,
-        apiError.message,
+        `[API] ✗ ${apiError.status ?? apiError.type} ${cfg.method?.toUpperCase() ?? ''} ${fullUrl(cfg)} (${ms}ms) | ${apiError.message} | ${show(error?.response?.data)}`,
       );
     }
 

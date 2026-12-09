@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../../core/theme/colors';
@@ -9,18 +9,11 @@ import { ICON_REGISTRY } from '../../../navigation/dynamic/iconRegistry';
 import { CalendarIcon, CloseIcon, GridIcon } from '../../../shared/icons/Icons';
 import { PickerOption, PickerSheet } from '../../../shared/ui/PickerSheet';
 import { cardShadow, getTint, Tint } from '../../../shared/ui/tint';
-import { ChevronDownIcon, PlusIcon, SearchIcon } from '../../leads/view/components/leadIcons';
-import {
-  Employee,
-  getEmployee,
-  getUsedLeave,
-  LEAVE_TOTALS,
-  LeaveRecord,
-  RequestKind,
-  RequestStatus,
-  SAMPLE_EMPLOYEES,
-  SAMPLE_REQUESTS,
-} from '../model/hr';
+import { ChevronDownIcon, SearchIcon } from '../../leads/view/components/leadIcons';
+import { Employee, LeaveRecord, RequestKind, RequestStatus } from '../model/hr';
+import { HrService } from '../service/hrService';
+import { useEmployeeDirectory, useHrLoad } from '../viewmodel/useHrLoad';
+import HrStatus from './HrStatus';
 
 type Mode = RequestKind | 'Balance';
 const MODES: { key: Mode; label: string }[] = [
@@ -56,10 +49,9 @@ const Tile = memo(({ label, value, tint, icon }: { label: string; value: number;
 });
 
 const RequestCard = memo(
-  ({ r, onAct, onOpen }: { r: LeaveRecord; onAct: (id: string, s: RequestStatus) => void; onOpen: (e: Employee) => void }) => {
+  ({ r, emp, onAct, onOpen }: { r: LeaveRecord; emp?: Employee; onAct: (id: string, s: RequestStatus) => void; onOpen: (e: Employee) => void }) => {
     const { colors, isDark } = useAppThemeContext();
     const styles = useThemedStyles(makeStyles);
-    const emp = getEmployee(r.employeeId);
     const st = getTint(colors, STATUS_TINT[r.status]);
     const av = getTint(colors, AVATAR_TINTS[Number(r.employeeId) % AVATAR_TINTS.length]);
     const Icon = ICON_REGISTRY[KIND_ICON[r.kind]] ?? GridIcon;
@@ -113,7 +105,9 @@ const RequestCard = memo(
 const BalanceCard = memo(({ e, onOpen }: { e: Employee; onOpen: (e: Employee) => void }) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const used = getUsedLeave(e.id);
+  // GET hr/employees/{id}/leaves  (balances of this employee, loaded when the card is shown)
+  const bal = useHrLoad(signal => HrService.employeeLeaves(e.id, signal), [e.id]);
+  const balances = bal.data?.balances ?? [];
   const av = getTint(colors, AVATAR_TINTS[Number(e.id) % AVATAR_TINTS.length]);
   return (
     <Pressable onPress={() => onOpen(e)} style={[styles.card, cardShadow(colors, isDark, false)]} accessibilityRole="button">
@@ -127,18 +121,18 @@ const BalanceCard = memo(({ e, onOpen }: { e: Employee; onOpen: (e: Employee) =>
         </View>
       </View>
       <View style={styles.balGrid}>
-        {(Object.keys(LEAVE_TOTALS) as (keyof typeof LEAVE_TOTALS)[]).map(k => {
-          const total = LEAVE_TOTALS[k];
-          const left = total - used[k];
+        {balances.map(b => {
+          const left = b.total - b.used;
           return (
-            <View key={k} style={styles.bal}>
-              <Text style={styles.balLabel}>{k}</Text>
-              <Text style={styles.balValue}>{left}<Text style={styles.balTotal}> / {total}</Text></Text>
-              <View style={styles.track}><View style={[styles.fill, { width: `${(left / total) * 100}%` }]} /></View>
+            <View key={b.label} style={styles.bal}>
+              <Text style={styles.balLabel}>{b.label}</Text>
+              <Text style={styles.balValue}>{left}<Text style={styles.balTotal}> / {b.total}</Text></Text>
+              <View style={styles.track}><View style={[styles.fill, { width: `${b.total ? (left / b.total) * 100 : 0}%` }]} /></View>
             </View>
           );
         })}
       </View>
+      {bal.loading || bal.error ? <HrStatus loading={bal.loading} error={bal.error} onRetry={bal.reload} /> : null}
     </Pressable>
   );
 });
@@ -153,35 +147,52 @@ const LeaveTab = ({ onOpen }: { onOpen: (e: Employee) => void }) => {
   const insets = useSafeAreaInsets();
   const listPad = [styles.list, { paddingBottom: insets.bottom + 32 }];
   const [mode, setMode] = useState<Mode>('Leave');
-  const [requests, setRequests] = useState<LeaveRecord[]>([...SAMPLE_REQUESTS]);
+  // GET hr/leave-requests  +  GET hr/employees (to show the person on each card)
+  const reqLoad = useHrLoad(signal => HrService.leaveRequests({ perPage: 100 }, signal), []);
+  const dir = useEmployeeDirectory();
+  const requests = useMemo(() => reqLoad.data?.items ?? [], [reqLoad.data]);
+  const setRequests = useCallback(
+    (fn: (l: LeaveRecord[]) => LeaveRecord[]) => reqLoad.setData(d => (d ? { ...d, items: fn(d.items) } : d)),
+    [reqLoad.setData], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [picker, setPicker] = useState(false);
 
+  // POST hr/leave-requests/{id}/approve | reject
   const act = useCallback(
-    (id: string, s: RequestStatus) => setRequests(list => list.map(r => (r.id === id ? { ...r, status: s } : r))),
-    [],
+    async (id: string, s: RequestStatus) => {
+      try {
+        await HrService.decideLeave(id, s === 'Approved' ? 'approve' : 'reject');
+        setRequests(list => list.map(r => (r.id === id ? { ...r, status: s } : r)));
+      } catch (e) {
+        Alert.alert('Could not update', e instanceof Error ? e.message : 'Try again.');
+      }
+    },
+    [setRequests],
   );
 
   const pending = requests.filter(r => r.status === 'Pending').length;
-  const onLeave = requests.filter(r => r.kind === 'Leave' && r.status === 'Approved' && r.from === '07 Dec 2026').length;
-  const permissions = requests.filter(r => r.kind === 'Permission' && r.to.endsWith('Dec 2026')).length;
+  const today = HrService.todayDisplay();
+  const monthYear = today.slice(3);
+  const onLeave = requests.filter(r => r.kind === 'Leave' && r.status === 'Approved' && r.from === today).length;
+  const permissions = requests.filter(r => r.kind === 'Permission' && r.to.endsWith(monthYear)).length;
   const approved = requests.filter(r => r.status === 'Approved').length;
 
   const q = query.trim().toLowerCase();
   const rows = useMemo(
     () =>
       requests.filter(r => {
-        const emp = getEmployee(r.employeeId);
+        const emp = dir.find(r.employeeId);
         return (
           r.kind === mode &&
           (!status || r.status === status) &&
           (!q || [emp?.name ?? '', r.reqNo, r.reason].some(v => v.toLowerCase().includes(q)))
         );
       }),
-    [requests, mode, status, q],
+    [requests, mode, status, q, dir.find], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const balanceRows = useMemo(() => SAMPLE_EMPLOYEES.filter(e => !q || e.name.toLowerCase().includes(q)), [q]);
+  const balanceRows = useMemo(() => dir.list.filter(e => !q || e.name.toLowerCase().includes(q)), [q, dir.list]);
 
   const sheet: PickerOption[] = [
     { value: '', label: 'All Status' },
@@ -230,10 +241,6 @@ const LeaveTab = ({ onOpen }: { onOpen: (e: Employee) => void }) => {
         ) : (
           <View />
         )}
-        <Pressable style={styles.apply} accessibilityRole="button">
-          <PlusIcon color={colors.onPrimary} size={14} strokeWidth={2.8} />
-          <Text style={styles.applyText}>Apply {mode === 'Permission' ? 'Permission' : mode === 'Notice' ? 'Notice' : 'Leave'}</Text>
-        </Pressable>
       </View>
 
       <Text style={styles.count}>{mode === 'Balance' ? balanceRows.length : rows.length} records</Text>
@@ -251,6 +258,9 @@ const LeaveTab = ({ onOpen }: { onOpen: (e: Employee) => void }) => {
     />
   );
 
+  const empty = (l: { loading: boolean; error: string | null; reload: () => void }) =>
+    l.loading || l.error ? <HrStatus loading={l.loading} error={l.error} onRetry={l.reload} /> : <Text style={styles.empty}>No records found.</Text>;
+
   return (
     <>
       {mode === 'Balance' ? (
@@ -259,7 +269,8 @@ const LeaveTab = ({ onOpen }: { onOpen: (e: Employee) => void }) => {
           keyExtractor={e => e.id}
           renderItem={({ item }) => <BalanceCard e={item} onOpen={onOpen} />}
           ListHeaderComponent={header}
-          ListEmptyComponent={<Text style={styles.empty}>No records found.</Text>}
+          ListEmptyComponent={empty(dir)}
+          refreshControl={<RefreshControl refreshing={dir.refreshing} onRefresh={dir.refresh} />}
           contentContainerStyle={listPad}
           showsVerticalScrollIndicator={false}
         />
@@ -267,9 +278,10 @@ const LeaveTab = ({ onOpen }: { onOpen: (e: Employee) => void }) => {
         <FlatList
           data={rows}
           keyExtractor={r => r.id}
-          renderItem={({ item }) => <RequestCard r={item} onAct={act} onOpen={onOpen} />}
+          renderItem={({ item }) => <RequestCard r={item} emp={dir.find(item.employeeId)} onAct={act} onOpen={onOpen} />}
           ListHeaderComponent={header}
-          ListEmptyComponent={<Text style={styles.empty}>No records found.</Text>}
+          ListEmptyComponent={empty(reqLoad)}
+          refreshControl={<RefreshControl refreshing={reqLoad.refreshing} onRefresh={reqLoad.refresh} />}
           contentContainerStyle={listPad}
           showsVerticalScrollIndicator={false}
         />

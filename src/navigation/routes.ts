@@ -30,6 +30,7 @@ export const Routes = {
   CallCenter: 'CallCenter',
   GmailInbox: 'GmailInbox',
   GmailDetail: 'GmailDetail',
+  QrScanner: 'QrScanner',
 } as const;
 
 export type RouteName = (typeof Routes)[keyof typeof Routes];

@@ -1,5 +1,6 @@
-import React, { memo, ReactNode, useCallback, useMemo, useState } from 'react';
+import React, { memo, ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -20,11 +21,10 @@ import { ScreenProps } from '../../../navigation/types';
 import { AppAlert } from '../../../shared/alert';
 import { cardShadow } from '../../../shared/ui/tint';
 import {
-  addAppointment,
   addDays,
-  BRANCHES,
+  Appointment,
+  AppointmentFormOptions,
   dateKey,
-  FRANCHISES,
   doctorsFree,
   formatTime,
   freeSlotsOf,
@@ -36,9 +36,8 @@ import {
   PERIODS,
   SLOT_MINUTES,
   slotsOf,
-  SOURCES,
-  useAppointments,
 } from '../model/appointments';
+import { AppointmentsService } from '../service/appointmentsService';
 
 const GENDERS: { key: Gender; label: string }[] = [
   { key: 'male', label: 'Male' },
@@ -80,7 +79,12 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
   const styles = useThemedStyles(makeStyles);
   const headerHeight = useHeaderHeight();
   const insets = useSafeAreaInsets();
-  const existing = useAppointments();
+  const [saving, setSaving] = useState(false);
+  const [options, setOptions] = useState<AppointmentFormOptions>({ branches: [], doctors: [], sources: [] });
+  const [optionsLoading, setOptionsLoading] = useState(true);
+  const [optionsError, setOptionsError] = useState<string | null>(null);
+  const [existing, setExisting] = useState<Appointment[]>([]);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
@@ -91,56 +95,96 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
   const [pincode, setPincode] = useState('');
   const [source, setSource] = useState('');
   const [date, setDate] = useState(() => dateKey(new Date()));
-  const [period, setPeriod] = useState<Period>('afternoon');
+  const [period, setPeriod] = useState<Period>('morning');
   const [time, setTime] = useState('');
-  const [kind, setKind] = useState<'branch' | 'franchise'>('branch');
-  const [branch, setBranch] = useState<string>(BRANCHES[0]);
+  const [branch, setBranch] = useState('');
   const [doctor, setDoctor] = useState('');
   const [notes, setNotes] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [welcomeBack, setWelcomeBack] = useState(false);
 
-  const onPhone = useCallback(
-    (text: string) => {
-      const digits = text.replace(/\D/g, '').slice(0, 10);
-      setPhone(digits);
-      if (digits.length === 10) {
-        // A returning visitor: load the details we already have
-        const prev = [...existing].reverse().find(a => a.phone === digits);
-        if (prev) {
-          setName(n => n || prev.name);
-          setEmail(e => e || prev.email || '');
-          setGender(g => g || prev.gender || '');
-          setAge(a => a || prev.age || '');
-          setAddress(a => a || prev.address || '');
-          setPincode(p => p || prev.pincode || '');
-          setSource(s => s || prev.source || '');
-          setWelcomeBack(true);
-          return;
+  // GET appointments/form: branch / doctor / source options
+  useEffect(() => {
+    const c = new AbortController();
+    setOptionsLoading(true);
+    setOptionsError(null);
+    AppointmentsService.formOptions(c.signal)
+      .then(o => setOptions(o))
+      .catch(e => {
+        if (!c.signal.aborted) {
+          setOptionsError(e instanceof Error ? e.message : 'Could not load the form.');
         }
-      }
-      setWelcomeBack(false);
-    },
-    [existing],
-  );
+      })
+      .finally(() => {
+        if (!c.signal.aborted) {
+          setOptionsLoading(false);
+        }
+      });
+    return () => c.abort();
+  }, [reloadKey]);
+
+  // GET appointments?date= : what is already booked that day (drives free / full slots)
+  useEffect(() => {
+    const c = new AbortController();
+    AppointmentsService.list({ date, perPage: 100 }, c.signal)
+      .then(p => setExisting(p.items))
+      .catch(() => {
+        if (!c.signal.aborted) {
+          setExisting([]);
+        }
+      });
+    return () => c.abort();
+  }, [date, reloadKey]);
+
+  const onPhone = useCallback((text: string) => {
+    const digits = text.replace(/\D/g, '').slice(0, 10);
+    setPhone(digits);
+    setWelcomeBack(false);
+    if (digits.length === 10) {
+      // A returning visitor: GET appointments?search=<phone> and load the details we already have
+      AppointmentsService.list({ search: digits, perPage: 1 })
+        .then(p => {
+          const prev = p.items.find(a => a.phone === digits);
+          if (prev) {
+            setName(n => n || prev.name);
+            setEmail(e => e || prev.email || '');
+            setGender(g => g || prev.gender || '');
+            setAge(a => a || prev.age || '');
+            setAddress(a => a || prev.address || '');
+            setPincode(x => x || prev.pincode || '');
+            setSource(x => x || prev.source || '');
+            setWelcomeBack(true);
+          }
+        })
+        .catch(() => undefined);
+    }
+  }, []);
 
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(new Date(), i)), []);
-  const doctors = useMemo(() => (time ? doctorsFree(existing, date, time) : []), [existing, date, time]);
+  const doctorNames = useMemo(() => options.doctors.map(d => d.value), [options.doctors]);
+  const doctors = useMemo(
+    () => (time ? options.doctors.filter(d => doctorsFree(existing, date, time, doctorNames).includes(d.value)) : []),
+    [existing, date, time, options.doctors, doctorNames],
+  );
 
   const errors = {
     phone: /^\d{10}$/.test(phone) ? '' : 'Enter a 10-digit mobile number',
     name: name.trim() ? '' : 'Enter the name',
     time: time ? '' : 'Pick a time slot',
-    doctor: doctor ? '' : 'Pick a doctor',
+    doctor: doctor.trim() ? '' : 'Pick a doctor',
+    branch: branch.trim() ? '' : 'Pick a branch',
   };
-  const valid = !errors.phone && !errors.name && !errors.time && !errors.doctor;
+  const valid = !errors.phone && !errors.name && !errors.time && !errors.doctor && !errors.branch;
 
-  const save = useCallback(() => {
+  const save = useCallback(async () => {
     setSubmitted(true);
-    if (!valid) {
+    if (!valid || saving) {
       return;
     }
-    addAppointment({
+    setSaving(true);
+    try {
+      // POST appointments
+      await AppointmentsService.create({
       name: name.trim(),
       phone,
       email: email.trim() || undefined,
@@ -154,11 +198,16 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
       branch,
       doctor,
       notes: notes.trim() || undefined,
-    });
-    AppAlert.show('Appointment booked', `${name.trim()} · ${fromKey(date).toDateString()} · ${formatTime(time)}`, [
-      { text: 'OK', onPress: () => navigation.goBack() },
-    ]);
-  }, [valid, name, phone, email, gender, age, address, pincode, source, date, time, branch, doctor, notes, navigation]);
+      });
+      AppAlert.show('Appointment booked', `${name.trim()} · ${fromKey(date).toDateString()} · ${formatTime(time)}`, [
+        { text: 'OK', onPress: () => navigation.goBack() },
+      ]);
+    } catch (e) {
+      AppAlert.show('Could not book', e instanceof Error ? e.message : 'Try again.');
+    } finally {
+      setSaving(false);
+    }
+  }, [saving, valid, name, phone, email, gender, age, address, pincode, source, date, time, branch, doctor, notes, navigation]);
 
   const inputProps = (extra?: TextInputProps) => ({
     placeholderTextColor: colors.placeholder,
@@ -173,6 +222,17 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}
       >
+        {optionsLoading || optionsError ? (
+          <View style={styles.disabledBox}>
+            {optionsLoading ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <Pressable onPress={() => setReloadKey(k => k + 1)} accessibilityRole="button">
+                <Text style={styles.disabledText}>{optionsError} Tap to retry.</Text>
+              </Pressable>
+            )}
+          </View>
+        ) : (
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
@@ -253,9 +313,11 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
             <Field label="Address" styles={styles}>
               <TextInput {...inputProps({ placeholder: 'Address' })} value={address} onChangeText={setAddress} />
             </Field>
+            {options.sources.length > 0 ? (
             <Field label="How did you hear about us?" styles={styles}>
               <View style={styles.chips}>
-                {SOURCES.map(s => {
+                {options.sources.map(o => {
+                  const s = o.value;
                   const active = source === s;
                   return (
                     <Pressable
@@ -265,12 +327,13 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
                       accessibilityState={{ selected: active }}
                       style={[styles.chip, active && styles.chipActive]}
                     >
-                      <Text style={[styles.chipText, active && styles.chipTextActive]}>{s}</Text>
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>{o.label}</Text>
                     </Pressable>
                   );
                 })}
               </View>
             </Field>
+            ) : null}
           </View>
 
           {/* 3. Appointment */}
@@ -309,7 +372,7 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
               <View style={styles.periods}>
                 {PERIODS.map(p => {
                   const active = p.key === period;
-                  const free = freeSlotsOf(existing, date, p.key).length;
+                  const free = freeSlotsOf(existing, date, p.key, doctorNames).length;
                   return (
                     <Pressable
                       key={p.key}
@@ -332,7 +395,7 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
 
               <View style={styles.chips}>
                 {slotsOf(period).map(t => {
-                  const disabled = isSlotPast(date, t) || isSlotFull(existing, date, t);
+                  const disabled = isSlotPast(date, t) || isSlotFull(existing, date, t, doctorNames);
                   const active = t === time;
                   return (
                     <Pressable
@@ -358,60 +421,45 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
               </Text>
             </Field>
 
-            <Field label="Branch / Franchise" styles={styles}>
-              <View style={styles.kindSwitch}>
-                {(['branch', 'franchise'] as const).map(k => {
-                  const active = kind === k;
-                  return (
-                    <Pressable
-                      key={k}
-                      onPress={() => {
-                        setKind(k);
-                        setBranch((k === 'branch' ? BRANCHES : FRANCHISES)[0]);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      style={[styles.kindItem, active && styles.kindItemActive]}
-                    >
-                      <Text style={[styles.kindText, active && styles.chipTextActive]}>
-                        {k === 'branch' ? 'Branch' : 'Franchise'}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <View style={styles.chips}>
-                {(kind === 'branch' ? BRANCHES : FRANCHISES).map(b => {
-                  const active = b === branch;
-                  return (
-                    <Pressable
-                      key={b}
-                      onPress={() => setBranch(b)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      style={[styles.chip, active && styles.chipActive]}
-                    >
-                      <Text style={[styles.chipText, active && styles.chipTextActive]}>{b}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </Field>
-
-            <Field label="Doctor" required error={submitted ? errors.doctor : ''} styles={styles}>
-              {time ? (
+            <Field label="Branch" required error={submitted ? errors.branch : ''} styles={styles}>
+              {options.branches.length > 0 ? (
                 <View style={styles.chips}>
-                  {doctors.map(d => {
-                    const active = d === doctor;
+                  {options.branches.map(o => {
+                    const active = o.value === branch;
                     return (
                       <Pressable
-                        key={d}
-                        onPress={() => setDoctor(d)}
+                        key={o.value}
+                        onPress={() => setBranch(o.value)}
                         accessibilityRole="button"
                         accessibilityState={{ selected: active }}
                         style={[styles.chip, active && styles.chipActive]}
                       >
-                        <Text style={[styles.chipText, active && styles.chipTextActive]}>{d}</Text>
+                        <Text style={[styles.chipText, active && styles.chipTextActive]}>{o.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : (
+                <TextInput {...inputProps({ placeholder: 'Branch name' })} value={branch} onChangeText={setBranch} />
+              )}
+            </Field>
+
+            <Field label="Doctor" required error={submitted ? errors.doctor : ''} styles={styles}>
+              {options.doctors.length === 0 ? (
+                <TextInput {...inputProps({ placeholder: 'Doctor name' })} value={doctor} onChangeText={setDoctor} />
+              ) : time ? (
+                <View style={styles.chips}>
+                  {doctors.map(d => {
+                    const active = d.value === doctor;
+                    return (
+                      <Pressable
+                        key={d.value}
+                        onPress={() => setDoctor(d.value)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        style={[styles.chip, active && styles.chipActive]}
+                      >
+                        <Text style={[styles.chipText, active && styles.chipTextActive]}>{d.label}</Text>
                       </Pressable>
                     );
                   })}
@@ -433,6 +481,7 @@ const AddAppointmentScreen = ({ navigation }: ScreenProps<'AddAppointment'>) => 
             </Field>
           </View>
         </ScrollView>
+        )}
 
         <View style={[styles.saveBar, cardShadow(colors, isDark, true), { paddingBottom: insets.bottom + 12 }]}>
           <Pressable

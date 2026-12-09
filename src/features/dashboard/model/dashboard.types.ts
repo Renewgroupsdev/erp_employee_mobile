@@ -183,11 +183,44 @@ export interface SectionRecord {
   status?: { label: string; tone: RecordTone };
 }
 
-/** What the dashboard widgets read: the numbers plus the two counters */
+/** One KPI tile from the dashboard API (kpis.items) */
+export interface DashboardKpi {
+  key: string;
+  label: string;
+  value: string;
+  /** small text under the label (optional) */
+  caption?: string;
+  tint: string;
+  icon: string;
+  /** screen to open on tap (a Routes name) */
+  route?: string;
+}
+
+/** The signed-in user's attendance today (my_day) */
+export interface DashboardMyDay {
+  marked: boolean;
+  checkedOut: boolean;
+  checkIn: string | null;
+  checkOut: string | null;
+  /** optional: shown as tiles only when the API sends them */
+  followUpsDue?: number;
+  appointmentsToday?: number;
+}
+
+/**
+ * What the dashboard widgets read: GET {role_id}/dashboard (keys arrive camelCase).
+ *  { greeting, profile, my_day, unread_notifications, kpis: { title, items[] }, widgets[], quick_actions[] }
+ * Every part is optional: a widget draws only what the API sent.
+ * `stats` is for the older numbers cards (revenue, walk-ins, stock...) and is absent until the API sends it.
+ */
 export interface DashboardData {
-  stats: DashboardStats;
-  pendingApprovals: number;
-  unreadNotifications: number;
+  greeting?: string;
+  profile?: string;
+  myDay?: DashboardMyDay;
+  kpis?: { title?: string; items: DashboardKpi[] };
+  stats?: DashboardStats;
+  pendingApprovals?: number;
+  unreadNotifications?: number;
 }
 
 export type DetailIconName =

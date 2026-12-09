@@ -109,14 +109,14 @@ const ExpiringRowView = memo(({ row }: { row: ExpiringRow }) => {
  * "Running low" and "Expiring soon".
  * All of it is optional: the whole section is hidden when the API sends no `stockAlerts`,
  * and each part (value card, tile, list) shows only when its data is there.
- * (Sample data while USE_SAMPLE_DASHBOARD_DATA is on.) "Stock" has no screen yet: "coming soon".
+ * "Stock" has no screen yet: "coming soon".
  */
 const StockAlertsWidget = ({ widget }: WidgetProps<'STOCK_ALERTS'>) => {
   const styles = useThemedStyles(makeStyles);
   const { data } = useSourceState<DashboardData>(widget.source);
 
   const view = useMemo(
-    () => (data ? buildStockAlerts(data.stats.stockAlerts) : null),
+    () => (data?.stats ? buildStockAlerts(data.stats.stockAlerts) : null),
     [data],
   );
   const openStock = useCallback(() => showComingSoon('Stock'), []);

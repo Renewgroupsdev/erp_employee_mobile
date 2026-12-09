@@ -11,6 +11,7 @@ import {
 import Svg, { Circle } from 'react-native-svg';
 
 import { ATTENDANCE_CONFIG } from '../../../../core/constants/appConstants';
+import { getAllowedRadius } from '../../service/attendanceStore';
 import { formatDistance } from '../../../../core/location';
 import { ThemeColors } from '../../../../core/theme/colors';
 import { useAppThemeContext } from '../../../../core/theme/useAppTheme';
@@ -121,7 +122,7 @@ const OutOfRangeAlert = ({
                   </>
                 ) : null}
                 Please return within{' '}
-                <Text style={styles.strong}>{ATTENDANCE_CONFIG.ALLOWED_RADIUS_M} m</Text>, or you’ll be
+                <Text style={styles.strong}>{getAllowedRadius()} m</Text>, or you’ll be
                 logged out automatically.
               </>
             )}

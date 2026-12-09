@@ -47,7 +47,11 @@ const ModuleScreen = ({ route, navigation }: ScreenProps<typeof Routes.Module>) 
       setLoading(true);
       setError(null);
       try {
-        const path = endpoint.replace('{role_id}', String(TokenStorage.getRoleId() ?? ''));
+        // employee/<role_id>/<endpoint>
+        const roleId = String(TokenStorage.getRoleId() ?? '');
+        const path = endpoint.includes('{role_id}')
+          ? endpoint.replace('{role_id}', roleId)
+          : `${roleId}/${endpoint.replace(/^\/+/, '')}`;
         const res = await Api.get<ModuleResponse>(path, { signal });
         setStats(res.data?.stats ?? []);
         setItems(res.data?.items ?? []);
@@ -84,11 +88,7 @@ const ModuleScreen = ({ route, navigation }: ScreenProps<typeof Routes.Module>) 
     gray: { bg: colors.mutedChip, fg: colors.textSecondary },
   };
   const Icon = ICON_REGISTRY[config.icon] ?? GridIcon;
-  // Tile values come from the API by label order; "-" until the API sends them
-  const tiles = config.stats.map((s, i) => {
-    const fromApi = stats.find(x => x.label === s.label) ?? stats[i];
-    return { key: s.key, label: s.label, value: fromApi?.value ?? '-', caption: fromApi?.caption };
-  });
+  const tiles = stats.map((s, i) => ({ key: `${i}-${s.label}`, label: s.label, value: s.value, caption: s.caption }));
 
   return (
     <ScrollView
@@ -125,11 +125,18 @@ const ModuleScreen = ({ route, navigation }: ScreenProps<typeof Routes.Module>) 
       {error ? (
         <View style={styles.empty}>
           <Text style={[styles.muted, { color: colors.error }]}>{error}</Text>
+          <Text style={[styles.muted, { color: tint.fg, marginTop: 10, fontWeight: '700' }]} onPress={() => load()}>
+            Retry
+          </Text>
+        </View>
+      ) : loading && items.length === 0 ? (
+        <View style={styles.empty}>
+          <Text style={styles.muted}>Loading...</Text>
         </View>
       ) : items.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.muted}>
-            {endpoint ? 'Nothing to show yet.' : 'Not connected to the server yet.'}
+            {endpoint ? 'Nothing to show.' : 'No data source for this item.'}
           </Text>
         </View>
       ) : (

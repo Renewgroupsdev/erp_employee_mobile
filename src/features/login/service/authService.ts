@@ -1,5 +1,5 @@
 import { clearAccess, normalizeAccess, setAccess } from '../../../core/access/accessStore';
-import { Api, ApiError, ENDPOINTS, TokenStorage } from '../../../core/api';
+import { Api, ENDPOINTS, TokenStorage } from '../../../core/api';
 import { clearSources } from '../../dashboard/model/sourceStore';
 import { SessionStorage } from '../../../core/storage/sessionStorage';
 import { NavConfigService } from '../../../navigation/dynamic/navConfigStore';
@@ -7,48 +7,13 @@ import { AttendanceService } from '../../attendance/service/attendanceService';
 import { AuthUser, LoginRequest, LoginResponse, LoginSession } from '../model/auth.types';
 import { setSessionUser } from '../model/sessionUser';
 
-/**
- * true  = fake login, to test the UI without the server.
- *         emp_code starting with "BM" -> Branch Manager (3 tabs)
- *         any other emp_code          -> default (Home only, no bottom bar)
- *         password "wrong123"         -> wrong password error
- * false = calls your real API (POST ENDPOINTS.LOGIN).
- */
-const USE_MOCK = false;
-
-const mockLogin = (signal: AbortSignal | undefined, body: LoginRequest) =>
-  new Promise<LoginResponse>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      if (body.password === 'wrong123') {
-        reject(new ApiError('unauthorized', 'Incorrect username or password.', 401));
-        return;
-      }
-      const isBranchManager = body.emp_code.toUpperCase().startsWith('BM');
-      resolve({
-        success: true,
-        message: 'Login successful',
-        data: {
-          token: `mock-token-${Date.now()}`,
-          role: isBranchManager ? 'Branch Manager' : 'Employee',
-        },
-      });
-    }, 1200);
-
-    signal?.addEventListener('abort', () => {
-      clearTimeout(timer);
-      reject(new ApiError('cancelled', 'Request cancelled.'));
-    });
-  });
-
 const isFalse = (value: unknown) =>
   value === false || value === 0 || value === 'false' || value === '0';
 
 export const AuthService = {
   /** signal first, so it works directly with useApi() */
   login: (signal: AbortSignal | undefined, body: LoginRequest) =>
-    USE_MOCK
-      ? mockLogin(signal, body)
-      : Api.post<LoginResponse, LoginRequest>(ENDPOINTS.LOGIN, body, { signal }),
+    Api.post<LoginResponse, LoginRequest>(ENDPOINTS.LOGIN, body, { signal }),
 
   /**
    * Reads token, role and navConfig from your login response.
@@ -133,9 +98,6 @@ export const AuthService = {
    * Fails quietly (offline / endpoint missing): the saved copy stays. Returns the fresh access or null.
    */
   async bootstrap(): Promise<LoginSession['access']> {
-    if (USE_MOCK) {
-      return null;
-    }
     try {
       const res = await Api.get<LoginResponse>(ENDPOINTS.BOOTSTRAP);
       const data = res?.data ?? res;
@@ -182,10 +144,8 @@ export const AuthService = {
     // Close today's attendance + add a row to the login history (never blocks logout)
     await AttendanceService.recordLogout(reason).catch(() => undefined);
 
-    if (!USE_MOCK) {
-      // Tell the server (ignore failure, user is logging out anyway)
-      await Api.post(ENDPOINTS.LOGOUT).catch(() => undefined);
-    }
+    // Tell the server (ignore failure, user is logging out anyway)
+    await Api.post(ENDPOINTS.LOGOUT).catch(() => undefined);
     TokenStorage.clear();
     TokenStorage.clearRoleId(); // role id is cleared ONLY here
     clearSources(); // dashboard numbers of this user

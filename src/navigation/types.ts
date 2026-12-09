@@ -41,6 +41,7 @@ export type RootStackParamList = {
   [Routes.CallCenter]: undefined;
   [Routes.GmailInbox]: undefined;
   [Routes.GmailDetail]: { message: GmailMessage };
+  [Routes.QrScanner]: undefined;
 };
 
 /** Stack screen props: ({ route, navigation }: ScreenProps<'Profile'>) */

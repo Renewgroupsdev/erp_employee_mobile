@@ -1,7 +1,9 @@
-import React, { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ListQuery } from '../../../core/api';
+import { useApi } from '../../../core/hooks/useApi';
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
@@ -12,7 +14,8 @@ import { BuildingIcon, CloseIcon, EyeIcon, GridIcon, LocationIcon } from '../../
 import { PickerOption, PickerSheet } from '../../../shared/ui/PickerSheet';
 import { cardShadow, getTint, Tint } from '../../../shared/ui/tint';
 import { ChevronDownIcon, SearchIcon, TrashIcon } from '../../leads/view/components/leadIcons';
-import { formatRupees, Franchise, FranchiseStatus, FranchiseStore } from '../model/franchise';
+import { formatRupees, Franchise, FranchiseStatus } from '../model/franchise';
+import { FranchiseService } from '../service/franchiseService';
 
 const STATUS_TINT: Record<FranchiseStatus, Tint> = { Active: 'green', Pending: 'orange', Inactive: 'pink' };
 const AVATAR_TINTS: Tint[] = ['blue', 'green', 'orange', 'purple', 'pink', 'primary'];
@@ -86,7 +89,19 @@ const FranchiseScreen = ({ navigation }: ScreenProps<'Franchise'>) => {
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const listPad = [styles.list, { paddingBottom: insets.bottom + 32 }];
-  const [items, setItems] = useState<Franchise[]>(FranchiseStore.all());
+  const list = useApi((signal: AbortSignal, q?: ListQuery) => FranchiseService.list(q, signal));
+  const { execute } = list;
+  const items = useMemo(() => list.data?.items ?? [], [list.data]);
+  const [refreshing, setRefreshing] = useState(false);
+  const load = useCallback(() => execute({ perPage: 100 }), [execute]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }, [load]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [city, setCity] = useState('');
@@ -100,11 +115,12 @@ const FranchiseScreen = ({ navigation }: ScreenProps<'Franchise'>) => {
       confirmText: 'Delete',
       destructive: true,
       onConfirm: () => {
-        FranchiseStore.remove(f.id);
-        setItems(FranchiseStore.all());
+        FranchiseService.remove(f.id)
+          .then(load)
+          .catch(e => AppAlert.show('Could not delete', e instanceof Error ? e.message : 'Try again.'));
       },
     });
-  }, []);
+  }, [load]);
 
   const q = query.trim().toLowerCase();
   const rows = useMemo(
@@ -165,7 +181,18 @@ const FranchiseScreen = ({ navigation }: ScreenProps<'Franchise'>) => {
         keyExtractor={f => f.id}
         renderItem={({ item }) => <FranchiseCard f={item} onView={onView} onDelete={onDelete} />}
         ListHeaderComponent={header}
-        ListEmptyComponent={<Text style={styles.empty}>No franchises found.</Text>}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        ListEmptyComponent={
+          list.loading ? (
+            <ActivityIndicator style={styles.empty} color={colors.primary} />
+          ) : list.error ? (
+            <Pressable onPress={load} accessibilityRole="button">
+              <Text style={styles.empty}>{list.error.message} Tap to retry.</Text>
+            </Pressable>
+          ) : (
+            <Text style={styles.empty}>No franchises found.</Text>
+          )
+        }
         contentContainerStyle={listPad}
         showsVerticalScrollIndicator={false}
       />

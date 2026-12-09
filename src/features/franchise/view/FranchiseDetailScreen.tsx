@@ -1,14 +1,16 @@
-import React, { memo, ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { memo, ReactNode, useEffect } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useApi } from '../../../core/hooks/useApi';
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { ScreenProps } from '../../../navigation/types';
 import { BuildingIcon, CalendarIcon, LocationIcon, MailIcon, PhoneIcon, UserIcon } from '../../../shared/icons/Icons';
 import { cardShadow, getTint, Tint } from '../../../shared/ui/tint';
-import { Franchise, FranchiseStatus, FranchiseStore } from '../model/franchise';
+import { Franchise, FranchiseStatus } from '../model/franchise';
+import { FranchiseService } from '../service/franchiseService';
 
 const STATUS_TINT: Record<FranchiseStatus, Tint> = { Active: 'green', Pending: 'orange', Inactive: 'pink' };
 
@@ -114,16 +116,30 @@ const Body = ({ f }: { f: Franchise }) => {
 /** Franchise details: hero, basic info, owner and share split (read only) */
 const FranchiseDetailScreen = ({ route }: ScreenProps<'FranchiseDetail'>) => {
   const styles = useThemedStyles(makeStyles);
-  const f = FranchiseStore.get(route.params.franchiseId);
-  if (!f) {
-    return (
-      <View style={styles.center}>
-        <UserIcon color="#999" size={28} />
-        <Text style={styles.rowLabel}>Franchise not found.</Text>
-      </View>
-    );
+  const { colors } = useAppThemeContext();
+  const detail = useApi((signal: AbortSignal, id: string) => FranchiseService.get(id, signal));
+  const { execute } = detail;
+  const id = route.params.franchiseId;
+  useEffect(() => {
+    execute(id);
+  }, [execute, id]);
+
+  if (detail.data) {
+    return <Body f={detail.data} />;
   }
-  return <Body f={f} />;
+  return (
+    <View style={styles.center}>
+      {detail.loading ? (
+        <ActivityIndicator color={colors.primary} />
+      ) : detail.error ? (
+        <Pressable onPress={() => execute(id)} accessibilityRole="button">
+          <Text style={styles.rowLabel}>{detail.error.message} Tap to retry.</Text>
+        </Pressable>
+      ) : (
+        <Text style={styles.rowLabel}>Franchise not found.</Text>
+      )}
+    </View>
+  );
 };
 
 const makeStyles = (c: ThemeColors) =>

@@ -30,18 +30,21 @@ const ProfileHeader = ({ user, initials }: Props) => {
         {user.name}
       </Text>
       <Text style={styles.role}>
-        {user.designation}
-        {user.branch ? ` • ${user.branch.name}` : ''}
+        {[user.designation, user.branch?.name].filter(Boolean).join(' • ')}
       </Text>
 
       <View style={styles.chips}>
-        <View style={[styles.chip, styles.chipGreen]}>
-          <View style={styles.dot} />
-          <Text style={styles.chipGreenText}>{user.status}</Text>
-        </View>
-        <View style={styles.chip}>
-          <Text style={styles.chipText}>{user.emp_code}</Text>
-        </View>
+        {!!user.status && (
+          <View style={[styles.chip, styles.chipGreen]}>
+            <View style={styles.dot} />
+            <Text style={styles.chipGreenText}>{user.status}</Text>
+          </View>
+        )}
+        {!!user.emp_code && (
+          <View style={styles.chip}>
+            <Text style={styles.chipText}>{user.emp_code}</Text>
+          </View>
+        )}
         {user.is_wfh === 1 && (
           <View style={styles.chip}>
             <Text style={styles.chipText}>WFH</Text>

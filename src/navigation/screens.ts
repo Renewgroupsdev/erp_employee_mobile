@@ -27,6 +27,7 @@ import BranchScreen from '../features/branch/view/BranchScreen';
 import BranchDetailScreen from '../features/branch/view/BranchDetailScreen';
 import CallCenterScreen from '../features/callcenter/view/CallCenterScreen';
 import EmployeeDetailScreen from '../features/hr/view/EmployeeDetailScreen';
+import QrScannerScreen from '../features/qrscanner/view/QrScannerScreen';
 import GmailDetailScreen from '../features/gmail/view/GmailDetailScreen';
 import GmailInboxScreen from '../features/gmail/view/GmailInboxScreen';
 import AddTreatmentScreen from '../features/customers/view/AddTreatmentScreen';
@@ -167,6 +168,11 @@ export const screens: ScreenConfig[] = [
     name: Routes.GmailDetail,
     component: GmailDetailScreen,
     options: { headerShown: false },
+  },
+  {
+    name: Routes.QrScanner,
+    component: QrScannerScreen,
+    options: { title: 'QR Scanner' },
   },
   {
     name: Routes.CallCenter,

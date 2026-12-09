@@ -1,5 +1,5 @@
 import React, { memo, ReactNode, useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../../core/theme/colors';
@@ -22,24 +22,16 @@ import {
 import { cardShadow, getTint, Tint } from '../../../shared/ui/tint';
 import {
   AttendanceStatus,
-  buildSalary,
   DETAIL_TABS,
   DetailTabKey,
   Employee,
   EmployeeProfile,
   EmployeeStatus,
   formatRupees,
-  getAppraisals,
-  getAttendance,
-  getBonuses,
-  getEmployee,
-  getEmployeeProfile,
-  getLeaves,
-  getPayslips,
-  getTasks,
-  leaveBalances,
-  tenureMonths,
 } from '../model/hr';
+import { HrService } from '../service/hrService';
+import { useHrLoad } from '../viewmodel/useHrLoad';
+import HrStatus from './HrStatus';
 
 type Tone = 'green' | 'orange' | 'purple' | 'red' | 'blue' | 'gray';
 
@@ -50,6 +42,28 @@ const ATT_TONE: Record<AttendanceStatus, Tone> = {
   'Half Day': 'purple',
   Absent: 'red',
   'On Leave': 'blue',
+};
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Whole months from the joining date ("07 Dec 2026") to today; '-' when the date is missing/unreadable */
+const tenureText = (joined: string) => {
+  const [d, m, y] = (joined || '').split(' ');
+  const mi = MONTHS.indexOf(m);
+  if (!d || mi < 0 || !Number(y)) {
+    return '-';
+  }
+  const now = new Date();
+  return `${Math.max(0, (now.getFullYear() - Number(y)) * 12 + now.getMonth() - mi)} mo`;
+};
+
+const pad2 = (n: number) => `${n}`.padStart(2, '0');
+/** First and last day of the current month as ISO dates (attendance from/to query) */
+const currentMonthRange = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const mo = now.getMonth();
+  return { from: `${y}-${pad2(mo + 1)}-01`, to: `${y}-${pad2(mo + 1)}-${pad2(new Date(y, mo + 1, 0).getDate())}` };
 };
 
 const useTone = () => {
@@ -179,15 +193,19 @@ const Stars = ({ n }: { n: number }) => {
 
 const OverviewTab = ({ emp, p }: { emp: Employee; p: EmployeeProfile }) => {
   const styles = useThemedStyles(makeStyles);
-  const att = getAttendance(emp);
+  // GET hr/employees/{id}/attendance  +  GET hr/employees/{id}/leaves (for the stat cards)
+  const attLoad = useHrLoad(signal => HrService.employeeAttendance(emp.id, { perPage: 100, ...currentMonthRange() }, signal), [emp.id]);
+  const leaveLoad = useHrLoad(signal => HrService.employeeLeaves(emp.id, signal), [emp.id]);
+  const att = attLoad.data?.items ?? [];
   const present = att.filter(a => a.status === 'Present' || a.status === 'Late').length;
+  const el = leaveLoad.data?.balances.find(b => b.label === 'Earned Leave');
   return (
     <>
       <View style={styles.statGrid}>
-        <BigStat label="Tenure" value={`${tenureMonths(emp)} mo`} tint="blue" icon="clock" />
-        <BigStat label="Monthly gross" value={formatRupees(emp.monthlyGross)} tint="orange" icon="receipt" />
-        <BigStat label="Present this month" value={String(present)} tint="green" icon="calendar" />
-        <BigStat label="Leave balance (EL)" value="15" tint="primary" icon="refresh" />
+        <BigStat label="Tenure" value={tenureText(emp.joined)} tint="blue" icon="clock" />
+        <BigStat label="Monthly gross" value={emp.monthlyGross ? formatRupees(emp.monthlyGross) : '-'} tint="orange" icon="receipt" />
+        <BigStat label="Present this month" value={attLoad.data ? String(present) : '-'} tint="green" icon="calendar" />
+        <BigStat label="Leave balance (EL)" value={el ? String(el.total - el.used) : '-'} tint="primary" icon="refresh" />
       </View>
       <Section title="Personal" icon={UserIcon}>
         <Row2><Field label="Gender" value={p.gender} /><Field label="Date of birth" value={p.dob} /></Row2>
@@ -212,7 +230,7 @@ const OverviewTab = ({ emp, p }: { emp: Employee; p: EmployeeProfile }) => {
       </Section>
       <Section title="KYC Documents" icon={ShieldIcon} badge={String(p.kyc.length)}>
         {p.kyc.length === 0 ? (
-          <Empty text="No documents uploaded. Use Edit to add them." />
+          <Empty text="No documents uploaded." />
         ) : (
           p.kyc.map(d => (
             <View key={d.name} style={styles.docRow}>
@@ -221,7 +239,6 @@ const OverviewTab = ({ emp, p }: { emp: Employee; p: EmployeeProfile }) => {
                 <Text style={styles.docName}>{d.name}</Text>
                 <Text style={styles.muted2}>{d.size}</Text>
               </View>
-              <Pill label="Verified" tone="green" />
             </View>
           ))
         )}
@@ -231,78 +248,37 @@ const OverviewTab = ({ emp, p }: { emp: Employee; p: EmployeeProfile }) => {
 };
 
 const SalaryTab = ({ emp }: { emp: Employee }) => {
-  const { colors } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const lines = buildSalary(emp.monthlyGross);
-  const earn = lines.filter(l => l.kind === 'earning');
-  const ded = lines.filter(l => l.kind === 'deduction');
-  const net = lines[lines.length - 1].monthly;
-  const palette = [colors.primary, colors.brandGreen, colors.badge, colors.tintPurple];
+  // Only gross and CTC come from GET hr/employees/{id}; the API has no earnings/deductions split or net pay.
   return (
-    <>
-      <View style={styles.netCard}>
-        <View style={styles.netCircle} />
-        <Text style={styles.netLabel}>NET TAKE-HOME / MONTH</Text>
-        <Text style={styles.netValue}>{formatRupees(net)}</Text>
-        <Text style={styles.netSub}>Gross {formatRupees(emp.monthlyGross)}  ·  CTC {formatRupees(emp.annualCtc)} / yr</Text>
-      </View>
-
-      <Card>
-        <Text style={styles.groupTitle}>Earnings split</Text>
-        <View style={styles.stack}>
-          {earn.map((l, i) => (
-            <View key={l.label} style={{ flex: l.monthly, backgroundColor: palette[i % 4] }} />
-          ))}
-        </View>
-        {earn.map((l, i) => (
-          <View key={l.label} style={styles.line}>
-            <View style={[styles.legend, { backgroundColor: palette[i % 4] }]} />
-            <Text style={[styles.lineLabel, styles.flex]}>{l.label}</Text>
-            <View style={styles.lineRight}>
-              <Text style={styles.lineValue}>{formatRupees(l.monthly)}</Text>
-              <Text style={styles.muted2}>{formatRupees(l.monthly * 12)} / yr</Text>
-            </View>
-          </View>
-        ))}
-        <View style={[styles.line, styles.lineTotal]}>
-          <Text style={[styles.lineLabel, styles.flex, styles.bold]}>Gross</Text>
-          <Text style={[styles.lineValue, styles.bold]}>{formatRupees(emp.monthlyGross)}</Text>
-        </View>
-      </Card>
-
-      <Card>
-        <Text style={styles.groupTitle}>Deductions</Text>
-        {ded.map(l => (
-          <View key={l.label} style={styles.line}>
-            <Text style={[styles.lineLabel, styles.flex]}>{l.label}</Text>
-            <View style={styles.lineRight}>
-              <Text style={[styles.lineValue, { color: colors.error }]}>- {formatRupees(l.monthly)}</Text>
-              <Text style={styles.muted2}>- {formatRupees(l.monthly * 12)} / yr</Text>
-            </View>
-          </View>
-        ))}
-      </Card>
-    </>
+    <View style={styles.netCard}>
+      <View style={styles.netCircle} />
+      <Text style={styles.netLabel}>MONTHLY GROSS</Text>
+      <Text style={styles.netValue}>{emp.monthlyGross ? formatRupees(emp.monthlyGross) : '-'}</Text>
+      <Text style={styles.netSub}>CTC {emp.annualCtc ? formatRupees(emp.annualCtc) : '-'} / yr</Text>
+    </View>
   );
 };
 
 const AttendanceTab = ({ emp }: { emp: Employee }) => {
   const styles = useThemedStyles(makeStyles);
   const tone = useTone();
-  const rows = useMemo(() => getAttendance(emp), [emp]);
+  // GET hr/employees/{id}/attendance
+  const load = useHrLoad(signal => HrService.employeeAttendance(emp.id, { perPage: 100 }, signal), [emp.id]);
+  const rows = useMemo(() => load.data?.items ?? [], [load.data]);
   const count = (s: AttendanceStatus) => String(rows.filter(r => r.status === s).length);
   return (
     <>
+      {load.loading || load.error ? <HrStatus loading={load.loading} error={load.error} onRetry={load.reload} /> : null}
       <View style={styles.miniGrid}>
         <MiniStat label="Present" value={count('Present')} tone="green" />
         <MiniStat label="Late" value={count('Late')} tone="orange" />
         <MiniStat label="Half day" value={count('Half Day')} tone="purple" />
         <MiniStat label="Absent" value={count('Absent')} tone="red" />
         <MiniStat label="On leave" value={count('On Leave')} tone="blue" />
-        <MiniStat label="Avg hours" value="8h 20m" tone="gray" />
       </View>
       <Text style={styles.groupTitle}>Recent days</Text>
-      {rows.length === 0 ? <Empty text="No attendance yet." /> : null}
+      {rows.length === 0 && !load.loading && !load.error ? <Empty text="No attendance yet." /> : null}
       {rows.map(r => {
         const t = tone(ATT_TONE[r.status]);
         return (
@@ -326,24 +302,28 @@ const AttendanceTab = ({ emp }: { emp: Employee }) => {
 const LeaveTab = ({ emp }: { emp: Employee }) => {
   const { colors } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const leaves = getLeaves(emp);
+  // GET hr/employees/{id}/leaves
+  const load = useHrLoad(signal => HrService.employeeLeaves(emp.id, signal), [emp.id]);
+  const leaves = load.data?.items ?? [];
+  const balances = load.data?.balances ?? [];
   const tone: Record<string, Tone> = { Approved: 'green', Pending: 'orange', Rejected: 'red' };
   return (
     <>
+      {load.loading || load.error ? <HrStatus loading={load.loading} error={load.error} onRetry={load.reload} /> : null}
       <View style={styles.statGrid}>
-        {leaveBalances.map(b => (
+        {balances.map(b => (
           <View key={b.label} style={styles.balance}>
             <Text style={styles.statLabel}>{b.label}</Text>
             <Text style={styles.balanceValue}>
               {b.total - b.used}
               <Text style={styles.balanceTotal}> / {b.total}</Text>
             </Text>
-            <Bar pct={((b.total - b.used) / b.total) * 100} color={colors.primary} />
+            <Bar pct={b.total ? ((b.total - b.used) / b.total) * 100 : 0} color={colors.primary} />
           </View>
         ))}
       </View>
       <Text style={styles.groupTitle}>Requests</Text>
-      {leaves.length === 0 ? <Empty text="No leave or permission requests." /> : null}
+      {leaves.length === 0 && !load.loading && !load.error ? <Empty text="No leave or permission requests." /> : null}
       {leaves.map(l => (
         <Card key={l.id} style={styles.gap8}>
           <View style={styles.between}>
@@ -366,10 +346,13 @@ const LeaveTab = ({ emp }: { emp: Employee }) => {
 
 const PayslipsTab = ({ emp }: { emp: Employee }) => {
   const styles = useThemedStyles(makeStyles);
-  const slips = getPayslips(emp);
+  // GET hr/employees/{id}/payslips
+  const load = useHrLoad(signal => HrService.payslips(emp.id, signal), [emp.id]);
+  const slips = load.data?.items ?? [];
   return (
     <>
-      {slips.length === 0 ? <Empty text="No payslips yet - run payroll for a month." /> : null}
+      {load.loading || load.error ? <HrStatus loading={load.loading} error={load.error} onRetry={load.reload} /> : null}
+      {slips.length === 0 && !load.loading && !load.error ? <Empty text="No payslips yet - run payroll for a month." /> : null}
       {slips.map(s => (
         <Card key={s.id} style={styles.gap8}>
           <View style={styles.between}>
@@ -392,12 +375,15 @@ const PayslipsTab = ({ emp }: { emp: Employee }) => {
 const AppraisalsTab = ({ emp }: { emp: Employee }) => {
   const { colors } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const apps = getAppraisals(emp);
-  const bonus = getBonuses(emp);
+  // GET hr/employees/{id}/appraisals
+  const load = useHrLoad(signal => HrService.employeeAppraisals(emp.id, signal), [emp.id]);
+  const apps = load.data?.items ?? [];
+  const bonus = load.data?.bonuses ?? [];
   return (
     <>
+      {load.loading || load.error ? <HrStatus loading={load.loading} error={load.error} onRetry={load.reload} /> : null}
       <Text style={styles.groupTitle}>Appraisals</Text>
-      {apps.length === 0 ? <Empty text="No appraisals yet." /> : null}
+      {apps.length === 0 && !load.loading && !load.error ? <Empty text="No appraisals yet." /> : null}
       {apps.map(a => (
         <Card key={a.id} style={styles.gap8}>
           <View style={styles.between}>
@@ -418,7 +404,7 @@ const AppraisalsTab = ({ emp }: { emp: Employee }) => {
         </Card>
       ))}
       <Text style={styles.groupTitle}>Bonus</Text>
-      {bonus.length === 0 ? <Empty text="No bonus records." /> : null}
+      {bonus.length === 0 && !load.loading && !load.error ? <Empty text="No bonus records." /> : null}
       {bonus.map(b => (
         <Card key={b.id} style={styles.rowCard}>
           <View style={[styles.dateBox, { backgroundColor: colors.tintPurpleBg }]}>
@@ -441,12 +427,15 @@ const AppraisalsTab = ({ emp }: { emp: Employee }) => {
 const TasksTab = ({ emp }: { emp: Employee }) => {
   const { colors } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const tasks = getTasks(emp);
+  // GET hr/employees/{id}/tasks
+  const load = useHrLoad(signal => HrService.employeeTasks(emp.id, signal), [emp.id]);
+  const tasks = load.data?.items ?? [];
   const done = tasks.filter(t => t.status === 'Completed').length;
   const tone: Record<string, Tone> = { Completed: 'green', 'In progress': 'blue', Overdue: 'red' };
   const bar: Record<string, string> = { Completed: colors.brandGreen, 'In progress': colors.primary, Overdue: colors.error };
   return (
     <>
+      {load.loading || load.error ? <HrStatus loading={load.loading} error={load.error} onRetry={load.reload} /> : null}
       <View style={styles.miniGrid}>
         <MiniStat label="Tasks" value={String(tasks.length)} tone="blue" quad />
         <MiniStat label="Completed" value={`${Math.round((done / Math.max(1, tasks.length)) * 100)}%`} tone="green" quad />
@@ -454,7 +443,7 @@ const TasksTab = ({ emp }: { emp: Employee }) => {
         <MiniStat label="Overdue" value={String(tasks.filter(t => t.status === 'Overdue').length)} tone="red" quad />
       </View>
       <Text style={styles.groupTitle}>Tasks</Text>
-      {tasks.length === 0 ? <Empty text="No tasks logged yet." /> : null}
+      {tasks.length === 0 && !load.loading && !load.error ? <Empty text="No tasks logged yet." /> : null}
       {tasks.map(t => (
         <Card key={t.id} style={styles.gap8}>
           <View style={styles.between}>
@@ -474,34 +463,52 @@ const TasksTab = ({ emp }: { emp: Employee }) => {
 
 /**
  * Employee "View": hero header (avatar, status, chips, call / mail buttons), floating quick-stat strip,
- * scrollable tabs, card-based panels with mock data.
+ * scrollable tabs, card-based panels (all data from the API).
  */
 const EmployeeDetailScreen = ({ route, navigation }: ScreenProps<'EmployeeDetail'>) => {
   const { colors } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const [tab, setTab] = useState<DetailTabKey>('overview');
+  const [refreshKey, setRefreshKey] = useState(0);
   const insets = useSafeAreaInsets();
 
-  const emp = getEmployee(route.params.employeeId);
-  if (!emp) {
+  // GET hr/employees/{id}  +  GET hr/employees/{id}/profile
+  const id = route.params.employeeId;
+  const empLoad = useHrLoad(signal => HrService.employee(id, signal), [id]);
+  const profLoad = useHrLoad(signal => HrService.profile(id, signal), [id]);
+  const emp = empLoad.data ?? undefined;
+  const p = profLoad.data ?? undefined;
+  if (!emp || !p) {
+    const loading = empLoad.loading || profLoad.loading;
+    const error = empLoad.error ?? profLoad.error;
     return (
       <SafeAreaView style={styles.center}>
-        <Text style={styles.muted}>Employee not found.</Text>
+        {loading || error ? (
+          <HrStatus
+            loading={loading}
+            error={error}
+            onRetry={() => {
+              empLoad.reload();
+              profLoad.reload();
+            }}
+          />
+        ) : (
+          <Text style={styles.muted}>Employee not found.</Text>
+        )}
       </SafeAreaView>
     );
   }
-  const p = getEmployeeProfile(emp);
-  const st = getTint(colors, STATUS_TINT[emp.status]);
+  const st = getTint(colors, STATUS_TINT[emp.status] ?? 'primary');
   const chips = [
     { icon: IdCardIcon, text: emp.code },
     { icon: BuildingIcon, text: emp.branch },
     { icon: UserIcon, text: p.employmentType },
-    { icon: CalendarIcon, text: `Since ${emp.joined}` },
-  ];
+    { icon: CalendarIcon, text: emp.joined ? `Since ${emp.joined}` : '' },
+  ].filter(c => !!c.text);
   const quick = [
-    { label: 'Tenure', value: `${tenureMonths(emp)} mo` },
-    { label: 'Gross / mo', value: formatRupees(emp.monthlyGross) },
-    { label: 'Dept', value: emp.department },
+    { label: 'Tenure', value: tenureText(emp.joined) },
+    { label: 'Gross / mo', value: emp.monthlyGross ? formatRupees(emp.monthlyGross) : '-' },
+    { label: 'Dept', value: emp.department || '-' },
   ];
 
   const panel = () => {
@@ -520,6 +527,16 @@ const EmployeeDetailScreen = ({ route, navigation }: ScreenProps<'EmployeeDetail
     <View style={styles.screen}>
       <ScrollView
         stickyHeaderIndices={[2]}
+        refreshControl={
+          <RefreshControl
+            refreshing={empLoad.refreshing || profLoad.refreshing}
+            onRefresh={() => {
+              empLoad.refresh();
+              profLoad.refresh();
+              setRefreshKey(k => k + 1); // remount the active tab so it reloads too
+            }}
+          />
+        }
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]}
       >
@@ -543,7 +560,7 @@ const EmployeeDetailScreen = ({ route, navigation }: ScreenProps<'EmployeeDetail
             </View>
             <View style={styles.flex}>
               <Text style={styles.name} numberOfLines={1}>{emp.name}</Text>
-              <Text style={styles.role} numberOfLines={1}>{emp.designation} · {emp.department}</Text>
+              <Text style={styles.role} numberOfLines={1}>{[emp.designation, emp.department].filter(Boolean).join(' · ') || '-'}</Text>
               <View style={[styles.badge, { backgroundColor: st.bg }]}>
                 <Text style={[styles.badgeText, { color: st.fg }]}>{emp.status.toUpperCase()}</Text>
               </View>
@@ -560,13 +577,17 @@ const EmployeeDetailScreen = ({ route, navigation }: ScreenProps<'EmployeeDetail
           </ScrollView>
 
           <View style={styles.contactRow}>
-            <Pressable style={styles.contact} onPress={() => Linking.openURL(`tel:${emp.mobile}`)} accessibilityRole="button">
-              <PhoneIcon color={colors.primary} size={16} />
-              <Text style={styles.contactText}>Call {emp.mobile}</Text>
-            </Pressable>
-            <Pressable style={styles.contactRound} onPress={() => Linking.openURL(`mailto:${p.email}`)} accessibilityRole="button" accessibilityLabel="Email">
-              <MailIcon color={colors.primary} size={18} />
-            </Pressable>
+            {emp.mobile ? (
+              <Pressable style={styles.contact} onPress={() => Linking.openURL(`tel:${emp.mobile}`)} accessibilityRole="button">
+                <PhoneIcon color={colors.primary} size={16} />
+                <Text style={styles.contactText}>Call {emp.mobile}</Text>
+              </Pressable>
+            ) : null}
+            {p.email ? (
+              <Pressable style={styles.contactRound} onPress={() => Linking.openURL(`mailto:${p.email}`)} accessibilityRole="button" accessibilityLabel="Email">
+                <MailIcon color={colors.primary} size={18} />
+              </Pressable>
+            ) : null}
           </View>
         </SafeAreaView>
 
@@ -605,7 +626,7 @@ const EmployeeDetailScreen = ({ route, navigation }: ScreenProps<'EmployeeDetail
         </View>
 
         {/* 3: panel */}
-        <View style={styles.body}>{panel()}</View>
+        <View key={`${tab}-${refreshKey}`} style={styles.body}>{panel()}</View>
       </ScrollView>
     </View>
   );

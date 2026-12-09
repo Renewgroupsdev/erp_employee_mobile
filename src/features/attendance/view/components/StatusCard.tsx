@@ -37,11 +37,27 @@ const StatusCard = ({ vm }: Props) => {
   /* ---------- Marked ---------- */
   if (vm.active) {
     const { active } = vm;
-    const fill = vm.distance === null ? 0 : Math.min(vm.distance / vm.radius, 1);
+    const used = vm.distance === null ? 0 : vm.distance / vm.radius; // 0.7 = 70 % of the allowed range
+    const fill = Math.min(used, 1);
+    const percent = Math.round(used * 100);
+    const nearLimit = vm.inRange === true && used >= 0.8;
     const rangeColor =
-      vm.inRange === null ? colors.textSecondary : vm.inRange ? colors.onlineDot : colors.error;
+      vm.inRange === null
+        ? colors.textSecondary
+        : !vm.inRange
+        ? colors.error
+        : nearLimit
+        ? colors.warningText
+        : colors.onlineDot;
     const rangeLabel =
-      vm.inRange === null ? 'Checking range…' : vm.inRange ? 'Within work area' : 'Outside work area';
+      vm.inRange === null
+        ? 'Checking range…'
+        : !vm.inRange
+        ? 'Outside work area'
+        : nearLimit
+        ? 'Near the limit'
+        : 'Within work area';
+    const meters = vm.distance === null ? '—' : formatDistance(vm.distance);
 
     return (
       <View style={styles.card}>
@@ -62,26 +78,53 @@ const StatusCard = ({ vm }: Props) => {
           <Stat label="Checked in" value={formatTime(active.at)} styles={styles} />
           <Stat label="Working for" value={formatDuration(vm.workedMs)} styles={styles} divider />
           <Stat
-            label="From spot"
+            label="From work"
             value={vm.distance === null ? '—' : formatDistance(vm.distance)}
             styles={styles}
             divider
           />
         </View>
 
-        {/* Range meter */}
-        <View style={styles.rangeHead}>
-          <View style={[styles.dot, { backgroundColor: rangeColor }]} />
-          <Text style={[styles.rangeLabel, { color: rangeColor }]}>{rangeLabel}</Text>
-          <Text style={styles.rangeLimit}>Allowed {vm.radius} m</Text>
+        {/* Range meter: your distance in meters, the allowed range, and how much of it is used */}
+        <View style={styles.meter}>
+          <View style={styles.meterTop}>
+            <View style={styles.meterLabelRow}>
+              <View style={[styles.dot, { backgroundColor: rangeColor }]} />
+              <Text style={[styles.rangeLabel, { color: rangeColor }]} numberOfLines={1}>
+                {rangeLabel}
+              </Text>
+            </View>
+            <View style={[styles.meterPill, { borderColor: rangeColor }]}>
+              <Text style={[styles.meterPillText, { color: rangeColor }]} numberOfLines={1}>
+                {meters} / {vm.radius} m
+              </Text>
+            </View>
+          </View>
+          <View style={styles.track}>
+            <View style={[styles.fill, { width: `${Math.max(fill * 100, 3)}%`, backgroundColor: rangeColor }]} />
+          </View>
+          <View style={styles.trackScale}>
+            <Text style={styles.scaleText}>0 m</Text>
+            <Text style={[styles.scaleText, { color: rangeColor, fontWeight: '700' }]}>
+              {vm.distance === null ? '' : percent + '% of allowed range'}
+            </Text>
+            <Text style={styles.scaleText}>{vm.radius} m</Text>
+          </View>
         </View>
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${Math.max(fill * 100, 4)}%`, backgroundColor: rangeColor }]} />
-        </View>
-        <View style={styles.trackScale}>
-          <Text style={styles.scaleText}>0 m</Text>
-          <Text style={styles.scaleText}>{vm.radius} m</Text>
-        </View>
+
+        <Pressable
+          onPress={vm.checkOut}
+          disabled={vm.checkingOut}
+          accessibilityRole="button"
+          accessibilityLabel="Check out"
+          style={({ pressed }) => [styles.button, styles.checkOutButton, pressed && styles.pressed]}
+        >
+          {vm.checkingOut ? (
+            <ActivityIndicator color={colors.buttonText} />
+          ) : (
+            <Text style={styles.buttonText}>Check out</Text>
+          )}
+        </Pressable>
 
         <Text style={styles.note}>
           Stay within {vm.radius} m of this spot. If you move away, you get 2 minutes to come back before
@@ -194,7 +237,7 @@ const StatusCard = ({ vm }: Props) => {
           <View style={[styles.chip, vm.weakSignal && styles.chipWarn]}>
             <TargetIcon color={vm.weakSignal ? colors.warningText : colors.primarySoftText} size={14} />
             <Text style={[styles.chipText, vm.weakSignal && styles.chipTextWarn]}>
-              ±{Math.round(coords.accuracy)} m {vm.weakSignal ? 'weak signal' : 'accuracy'}
+              ±{Math.round(coords.accuracy)} m {vm.weakSignal ? 'weak · need ≤' + vm.maxAccuracy + ' m' : 'accuracy'}
             </Text>
           </View>
           <View style={styles.chip}>
@@ -204,7 +247,36 @@ const StatusCard = ({ vm }: Props) => {
         </View>
       </View>
 
-      {vm.securityChecking ? (
+      {!vm.outsideArea && !vm.gpsReady && vm.gpsTimedOut ? (
+        <>
+          <Text style={styles.message}>
+            GPS is still weak (±{Math.round(coords.accuracy)} m, need ≤{vm.maxAccuracy} m). Move near a window or outside,
+            then retry.
+          </Text>
+          <Pressable
+            onPress={vm.refresh}
+            accessibilityRole="button"
+            accessibilityLabel="Retry GPS"
+            style={({ pressed }) => [styles.button, styles.retryButton, pressed && styles.pressed]}
+          >
+            <RefreshIcon color={colors.buttonText} size={20} strokeWidth={2.2} />
+            <Text style={styles.buttonText}>Retry GPS</Text>
+          </Pressable>
+        </>
+      ) : vm.outsideArea ? (
+        <View style={styles.outsideBox} accessibilityRole="alert">
+          <View style={styles.outsideIcon}>
+            <WarningIcon color={colors.error} size={22} strokeWidth={2.2} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.outsideTitle}>You are outside the work area</Text>
+            <Text style={styles.outsideText}>
+              {vm.areaDistance !== null ? formatDistance(vm.areaDistance) + ' away' : 'Too far'} · allowed {vm.radius} m
+            </Text>
+            <Text style={styles.outsideHint}>Move closer to your work location to mark attendance.</Text>
+          </View>
+        </View>
+      ) : vm.securityChecking ? (
         <View style={[styles.button, styles.checkingButton]}>
           <ActivityIndicator color={colors.textSecondary} />
           <Text style={styles.checkingText}>Checking device security…</Text>
@@ -212,13 +284,18 @@ const StatusCard = ({ vm }: Props) => {
       ) : (
         <Pressable
           onPress={vm.markAttendance}
-          disabled={vm.marking}
+          disabled={vm.marking || !vm.gpsReady}
           accessibilityRole="button"
           accessibilityLabel="Mark attendance"
           style={({ pressed }) => [styles.button, styles.markButton, pressed && styles.pressed]}
         >
           {vm.marking ? (
             <ActivityIndicator color={colors.buttonText} />
+          ) : !vm.gpsReady ? (
+            <>
+              <ActivityIndicator color={colors.buttonText} />
+              <Text style={styles.buttonText}>Getting accurate GPS…</Text>
+            </>
           ) : (
             <>
               <AttendanceIcon color={colors.buttonText} size={22} strokeWidth={2.2} />
@@ -229,7 +306,7 @@ const StatusCard = ({ vm }: Props) => {
       )}
       <View style={styles.secureRow}>
         <ShieldIcon color={colors.successText} size={14} strokeWidth={2.2} />
-        <Text style={styles.secureText}>Real GPS only · Fake GPS & VPN blocked</Text>
+        <Text style={styles.secureText}>Selfie required · Real GPS only · Fake GPS & VPN blocked</Text>
       </View>
     </View>
   );
@@ -336,9 +413,32 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
       backgroundColor: c.buttonBackground,
     },
     markButton: { backgroundColor: c.brandGreen },
+    checkOutButton: { backgroundColor: c.error, marginTop: 14 },
     retryButton: { backgroundColor: c.buttonBackground },
     checkingButton: { backgroundColor: c.subtleBackground },
     checkingText: { color: c.textSecondary, fontSize: 15, fontWeight: '700' },
+    outsideBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      padding: 14,
+      marginTop: 4,
+      borderRadius: 16,
+      backgroundColor: c.errorBackground,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: c.error,
+    },
+    outsideIcon: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: c.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    outsideTitle: { fontSize: 15, fontWeight: '800', color: c.error },
+    outsideText: { fontSize: 13, fontWeight: '700', color: c.text, marginTop: 2 },
+    outsideHint: { fontSize: 12, color: c.textSecondary, marginTop: 3 },
     secureRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -407,17 +507,29 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
     statLabel: { fontSize: 11, color: c.textSecondary, marginTop: 2 },
     rangeHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 16 },
     dot: { width: 8, height: 8, borderRadius: 4 },
-    rangeLabel: { flex: 1, fontSize: 13, fontWeight: '700' },
+    rangeLabel: { flexShrink: 1, fontSize: 13, fontWeight: '700' },
+    meter: { alignSelf: 'stretch', marginTop: 16 },
+    meterTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    meterLabelRow: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+    meterPill: {
+      flexShrink: 0,
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      borderRadius: 12,
+      borderWidth: 1,
+      backgroundColor: c.surface,
+    },
+    meterPillText: { fontSize: 12, fontWeight: '800' },
     rangeLimit: { fontSize: 12, color: c.textSecondary },
     track: {
-      height: 8,
-      borderRadius: 4,
+      height: 10,
+      borderRadius: 5,
       backgroundColor: c.subtleBackground,
-      marginTop: 8,
+      marginTop: 10,
       overflow: 'hidden',
     },
-    fill: { height: 8, borderRadius: 4 },
-    trackScale: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+    fill: { height: 10, borderRadius: 5 },
+    trackScale: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 5 },
     scaleText: { fontSize: 10.5, color: c.textSecondary },
   });
 

@@ -35,7 +35,7 @@ const LeadCard = ({ lead, onEdit, onDelete }: Props) => {
     ['Belongs to', lead.belongsTo === 'branch' ? 'Branch' : 'Franchise'],
     ['Address', lead.address],
     ['Reason', lead.reason],
-    ['Created', formatLeadDate(lead.createdAt)],
+    ['Created', lead.createdAt ? formatLeadDate(lead.createdAt) : undefined],
     ['Next follow-up', lead.nextFollowUp ? formatLeadDate(lead.nextFollowUp) : undefined],
   ];
 
@@ -61,8 +61,8 @@ const LeadCard = ({ lead, onEdit, onDelete }: Props) => {
         <View style={styles.tags}>
           {lead.source ? <Tag text={lead.source} /> : null}
           {lead.serviceCategory ? <Tag text={lead.serviceCategory} /> : null}
-          <Tag text={lead.branch} />
-          {lead.telecaller !== 'Unassigned' ? <Tag text={lead.telecaller} /> : null}
+          {lead.branch ? <Tag text={lead.branch} /> : null}
+          {lead.telecaller ? <Tag text={lead.telecaller} /> : null}
           {overdue ? (
             <View style={[styles.tag, { backgroundColor: colors.tintOrangeBg }]}>
               <Text style={[styles.tagText, { color: colors.tintOrange }]}>Overdue</Text>

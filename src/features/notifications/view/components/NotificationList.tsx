@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ThemeColors } from '../../../../core/theme/colors';
 import useAppTheme from '../../../../core/theme/useAppTheme';
@@ -14,6 +14,8 @@ interface Props {
   onMarkAllRead: () => void;
   /** Fill the parent (full screen) instead of capping the height (bottom sheet) */
   fill?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }
 
 const NotificationList = ({
@@ -22,12 +24,21 @@ const NotificationList = ({
   onPressItem,
   onMarkAllRead,
   fill = false,
+  refreshing = false,
+  onRefresh,
 }: Props) => {
   const colors = useAppTheme();
   const styles = useThemedStyles(makeStyles);
 
   if (notifications.length === 0) {
-    return <Text style={styles.empty}>You’re all caught up.</Text>;
+    return (
+      <ScrollView
+        style={fill ? styles.fill : undefined}
+        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
+      >
+        <Text style={styles.empty}>You’re all caught up.</Text>
+      </ScrollView>
+    );
   }
 
   return (
@@ -38,7 +49,11 @@ const NotificationList = ({
         </Pressable>
       )}
 
-      <ScrollView style={fill ? styles.fill : styles.list} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={fill ? styles.fill : styles.list}
+        showsVerticalScrollIndicator={false}
+        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
+      >
         {notifications.map(n => (
           <Pressable
             key={n.id}

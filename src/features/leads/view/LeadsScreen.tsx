@@ -38,7 +38,7 @@ const PILL_ICONS = {
 /**
  * Lead Management: action buttons, five count cards, search, four filters (Source, Branch,
  * Telecaller, Dates), and one card per lead. "Add Lead" is in the header. iOS and Android look the same.
- * Data comes from LeadsService (sample data now, API later).
+ * Data comes from LeadsService (real API: server paging, search and filters).
  */
 const LeadsScreen = ({ navigation }: ScreenProps<'Leads'>) => {
   const { colors, isDark } = useAppThemeContext();
@@ -171,7 +171,7 @@ const LeadsScreen = ({ navigation }: ScreenProps<'Leads'>) => {
 
       <View style={styles.countRow}>
         <Text style={styles.count}>
-          {vm.leads.length} {vm.leads.length === 1 ? 'record' : 'records'}
+          {vm.total} {vm.total === 1 ? 'record' : 'records'}
         </Text>
         {vm.hasFilters ? (
           <Pressable onPress={vm.clearFilters} accessibilityRole="button" hitSlop={8}>
@@ -205,13 +205,23 @@ const LeadsScreen = ({ navigation }: ScreenProps<'Leads'>) => {
               <Text style={styles.emptyText}>
                 {vm.error ?? 'Try another search or filter, or add a new lead.'}
               </Text>
+              {vm.error ? (
+                <Pressable onPress={vm.retry} accessibilityRole="button" style={styles.retryBtn}>
+                  <Text style={styles.retryText}>Retry</Text>
+                </Pressable>
+              ) : null}
             </View>
           )
         }
         ItemSeparatorComponent={Gap}
         // Bottom space = phone's bottom bar / gesture area + room, so the last card is never cut off
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 32 }]}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={vm.reload} />}
+        ListFooterComponent={
+          vm.loadingMore ? <ActivityIndicator style={styles.loader} color={colors.primary} /> : undefined
+        }
+        onEndReached={vm.loadMore}
+        onEndReachedThreshold={0.4}
+        refreshControl={<RefreshControl refreshing={vm.refreshing} onRefresh={vm.reload} />}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
@@ -294,6 +304,8 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
     loader: { paddingVertical: 48 },
     empty: { alignItems: 'center', gap: 6, paddingVertical: 48, paddingHorizontal: 32 },
     emptyTitle: { fontSize: 16, fontWeight: '800', color: c.text },
+    retryBtn: { marginTop: 8, paddingHorizontal: 22, paddingVertical: 10, borderRadius: 20, backgroundColor: c.primary },
+    retryText: { fontSize: 13, fontWeight: '800', color: c.buttonText },
     emptyText: { fontSize: 13, color: c.textSecondary, textAlign: 'center' },
   });
 

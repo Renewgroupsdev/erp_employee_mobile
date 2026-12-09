@@ -10,21 +10,51 @@ import { Routes } from '../../../../navigation/routes';
 import { ICON_REGISTRY } from '../../../../navigation/dynamic/iconRegistry';
 import { GridIcon } from '../../../../shared/icons/Icons';
 import { cardShadow, getTint, Tint } from '../../../../shared/ui/tint';
-import { MOCK_MY_DAY } from '../../model/dashboardMock';
+import type { DashboardData } from '../../model/dashboard.types';
+import { useSourceState } from '../../model/sourceStore';
+import { DASHBOARD_STATS_SOURCE } from '../../registry/dataSources';
 import { WidgetProps } from '../../types/DashboardTypes';
 
-/** MY_DAY: the signed-in user's own attendance, follow-ups due and appointments today (every role) */
+/** "09:30:00" -> "09:30"; an ISO date-time -> local time; anything else as it came */
+const clock = (v: string) => {
+  if (/^d{4}-d{2}-d{2}T/.test(v)) {
+    return new Date(v).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  return /^d{2}:d{2}:d{2}$/.test(v) ? v.slice(0, 5) : v;
+};
+
+/** MY_DAY: the signed-in user's own day from the dashboard API (my_day): attendance, plus follow-ups / appointments when the API sends them */
 const MyDayWidget = (_props: WidgetProps<'MY_DAY'>) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const navigation = useNavigation<any>();
-  const d = MOCK_MY_DAY;
+  const { data } = useSourceState<DashboardData>(DASHBOARD_STATS_SOURCE);
+  const d = data?.myDay;
 
-  const tiles: { key: string; label: string; value: string; tint: Tint; icon: string; onPress: () => void }[] = [
-    { key: 'att', label: d.checkedIn ? 'Checked in' : 'Not checked in', value: d.checkedIn ? d.checkInTime : 'Tap to check in', tint: d.checkedIn ? 'green' : 'orange', icon: 'attendance', onPress: () => navigation.navigate('attendance') },
-    { key: 'fu', label: 'Follow-ups due', value: String(d.followUpsDue), tint: 'orange', icon: 'clock', onPress: () => NavigationService.navigate(Routes.FollowUps) },
-    { key: 'ap', label: 'Appointments', value: String(d.appointmentsToday), tint: 'purple', icon: 'calendar', onPress: () => NavigationService.navigate(Routes.Appointments) },
-  ];
+  type Tile = { key: string; label: string; value: string; tint: Tint; icon: string; onPress: () => void };
+  const tiles: Tile[] = [];
+  if (d) {
+    const label = !d.marked ? 'Not checked in' : d.checkedOut ? 'Checked out' : 'Checked in';
+    const time = d.checkedOut ? d.checkOut : d.checkIn;
+    tiles.push({
+      key: 'att',
+      label,
+      value: d.marked ? (time ? clock(time) : 'Done') : 'Tap to check in',
+      tint: d.marked ? 'green' : 'orange',
+      icon: 'attendance',
+      onPress: () => navigation.navigate('attendance'),
+    });
+    if (d.followUpsDue !== undefined) {
+      tiles.push({ key: 'fu', label: 'Follow-ups due', value: String(d.followUpsDue), tint: 'orange', icon: 'clock', onPress: () => NavigationService.navigate(Routes.FollowUps) });
+    }
+    if (d.appointmentsToday !== undefined) {
+      tiles.push({ key: 'ap', label: 'Appointments', value: String(d.appointmentsToday), tint: 'purple', icon: 'calendar', onPress: () => NavigationService.navigate(Routes.Appointments) });
+    }
+  }
+
+  if (tiles.length === 0) {
+    return null; // nothing from the API yet
+  }
 
   return (
     <View style={[styles.card, cardShadow(colors, isDark, false)]}>

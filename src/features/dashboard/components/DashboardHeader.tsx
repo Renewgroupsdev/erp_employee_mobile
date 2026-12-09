@@ -5,6 +5,7 @@ import { ThemeColors } from '../../../core/theme/colors';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { BellIcon, MenuIcon } from '../../../shared/icons/Icons';
 import GmailIcon from '../../../shared/icons/GmailIcon';
+import QrIcon from '../../../shared/icons/QrIcon';
 import HeaderIconButton from './common/HeaderIconButton';
 import { cardShadow } from './common/styleUtils';
 
@@ -14,6 +15,8 @@ interface Props {
   onNotifications: () => void;
   /** Opens the in-app Gmail inbox. No handler = no Gmail button. */
   onMail?: () => void;
+  /** Opens the QR scanner screen. No handler = no scan button. */
+  onScan?: () => void;
   /** Header widgets (e.g. the profile summary) */
   children?: ReactNode;
 }
@@ -27,6 +30,7 @@ const DashboardHeader = ({
   unreadCount,
   onNotifications,
   onMail,
+  onScan,
   children,
 }: Props) => {
   const styles = useThemedStyles(makeStyles);
@@ -49,6 +53,7 @@ const DashboardHeader = ({
         </View>
 
         <View style={styles.actions}>
+          {onScan ? <HeaderIconButton Icon={QrIcon} label="Scan QR code" onPress={onScan} /> : null}
           {onMail ? <HeaderIconButton Icon={GmailIcon} label="Open Gmail inbox" onPress={onMail} /> : null}
           <HeaderIconButton
             Icon={BellIcon}

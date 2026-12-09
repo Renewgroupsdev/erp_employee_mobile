@@ -58,7 +58,7 @@ const PILL_ICONS = {
 /**
  * Follow-Ups: five count cards, floating search, six filter chips and one card per follow-up.
  * View opens the follow-up details screen. Edit opens the lead form (Add Lead screen).
- * Data comes from FollowUpsService (sample data now, API later).
+ * Data comes from FollowUpsService (real API: server paging, search and filters).
  */
 const FollowUpsScreen = ({ navigation }: ScreenProps<'FollowUps'>) => {
   const { colors, isDark } = useAppThemeContext();
@@ -76,12 +76,14 @@ const FollowUpsScreen = ({ navigation }: ScreenProps<'FollowUps'>) => {
     [navigation],
   );
 
+  const st = vm.stats;
+  const num = (n?: number) => (n === undefined ? '-' : `${n}`);
   const cards: StatCardItem[] = [
-    { key: 'leads', label: 'TOTAL LEADS', value: `${vm.stats.totalLeads}`, hint: 'In your follow-up queue', tint: 'primary', Icon: UsersIcon },
-    { key: 'total', label: 'TOTAL FOLLOW-UPS', value: `${vm.stats.total}`, hint: 'Across all telecallers', tint: 'blue', Icon: RefreshIcon },
-    { key: 'due', label: 'DUE TODAY', value: `${vm.stats.dueToday}`, hint: 'Needs attention', tint: 'orange', Icon: AlertIcon },
-    { key: 'done', label: 'COMPLETED', value: `${vm.stats.completed}`, hint: 'Converted to customers', tint: 'green', Icon: CheckIcon },
-    { key: 'appt', label: 'APPOINTMENT', value: `${vm.stats.appointments}`, hint: 'Appointments booked', tint: 'purple', Icon: ClockIcon },
+    { key: 'leads', label: 'TOTAL LEADS', value: num(st?.totalLeads), hint: 'In your follow-up queue', tint: 'primary', Icon: UsersIcon },
+    { key: 'total', label: 'TOTAL FOLLOW-UPS', value: num(st?.total), hint: 'Across all telecallers', tint: 'blue', Icon: RefreshIcon },
+    { key: 'due', label: 'DUE TODAY', value: num(st?.dueToday), hint: 'Needs attention', tint: 'orange', Icon: AlertIcon },
+    { key: 'done', label: 'COMPLETED', value: num(st?.completed), hint: 'Converted to customers', tint: 'green', Icon: CheckIcon },
+    { key: 'appt', label: 'APPOINTMENT', value: num(st?.appointments), hint: 'Appointments booked', tint: 'purple', Icon: ClockIcon },
   ];
 
   const sheet = useMemo(() => {
@@ -140,7 +142,7 @@ const FollowUpsScreen = ({ navigation }: ScreenProps<'FollowUps'>) => {
   }, [picker, vm.filters, vm.options]);
 
   const f = vm.filters;
-  const pills: { key: FilterKey; label: string; active: boolean }[] = [
+  const allPills: { key: FilterKey; label: string; active: boolean }[] = [
     { key: 'state', label: f.state ? FOLLOW_UP_STATE_LABELS[f.state] : 'All Status', active: !!f.state },
     { key: 'type', label: f.type ? FOLLOW_UP_TYPE_LABELS[f.type] : 'All Types', active: !!f.type },
     { key: 'source', label: f.source || 'All Source', active: !!f.source },
@@ -148,6 +150,14 @@ const FollowUpsScreen = ({ navigation }: ScreenProps<'FollowUps'>) => {
     { key: 'telecaller', label: f.telecaller || 'All Telecaller', active: !!f.telecaller },
     { key: 'date', label: FOLLOW_UP_DATE_LABELS[f.date], active: f.date !== 'all' },
   ];
+
+  // Source / branch / telecaller chips only show when the server sent their options
+  const hidden: Partial<Record<FilterKey, boolean>> = {
+    source: !vm.options.sources.length,
+    branch: !vm.options.branches.length,
+    telecaller: !vm.options.telecallers.length,
+  };
+  const pills = allPills.filter(p => !hidden[p.key]);
 
   const header = (
     <View style={styles.header}>
@@ -205,7 +215,7 @@ const FollowUpsScreen = ({ navigation }: ScreenProps<'FollowUps'>) => {
 
       <View style={styles.countRow}>
         <Text style={styles.count}>
-          {vm.items.length} {vm.items.length === 1 ? 'follow-up' : 'follow-ups'}
+          {vm.total} {vm.total === 1 ? 'follow-up' : 'follow-ups'}
         </Text>
         {vm.hasFilters ? (
           <Pressable onPress={vm.clearFilters} accessibilityRole="button" hitSlop={8}>
@@ -237,12 +247,20 @@ const FollowUpsScreen = ({ navigation }: ScreenProps<'FollowUps'>) => {
                 {vm.error ? 'Could not load follow-ups' : 'No follow-ups found'}
               </Text>
               <Text style={styles.emptyText}>{vm.error ?? 'Try another search or filter.'}</Text>
+              {vm.error ? (
+                <Pressable onPress={vm.reload} accessibilityRole="button" style={styles.retry}>
+                  <Text style={styles.retryText}>Retry</Text>
+                </Pressable>
+              ) : null}
             </View>
           )
         }
         ItemSeparatorComponent={Gap}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 32 }]}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={vm.reload} />}
+        refreshControl={<RefreshControl refreshing={vm.refreshing} onRefresh={vm.refresh} />}
+        onEndReached={vm.loadMore}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={vm.loadingMore ? <ActivityIndicator style={styles.loader} color={colors.primary} /> : undefined}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
@@ -316,6 +334,8 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
     empty: { alignItems: 'center', gap: 6, paddingVertical: 48, paddingHorizontal: 32 },
     emptyTitle: { fontSize: 16, fontWeight: '800', color: c.text },
     emptyText: { fontSize: 13, color: c.textSecondary, textAlign: 'center' },
+    retry: { marginTop: 8, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12, backgroundColor: c.primarySoft },
+    retryText: { fontSize: 14, fontWeight: '700', color: c.primarySoftText },
   });
 
 export default memo(FollowUpsScreen);

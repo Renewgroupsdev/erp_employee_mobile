@@ -1,52 +1,48 @@
-import { apiDelete, apiGet, apiList, apiPost, apiPut, ENDPOINTS, ListQuery, mockPage, Page } from '../../../core/api';
-import { addAppointment, Appointment, AppointmentStatus, getAppointments, setAppointmentStatus } from '../model/appointments';
+import { apiDelete, apiGet, apiList, apiPost, apiPut, ENDPOINTS, ListQuery, Page } from '../../../core/api';
+import { Appointment, AppointmentFormOptions, FormOption } from '../model/appointments';
 
 /**
  * APPOINTMENTS DATA LAYER (roles: admin all, manager + staff own branch).
- * Contract: docs/API_COMPLETE_GUIDE.md -> "Appointments".
- * true  = the in-memory list in model/appointments.ts, false = real API
+ * Contract: docs/API_COMPLETE_GUIDE.md -> "Appointments". Always the real API.
  */
-const USE_MOCK = true;
 
 export type NewAppointment = Omit<Appointment, 'id' | 'status' | 'payment'>;
 
+interface FormField {
+  key: string;
+  options?: FormOption[];
+}
+interface FormResponse {
+  fields?: FormField[];
+  values?: Appointment;
+}
+
 export const AppointmentsService = {
   async list(query?: ListQuery, signal?: AbortSignal): Promise<Page<Appointment>> {
-    if (USE_MOCK) {
-      const rows = getAppointments().filter(
-        a => (!query?.status || a.status === query.status) && (!query?.date || a.date === query.date),
-      );
-      return mockPage(rows, query, a => `${a.name} ${a.phone} ${a.doctor} ${a.id}`);
-    }
     return apiList<Appointment>(ENDPOINTS.APPOINTMENTS, query, { signal });
   },
 
-  async get(id: string, signal?: AbortSignal): Promise<Appointment | undefined> {
-    if (USE_MOCK) {
-      return getAppointments().find(a => a.id === id);
-    }
+  async get(id: string, signal?: AbortSignal): Promise<Appointment> {
     return apiGet<Appointment>(ENDPOINTS.appointment(id), { signal });
   },
 
+  /** GET appointments/form: branch / doctor / source options (empty list when the server sends none) */
+  async formOptions(signal?: AbortSignal): Promise<AppointmentFormOptions> {
+    const form = await apiGet<FormResponse>(ENDPOINTS.APPOINTMENT_FORM, { signal });
+    const opts = (key: string) => form.fields?.find(f => f.key === key)?.options ?? [];
+    return { branches: opts('branch'), doctors: opts('doctor'), sources: opts('source') };
+  },
+
   async create(input: NewAppointment): Promise<Appointment> {
-    if (USE_MOCK) {
-      return addAppointment(input);
-    }
     return apiPost<Appointment>(ENDPOINTS.APPOINTMENTS, input);
   },
 
-  async setStatus(id: string, status: AppointmentStatus): Promise<void> {
-    if (!USE_MOCK) {
-      await apiPut(ENDPOINTS.appointment(id), { status });
-    }
-    setAppointmentStatus(id, status);
+  async update(id: string, input: Partial<Appointment>): Promise<Appointment> {
+    return apiPut<Appointment>(ENDPOINTS.appointment(id), input);
   },
 
   /** Cancels the appointment (the server keeps it with status "cancelled") */
   async cancel(id: string): Promise<void> {
-    if (!USE_MOCK) {
-      await apiDelete(ENDPOINTS.appointment(id));
-    }
-    setAppointmentStatus(id, 'cancelled');
+    await apiDelete(ENDPOINTS.appointment(id));
   },
 };

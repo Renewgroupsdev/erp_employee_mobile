@@ -35,9 +35,9 @@ export const ATTENDANCE_CONFIG = {
   /* ---------- Security: only real phone GPS can mark attendance ---------- */
 
   /** Fake GPS / mock location apps -> "Mark attendance" is hidden */
-  BLOCK_MOCK_LOCATION: false,
+  BLOCK_MOCK_LOCATION: !__DEV__, // debug run = off (fake GPS allowed), release build = on
   /** VPN turned on -> "Mark attendance" is hidden */
-  BLOCK_VPN: false,
+  BLOCK_VPN: !__DEV__, // debug run = off (VPN allowed), release build = on
   /**
    * The VPN check couldn't run (e.g. native module missing in the build)
    * -> treat as unsafe and block. Strict mode.
