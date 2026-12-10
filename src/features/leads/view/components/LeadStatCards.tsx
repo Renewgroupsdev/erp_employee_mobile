@@ -1,19 +1,39 @@
-import React, { memo } from 'react';
+import React, { ComponentType, memo } from 'react';
 
-import { AlertIcon, ClockIcon, PhoneIcon, RefreshIcon, UsersIcon } from '../../../../shared/icons/Icons';
+import { StatItem } from '../../../../core/api';
+import { AlertIcon, CheckIcon, IconProps, TargetIcon } from '../../../../shared/icons/Icons';
 import StatCardsRow, { StatCardItem } from '../../../../shared/ui/StatCardsRow';
-import { LeadStats } from '../../model/leads.types';
+import { Tint } from '../../../../shared/ui/tint';
+import { PlusIcon } from './leadIcons';
 
-/** The five cards at the top of Lead Management */
-const LeadStatCards = ({ stats }: { stats: LeadStats | null }) => {
-  const n = (v?: number) => (v === undefined ? '-' : `${v}`);
-  const cards: StatCardItem[] = [
-    { key: 'total', label: 'TOTAL LEADS', value: n(stats?.total), hint: 'Visible to you', tint: 'primary', Icon: UsersIcon },
-    { key: 'today', label: 'FOLLOW-UPS TODAY', value: n(stats?.followUpsToday), hint: 'Due today', tint: 'blue', Icon: RefreshIcon },
-    { key: 'overdue', label: 'OVERDUE', value: n(stats?.overdue), hint: 'Missed follow-ups', tint: 'orange', Icon: AlertIcon },
-    { key: 'never', label: 'NOT CONTACTED', value: n(stats?.notContacted), hint: 'Never called', tint: 'green', Icon: PhoneIcon },
-    { key: 'rate', label: 'CONVERSION RATE', value: stats ? `${stats.conversionRate}%` : '-', hint: 'Converted leads', tint: 'purple', Icon: ClockIcon },
-  ];
+const ICONS: Record<string, ComponentType<IconProps>> = {
+  target: TargetIcon,
+  plus: PlusIcon,
+  check: CheckIcon,
+  alert: AlertIcon,
+};
+
+const TONES: Record<string, Tint> = {
+  blue: 'blue',
+  green: 'green',
+  purple: 'purple',
+  red: 'pink',
+  orange: 'orange',
+};
+
+/** Stat cards of Lead Management, drawn straight from data.stats of the list response */
+const LeadStatCards = ({ stats }: { stats: StatItem[] }) => {
+  if (!stats.length) {
+    return null;
+  }
+  const cards: StatCardItem[] = stats.map(s => ({
+    key: s.key,
+    label: s.label.toUpperCase(),
+    value: String(s.value),
+    hint: s.key === 'total' ? 'Visible to you' : 'Leads',
+    tint: TONES[s.tone ?? ''] ?? 'primary',
+    Icon: ICONS[s.icon ?? ''] ?? TargetIcon,
+  }));
   return <StatCardsRow cards={cards} />;
 };
 

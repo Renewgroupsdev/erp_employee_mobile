@@ -23,6 +23,9 @@ export interface Lead {
   nextFollowUp?: string;
   /** true once somebody has called the lead */
   contacted: boolean;
+  /** Row actions the server allows for this role (data.items[].actions) */
+  canEdit: boolean;
+  canDelete: boolean;
 }
 
 /** The numbers on the five cards at the top */
@@ -56,6 +59,8 @@ export type LeadDateFilter = 'all' | 'today' | 'week' | 'month';
 export interface LeadFilters {
   query: string;
   /** '' = all */
+  status: LeadStatus | '';
+  /** '' = all */
   source: string;
   branch: string;
   telecaller: string;
@@ -64,6 +69,7 @@ export interface LeadFilters {
 
 export const EMPTY_FILTERS: LeadFilters = {
   query: '',
+  status: '',
   source: '',
   branch: '',
   telecaller: '',

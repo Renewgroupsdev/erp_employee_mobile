@@ -18,7 +18,7 @@ import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { ScreenProps } from '../../../navigation/types';
 import { cardShadow } from '../../../shared/ui/tint';
-import { Lead, LEAD_DATE_LABELS, LeadDateFilter } from '../model/leads.types';
+import { Lead, LEAD_DATE_LABELS, LeadDateFilter, LeadStatus } from '../model/leads.types';
 import { useLeadsViewModel } from '../viewmodel/useLeadsViewModel';
 import LeadCard from './components/LeadCard';
 import LeadStatCards from './components/LeadStatCards';
@@ -141,6 +141,32 @@ const LeadsScreen = ({ navigation }: ScreenProps<'Leads'>) => {
           </Pressable>
         ) : null}
       </View>
+
+      {/* Status tabs with the server's counts */}
+      {vm.statusOptions.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
+          {vm.statusOptions.map(o => {
+            const value = o.value === 'all' ? '' : o.value;
+            const active = vm.filters.status === value;
+            return (
+              <Pressable
+                key={o.value}
+                onPress={() => vm.setFilter('status', value as LeadStatus | '')}
+                accessibilityRole="button"
+                accessibilityLabel={`Status: ${o.label}`}
+                style={({ pressed }) => [styles.tab, active && styles.tabActive, pressed && styles.pressed]}
+              >
+                <Text style={[styles.tabText, active && styles.tabTextActive]}>{o.label}</Text>
+                {o.count !== undefined ? (
+                  <View style={[styles.tabCount, active && styles.tabCountActive]}>
+                    <Text style={[styles.tabCountText, active && styles.tabTextActive]}>{o.count}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
 
       {/* Filter chips: icon + value, filled blue when a filter is on */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
@@ -296,6 +322,32 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
       borderColor: c.border,
     },
     pillActive: { backgroundColor: c.primary },
+    tab: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      height: 36,
+      paddingLeft: 14,
+      paddingRight: 8,
+      borderRadius: 18,
+      backgroundColor: c.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: c.border,
+    },
+    tabActive: { backgroundColor: c.primarySoft, borderColor: c.primary },
+    tabText: { fontSize: 13, fontWeight: '700', color: c.textSecondary },
+    tabTextActive: { color: c.primarySoftText },
+    tabCount: {
+      minWidth: 22,
+      height: 22,
+      paddingHorizontal: 6,
+      borderRadius: 11,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: c.mutedChip,
+    },
+    tabCountActive: { backgroundColor: c.surface },
+    tabCountText: { fontSize: 11.5, fontWeight: '800', color: c.textSecondary },
     pillText: { flexShrink: 1, fontSize: 13, fontWeight: '700', color: c.text },
     pillTextActive: { color: c.buttonText },
     countRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20 },

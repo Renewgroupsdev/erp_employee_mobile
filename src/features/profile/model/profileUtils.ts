@@ -30,8 +30,6 @@ export const getInitials = (name: string) =>
 export const show = (v?: string | number | null) =>
   v === null || v === undefined || String(v).trim() === '' ? '—' : String(v);
 
-export const formatMoney = (n: number) => `₹${n.toLocaleString('en-IN')}`;
-
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** "2026-12-01" -> "01 Dec 2026" */

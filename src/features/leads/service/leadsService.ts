@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiList, apiPost, apiPut, ENDPOINTS, ListQuery, Pagination } from '../../../core/api';
+import { apiDelete, apiGet, apiList, apiPost, apiPut, ENDPOINTS, FilterOption, ListQuery, Pagination, StatItem } from '../../../core/api';
 import { Lead, LeadFilters, LeadForm, LeadOptions, LeadStats } from '../model/leads.types';
 
 /**
@@ -25,6 +25,7 @@ interface ApiLead {
   createdAt?: string | null;
   nextFollowUp?: string | null;
   contacted?: boolean | null;
+  actions?: string[] | null;
 }
 
 const fromApi = (a: ApiLead): Lead => {
@@ -47,6 +48,9 @@ const fromApi = (a: ApiLead): Lead => {
     createdAt: a.createdAt ?? '',
     nextFollowUp: a.nextFollowUp ?? undefined,
     contacted: a.contacted ?? status !== 'new',
+    // No actions list (e.g. create / form answers) = allowed
+    canEdit: a.actions ? a.actions.includes('edit') : true,
+    canDelete: a.actions ? a.actions.includes('delete') : true,
   };
 };
 
@@ -69,7 +73,16 @@ const toApi = (f: LeadForm) => ({
 export interface LeadsPage {
   items: Lead[];
   pagination: Pagination;
+  /** Stat cards served with the list (data.stats) */
+  stats: StatItem[];
+  /** Dropdown lists served with the list (data.filters) */
+  options: LeadOptions;
+  /** Status chips with counts (data.filters[status]) */
+  statusOptions: FilterOption[];
 }
+
+const names = (opts?: FilterOption[]) =>
+  (opts ?? []).filter(o => o.value && o.value !== 'all').map(o => o.label || o.value);
 
 export interface LeadsQuery {
   page?: number;
@@ -85,13 +98,26 @@ export const LeadsService = {
       page: q.page ?? 1,
       perPage: q.perPage ?? 20,
       search: f?.query.trim() || undefined,
+      status: f?.status || undefined,
       source: f?.source || undefined,
       branch: f?.branch || undefined,
       telecaller: f?.telecaller || undefined,
       date: f?.date,
     };
     const res = await apiList<ApiLead>(ENDPOINTS.LEADS, query, { signal });
-    return { items: res.items.map(fromApi), pagination: res.pagination };
+    const opt = (key: string) => res.filters?.find(x => x.key === key)?.options;
+    return {
+      items: res.items.map(fromApi),
+      pagination: res.pagination,
+      stats: res.stats ?? [],
+      options: {
+        sources: names(opt('source')),
+        services: [],
+        branches: names(opt('branch')),
+        telecallers: names(opt('telecaller')),
+      },
+      statusOptions: opt('status') ?? [],
+    };
   },
 
   /** First 100 leads (used by other features that only need to look leads up) */

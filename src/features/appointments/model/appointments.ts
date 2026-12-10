@@ -50,7 +50,6 @@ export const STATUS_TINT: Record<AppointmentStatus, Tint> = {
 
 export const BRANCHES = ['Renew Madurai', 'Renew Chennai', 'Renew Bengaluru'] as const;
 export const FRANCHISES = ['Renew Salem', 'Renew Trichy'] as const;
-export const DOCTORS = ['Dr. Anitha', 'Dr. Karthik', 'Dr. Meena'] as const;
 export const SOURCES = ['Instagram', 'Facebook', 'Google', 'Walk-in', 'Referral', 'Other'] as const;
 
 /** Each visit takes 45 minutes */
@@ -78,8 +77,6 @@ export const addDays = (d: Date, days: number) => {
   next.setDate(next.getDate() + days);
   return next;
 };
-
-export const startOfWeek = (d: Date) => addDays(d, -d.getDay()); // week starts on Sunday
 
 const toMinutes = (time: string) => {
   const [h, m] = time.split(':').map(Number);

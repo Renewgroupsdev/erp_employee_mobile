@@ -38,7 +38,11 @@ const DashboardScreen = ({ config }: Props) => {
         const target = getModule(menuKey);
         pending.current = () =>
           target?.route
-            ? NavigationService.navigate(Routes[target.route])
+            ? (NavigationService.navigate as (route: string, params?: object) => void)(
+                Routes[target.route],
+                // `at` makes every tap a new param value, so the same tab can be opened again
+                target.tab ? { tab: target.tab, at: Date.now() } : undefined,
+              )
             : NavigationService.navigate(Routes.Module, { moduleKey: menuKey });
       }
       vm.closeMenu();

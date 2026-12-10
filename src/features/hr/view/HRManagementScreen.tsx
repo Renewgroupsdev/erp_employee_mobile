@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -155,13 +155,35 @@ const AttendanceRecord = memo(({ item, onOpen }: { item: DayAttendance; onOpen: 
  * HR Management: tab strip, grid stat cards, search / filters and record cards.
  * Every tab loads its data from the HR API (see service/hrService.ts).
  */
-const HRManagementScreen = ({ navigation }: ScreenProps<'HRManagement'>) => {
+const HRManagementScreen = ({ navigation, route }: ScreenProps<'HRManagement'>) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const listPad = [styles.list, { paddingBottom: insets.bottom + 32 }];
 
-  const [tab, setTab] = useState<HrTabKey>('employees');
+  const asTab = (k?: string): HrTabKey => HR_TABS.find(t => t.key === k)?.key ?? 'employees';
+  const [tab, setTab] = useState<HrTabKey>(asTab(route.params?.tab));
+  // Drawer sub menu item tapped while this screen is already open
+  const wantedTab = route.params?.tab;
+  const wantedAt = route.params?.at;
+  useEffect(() => {
+    if (wantedTab) {
+      setTab(asTab(wantedTab));
+      setQuery('');
+    }
+  }, [wantedTab, wantedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Keep the active tab visible in the tab strip (menu taps can pick a tab that is off screen)
+  const stripRef = useRef<{ scrollTo: (o: { x: number; animated?: boolean }) => void } | null>(null);
+  const tabX = useRef<Record<string, number>>({});
+  const scrollToTab = useCallback((key: string) => {
+    const x = tabX.current[key];
+    if (x !== undefined) {
+      stripRef.current?.scrollTo({ x: Math.max(0, x - 16), animated: true });
+    }
+  }, []);
+  useEffect(() => {
+    scrollToTab(tab);
+  }, [tab, scrollToTab]);
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Record<FilterKey, string>>({ status: '', department: '', branch: '' });
   const [picker, setPicker] = useState<FilterKey | null>(null);
@@ -336,12 +358,20 @@ const HRManagementScreen = ({ navigation }: ScreenProps<'HRManagement'>) => {
   return (
     <View style={styles.screen}>
       <View style={styles.tabBar}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+        <ScrollView ref={r => { stripRef.current = r as unknown as typeof stripRef.current; }} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
           {HR_TABS.map((t, i) => {
             const on = t.key === tab;
             const Icon = ICON_REGISTRY[t.icon] ?? GridIcon;
             return (
-              <Pressable key={t.key} onPress={() => { setTab(t.key); setQuery(''); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.tab, on && styles.tabOn]}>
+              <Pressable
+                key={t.key}
+                onLayout={e => {
+                  tabX.current[t.key] = e.nativeEvent.layout.x;
+                  if (on) {
+                    scrollToTab(t.key);
+                  }
+                }}
+                onPress={() => { setTab(t.key); setQuery(''); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.tab, on && styles.tabOn]}>
                 <View style={[styles.tabNo, on && styles.tabNoOn]}><Text style={[styles.tabNoText, on && styles.tabNoTextOn]}>{i + 1}</Text></View>
                 <Icon color={on ? colors.onPrimary : colors.textSecondary} size={16} />
                 <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { AppAlert } from '../../../shared/alert';
-import { EMPTY_FILTERS, Lead, LeadFilters, LeadOptions, LeadStats } from '../model/leads.types';
+import { FilterOption, StatItem } from '../../../core/api';
+import { EMPTY_FILTERS, Lead, LeadFilters, LeadOptions } from '../model/leads.types';
 import { LeadsService } from '../service/leadsService';
 
 const NO_OPTIONS: LeadOptions = { sources: [], services: [], branches: [], telecallers: [] };
@@ -12,7 +13,8 @@ const PER_PAGE = 20;
 export const useLeadsViewModel = () => {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [total, setTotal] = useState(0);
-  const [stats, setStats] = useState<LeadStats | null>(null);
+  const [stats, setStats] = useState<StatItem[]>([]);
+  const [statusOptions, setStatusOptions] = useState<FilterOption[]>([]);
   const [options, setOptions] = useState<LeadOptions>(NO_OPTIONS);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -50,11 +52,10 @@ export const useLeadsViewModel = () => {
         setLoading(true);
       }
       try {
-        const [page, st, opts] = await Promise.all([
-          LeadsService.listPage({ page: 1, perPage: PER_PAGE, filters: serverFilters }, ctrl.signal),
-          LeadsService.stats(ctrl.signal).catch(() => null),
-          LeadsService.options(ctrl.signal).catch(() => null),
-        ]);
+        const page = await LeadsService.listPage(
+          { page: 1, perPage: PER_PAGE, filters: serverFilters },
+          ctrl.signal,
+        );
         if (ctrl.signal.aborted) {
           return;
         }
@@ -62,10 +63,9 @@ export const useLeadsViewModel = () => {
         hasMoreRef.current = page.pagination.hasMore === true;
         setLeads(page.items);
         setTotal(page.pagination.total ?? page.items.length);
-        setStats(st);
-        if (opts) {
-          setOptions(opts);
-        }
+        setStats(page.stats);
+        setOptions(page.options);
+        setStatusOptions(page.statusOptions);
       } catch (e) {
         if (!ctrl.signal.aborted) {
           setError(e instanceof Error ? e.message : 'Could not load the leads.');
@@ -136,7 +136,9 @@ export const useLeadsViewModel = () => {
               await LeadsService.remove(lead.id);
               setLeads(prev => prev.filter(l => l.id !== lead.id));
               setTotal(t => Math.max(0, t - 1));
-              LeadsService.stats().then(setStats).catch(() => undefined);
+              setStats(prev =>
+                prev.map(x => (x.key === 'total' ? { ...x, value: Math.max(0, x.value - 1) } : x)),
+              );
             } catch (e) {
               AppAlert.show('Could not delete', e instanceof Error ? e.message : 'Try again.');
             }
@@ -152,6 +154,7 @@ export const useLeadsViewModel = () => {
     total,
     stats,
     options,
+    statusOptions,
     loading,
     refreshing,
     loadingMore,

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
+import { ScreenProps } from '../../../navigation/types';
 import { CallCenterService } from '../service/callCenterService';
 import { ICON_REGISTRY } from '../../../navigation/dynamic/iconRegistry';
 import { BuildingIcon, CloseIcon, GridIcon } from '../../../shared/icons/Icons';
@@ -80,11 +81,20 @@ const CallCard = memo(({ c, onPlay }: { c: CallRecord; onPlay: (id: string) => v
 /**
  * Call Center (TeleCaller): Overview and Call History tabs (calls + summary from the API).
  */
-const CallCenterScreen = () => {
+const CallCenterScreen = ({ route }: ScreenProps<'CallCenter'>) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<TabKey>('overview');
+  const asTab = (k?: string): TabKey => (k === 'history' ? 'history' : 'overview');
+  const [tab, setTab] = useState<TabKey>(asTab(route.params?.tab));
+  // Drawer sub menu item tapped (Call log / Call summary), also while this screen is already open
+  const wantedTab = route.params?.tab;
+  const wantedAt = route.params?.at;
+  useEffect(() => {
+    if (wantedTab) {
+      setTab(asTab(wantedTab));
+    }
+  }, [wantedTab, wantedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'All' | 'Completed' | 'Missed'>('All');
 
@@ -110,7 +120,8 @@ const CallCenterScreen = () => {
     const timer = setTimeout(() => {
       setLoading(true);
       setError(null);
-      CallCenterService.list({ search: q, status: filter }, ctrl.signal)
+      // 'All' = no status filter; the server expects lower case values
+      CallCenterService.list({ search: q, status: filter === 'All' ? undefined : filter.toLowerCase() }, ctrl.signal)
         .then(p => {
           setCalls(p.items);
           setTotal(p.pagination?.total ?? p.items.length);

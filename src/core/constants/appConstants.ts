@@ -42,7 +42,7 @@ export const ATTENDANCE_CONFIG = {
    * The VPN check couldn't run (e.g. native module missing in the build)
    * -> treat as unsafe and block. Strict mode.
    */
-  BLOCK_IF_SECURITY_CHECK_FAILS: true,
+  BLOCK_IF_SECURITY_CHECK_FAILS: !__DEV__,
   /** Re-check VPN this often while the Attendance screen is open */
   SECURITY_RECHECK_MS: 10 * 1000,
 

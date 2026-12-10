@@ -52,7 +52,7 @@ const SideMenu = ({ visible, manager, initials, activeTab, onClose, onNavigate, 
   const styles = useThemedStyles(makeStyles);
   const modules = useMenuModules();
   // Home + the menu the server sent for this user (built-in list only when none was sent)
-  const items: readonly Pick<ModuleConfig, 'key' | 'label' | 'icon' | 'children'>[] = [
+  const items: readonly Pick<ModuleConfig, 'key' | 'label' | 'icon' | 'children' | 'route'>[] = [
     { key: HOME_KEY, label: 'Home', icon: 'home' },
     ...modules,
   ];
@@ -127,7 +127,8 @@ const SideMenu = ({ visible, manager, initials, activeTab, onClose, onNavigate, 
               return (
                 <View key={tab.key}>
                   <Pressable
-                    onPress={() => (kids.length > 0 ? toggle(tab.key) : onNavigate(tab.key))}
+                    // Row opens its screen when it has one; the arrow (below) opens the sub menu
+                    onPress={() => (kids.length > 0 && !tab.route ? toggle(tab.key) : onNavigate(tab.key))}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active, expanded: kids.length ? expanded : undefined }}
                     style={({ pressed }) => [styles.item, (active || pressed) && styles.itemActive]}
@@ -141,9 +142,15 @@ const SideMenu = ({ visible, manager, initials, activeTab, onClose, onNavigate, 
                     >
                       {tab.label}
                     </Text>
-                    <View style={{ transform: [{ rotate: kids.length ? (expanded ? '-90deg' : '90deg') : '0deg' }] }}>
+                    <Pressable
+                      disabled={kids.length === 0}
+                      onPress={() => toggle(tab.key)}
+                      hitSlop={12}
+                      accessibilityLabel={expanded ? 'Collapse sub menu' : 'Expand sub menu'}
+                      style={{ transform: [{ rotate: kids.length ? (expanded ? '-90deg' : '90deg') : '0deg' }] }}
+                    >
                       <ChevronRightIcon color={colors.textSecondary} size={18} />
-                    </View>
+                    </Pressable>
                   </Pressable>
 
                   {/* Sub menu: dotted connector + small icon + label */}

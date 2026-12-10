@@ -32,13 +32,15 @@ export type RootStackParamList = {
   [Routes.AddTreatment]: undefined;
   /** moduleKey = a key of MODULES (features/modules/model/modules.ts) */
   [Routes.Module]: { moduleKey: string };
-  [Routes.HRManagement]: undefined;
+  /** tab = a key of HR_TABS (opened from the drawer sub menu) */
+  [Routes.HRManagement]: { tab?: string; at?: number } | undefined;
   [Routes.EmployeeDetail]: { employeeId: string };
   [Routes.Franchise]: undefined;
   [Routes.FranchiseDetail]: { franchiseId: string };
   [Routes.Branch]: undefined;
   [Routes.BranchDetail]: { branchId: string };
-  [Routes.CallCenter]: undefined;
+  /** tab = 'overview' | 'history' (opened from the drawer sub menu) */
+  [Routes.CallCenter]: { tab?: string; at?: number } | undefined;
   [Routes.GmailInbox]: undefined;
   [Routes.GmailDetail]: { message: GmailMessage };
   [Routes.QrScanner]: undefined;
