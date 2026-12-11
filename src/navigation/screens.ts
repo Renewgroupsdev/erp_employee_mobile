@@ -18,6 +18,7 @@ import FollowUpsScreen from '../features/followUps/view/FollowUpsScreen';
 import FollowUpDetailScreen from '../features/followUps/view/FollowUpDetailScreen';
 import AppointmentsScreen from '../features/appointments/view/AppointmentsScreen';
 import ModuleScreen from '../features/modules/view/ModuleScreen';
+import ConsultationScreen from '../features/consultation/view/ConsultationScreen';
 import AddAppointmentScreen from '../features/appointments/view/AddAppointmentScreen';
 import CustomersScreen from '../features/customers/view/CustomersScreen';
 import HRManagementScreen from '../features/hr/view/HRManagementScreen';
@@ -30,6 +31,8 @@ import EmployeeDetailScreen from '../features/hr/view/EmployeeDetailScreen';
 import QrScannerScreen from '../features/qrscanner/view/QrScannerScreen';
 import GmailDetailScreen from '../features/gmail/view/GmailDetailScreen';
 import GmailInboxScreen from '../features/gmail/view/GmailInboxScreen';
+import TreatmentsScreen from '../features/treatments/view/TreatmentsScreen';
+import TreatmentFormScreen from '../features/treatments/view/TreatmentFormScreen';
 import AddTreatmentScreen from '../features/customers/view/AddTreatmentScreen';
 
 type ScreenConfig = {
@@ -118,6 +121,16 @@ export const screens: ScreenConfig[] = [
     options: { title: 'Customer Management' },
   },
   {
+    name: Routes.Treatments,
+    component: TreatmentsScreen,
+    options: { title: 'Treatment Management' },
+  },
+  {
+    name: Routes.TreatmentForm,
+    component: TreatmentFormScreen,
+    options: { title: 'Create Treatment' },
+  },
+  {
     name: Routes.AddTreatment,
     component: AddTreatmentScreen,
     options: { title: 'Add Treatment' },
@@ -126,6 +139,12 @@ export const screens: ScreenConfig[] = [
     name: Routes.AddAppointment,
     component: AddAppointmentScreen,
     options: { title: 'Add appointment' },
+  },
+  {
+    name: Routes.Consultation,
+    component: ConsultationScreen,
+    // Full-screen wizard with its own header and close button
+    options: { headerShown: false, animation: 'slide_from_bottom' },
   },
   {
     name: Routes.HRManagement,

@@ -1,5 +1,6 @@
-import React, { memo, useCallback } from 'react';
+import React, { memo, useCallback, useMemo } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
@@ -7,55 +8,88 @@ import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { AppAlert } from '../../../shared/alert';
 import { AppButton } from '../../../shared/components';
 import { CloseIcon } from '../../../shared/icons/Icons';
+import BarcodeIcon from '../../../shared/icons/BarcodeIcon';
 import QrIcon from '../../../shared/icons/QrIcon';
+import { MODE_LABEL, ScanMode } from '../service/qrScanner';
 import { ScannedItem, useQrScanner } from '../viewmodel/useQrScanner';
 
 const keyOf = (i: ScannedItem) => String(i.id);
+const MODES: ScanMode[] = ['qr', 'barcode'];
 
-/** Scan QR codes one after another. Results stay in the list. Content is shown as text only: never opened. */
+/**
+ * Scan QR codes or barcodes one after another (choose the type at the top, scan button at the bottom).
+ * Each type keeps its own list. Content is shown as text only: never opened.
+ */
 const QrScannerScreen = () => {
   const { colors } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
-  const { items, scanning, message, scan, remove, clear } = useQrScanner();
+  const insets = useSafeAreaInsets();
+  const { mode, changeMode, items, scanning, message, scan, remove, clear } = useQrScanner();
+
+  const label = MODE_LABEL[mode];
+  const shown = useMemo(() => items.filter(i => i.mode === mode), [items, mode]);
+  const ModeIcon = mode === 'qr' ? QrIcon : BarcodeIcon;
 
   const confirmClear = useCallback(() => {
-    AppAlert.show('Clear all?', `Remove all ${items.length} scanned results?`, [
+    AppAlert.show('Clear all?', `Remove all ${shown.length} scanned ${label} results?`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Clear all', style: 'destructive', onPress: clear },
+      { text: 'Clear all', style: 'destructive', onPress: () => shown.forEach(i => remove(i.id)) },
     ]);
-  }, [items.length, clear]);
+  }, [shown, label, remove]);
 
   const renderItem = useCallback(
     ({ item, index }: { item: ScannedItem; index: number }) => (
       <View style={styles.card}>
         <View style={styles.cardBody}>
-          <Text style={styles.cardTitle}>QR {index + 1}</Text>
+          <Text style={styles.cardTitle}>
+            {label} {index + 1}
+            {item.mode === 'barcode' ? `  ·  ${item.format.toUpperCase()}` : ''}
+          </Text>
           <Text style={styles.cardValue} selectable>{item.value}</Text>
         </View>
         <Pressable
           onPress={() => remove(item.id)}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={`Delete QR ${index + 1}`}
+          accessibilityLabel={`Delete ${label} ${index + 1}`}
           style={styles.delete}
         >
           <CloseIcon color={colors.textSecondary} size={18} />
         </Pressable>
       </View>
     ),
-    [styles, colors.textSecondary, remove],
+    [styles, colors.textSecondary, remove, label],
   );
 
   return (
     <View style={styles.screen}>
+      {/* Header: choose what to scan */}
+      <View style={styles.switcher}>
+        {MODES.map(m => {
+          const on = m === mode;
+          const Icon = m === 'qr' ? QrIcon : BarcodeIcon;
+          return (
+            <Pressable
+              key={m}
+              onPress={() => changeMode(m)}
+              disabled={scanning}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              style={[styles.option, on && styles.optionOn]}
+            >
+              <Icon color={on ? colors.onPrimary : colors.textSecondary} size={20} />
+              <Text style={[styles.optionText, on && styles.optionTextOn]}>{m === 'qr' ? 'QR Code' : 'Barcode'}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       <View style={styles.top}>
-        <AppButton title={scanning ? 'Scanning…' : 'Scan QR Code'} onPress={scan} disabled={scanning} />
         {scanning ? <ActivityIndicator style={styles.spinner} color={colors.primary} /> : null}
         {message ? <Text style={styles.message}>{message}</Text> : null}
-
         <View style={styles.countRow}>
-          <Text style={styles.count}>Scanned QR Data ({items.length})</Text>
-          {items.length > 0 ? (
+          <Text style={styles.count}>Scanned {label} Data ({shown.length})</Text>
+          {shown.length > 0 ? (
             <Pressable onPress={confirmClear} hitSlop={8} accessibilityRole="button" style={styles.clear}>
               <Text style={styles.clearText}>Clear All</Text>
             </Pressable>
@@ -64,18 +98,23 @@ const QrScannerScreen = () => {
       </View>
 
       <FlatList
-        data={items}
+        data={shown}
         keyExtractor={keyOf}
         renderItem={renderItem}
-        contentContainerStyle={items.length === 0 ? styles.emptyGrow : styles.list}
+        contentContainerStyle={shown.length === 0 ? styles.emptyGrow : styles.list}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <QrIcon color={colors.textSecondary} size={44} />
-            <Text style={styles.emptyTitle}>No QR codes scanned yet</Text>
-            <Text style={styles.emptySub}>Tap "Scan QR Code" to start. Each scan is added to this list.</Text>
+            <ModeIcon color={colors.textSecondary} size={44} />
+            <Text style={styles.emptyTitle}>No {label.toLowerCase()}s scanned yet</Text>
+            <Text style={styles.emptySub}>Tap "Scan {label}" below. Each scan is added to this list.</Text>
           </View>
         }
       />
+
+      {/* Scan button stays at the bottom */}
+      <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
+        <AppButton title={scanning ? 'Scanning…' : `Scan ${label}`} onPress={scan} disabled={scanning} />
+      </View>
     </View>
   );
 };
@@ -83,10 +122,23 @@ const QrScannerScreen = () => {
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.background },
+    switcher: {
+      flexDirection: 'row',
+      margin: 16,
+      marginBottom: 0,
+      padding: 4,
+      gap: 4,
+      borderRadius: 16,
+      backgroundColor: c.subtleBackground,
+    },
+    option: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 12 },
+    optionOn: { backgroundColor: c.primary },
+    optionText: { fontSize: 14, fontWeight: '700', color: c.textSecondary },
+    optionTextOn: { color: c.onPrimary },
     top: { padding: 16, gap: 12 },
     spinner: { alignSelf: 'center' },
     message: { fontSize: 13, color: c.error, backgroundColor: c.errorBackground, padding: 10, borderRadius: 10, overflow: 'hidden' },
-    countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+    countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     count: { fontSize: 16, fontWeight: '700', color: c.text },
     clear: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 8 },
     clearText: { fontSize: 14, fontWeight: '700', color: c.error },
@@ -100,6 +152,7 @@ const makeStyles = (c: ThemeColors) =>
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 10 },
     emptyTitle: { fontSize: 16, fontWeight: '700', color: c.text },
     emptySub: { fontSize: 14, color: c.textSecondary, textAlign: 'center', lineHeight: 20 },
+    bottom: { paddingHorizontal: 16, paddingTop: 12, backgroundColor: c.background, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
   });
 
 export default memo(QrScannerScreen);

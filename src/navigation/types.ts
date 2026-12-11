@@ -27,8 +27,14 @@ export type RootStackParamList = {
   [Routes.FollowUps]: undefined;
   [Routes.FollowUpDetail]: { followUpId: string };
   [Routes.Appointments]: undefined;
-  [Routes.AddAppointment]: undefined;
+  /** appointmentId = edit that appointment; none = book a new one */
+  [Routes.AddAppointment]: { appointmentId?: string } | undefined;
+  /** Consultation wizard of one appointment (5 steps) */
+  [Routes.Consultation]: { appointmentId: string };
   [Routes.Customers]: undefined;
+  [Routes.Treatments]: undefined;
+  /** treatmentId = open that treatment; none = create. readOnly = view only. */
+  [Routes.TreatmentForm]: { treatmentId?: string; readOnly?: boolean } | undefined;
   [Routes.AddTreatment]: undefined;
   /** moduleKey = a key of MODULES (features/modules/model/modules.ts) */
   [Routes.Module]: { moduleKey: string };

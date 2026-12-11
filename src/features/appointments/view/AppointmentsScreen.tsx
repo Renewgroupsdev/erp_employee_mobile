@@ -103,7 +103,7 @@ const AppointmentsScreen = ({ navigation }: ScreenProps<'Appointments'>) => {
     [search, status, branch, dateF, todayKey],
   );
   const { items: all, stats, filters, loading, error, reload } = useAppointmentList(listQuery);
-  const branchOptions = filters.find(f => f.key === 'branch')?.options ?? [];
+  const branchOptions = React.useMemo(() => filters.find(f => f.key === 'branch')?.options ?? [], [filters]);
 
   // Hit the API again every time the screen is opened (e.g. after booking one)
   const first = React.useRef(true);
@@ -198,8 +198,14 @@ const AppointmentsScreen = ({ navigation }: ScreenProps<'Appointments'>) => {
     { key: 'date', label: DATE_LABELS[dateF], active: dateF !== 'all', Icon: CalendarIcon },
   ];
   const renderItem = useCallback(
-    ({ item }: { item: Appointment }) => <AppointmentCard item={item} />,
-    [],
+    ({ item }: { item: Appointment }) => (
+      <AppointmentCard
+        item={item}
+        onEdit={a => navigation.navigate('AddAppointment', { appointmentId: a.id })}
+        onConsult={a => navigation.navigate('Consultation', { appointmentId: a.id })}
+      />
+    ),
+    [navigation],
   );
 
   const header = (
@@ -298,7 +304,7 @@ const Detail = memo(({ label, value }: { label: string; value: string }) => {
 });
 
 /** One appointment: who and status on top, four clear details, then payment and Call */
-const AppointmentCard = memo(({ item }: { item: Appointment }) => {
+const AppointmentCard = memo(({ item, onEdit, onConsult }: { item: Appointment; onEdit: (a: Appointment) => void; onConsult: (a: Appointment) => void }) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const tint = getTint(colors, STATUS_TINT[item.status] ?? 'blue');
@@ -338,15 +344,37 @@ const AppointmentCard = memo(({ item }: { item: Appointment }) => {
             {item.amount ? `  ·  ${rupees(item.amount)}` : ''}
           </Text>
         </View>) : <View />}
-        <Pressable
-          onPress={() => call(item.phone)}
-          accessibilityRole="button"
-          accessibilityLabel={`Call ${item.name}`}
-          style={({ pressed }) => [styles.callBtn, { backgroundColor: colors.successSoft }, pressed && styles.pressed]}
-        >
-          <PhoneIcon color={colors.successText} size={16} />
-          <Text style={[styles.callText, { color: colors.successText }]}>Call</Text>
-        </Pressable>
+        <View style={styles.rowBtns}>
+          {item.status !== 'cancelled' ? (
+            <Pressable
+              onPress={() => onConsult(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`Consultation of ${item.name}`}
+              style={({ pressed }) => [styles.callBtn, { backgroundColor: colors.primarySoft }, pressed && styles.pressed]}
+            >
+              <Text style={[styles.callText, { color: colors.primarySoftText }]}>{item.status === 'scheduled' ? 'Start' : 'Consultation'}</Text>
+            </Pressable>
+          ) : null}
+          {item.status === 'scheduled' ? (
+            <Pressable
+              onPress={() => onEdit(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${item.name}`}
+              style={({ pressed }) => [styles.callBtn, { backgroundColor: colors.tintPurpleBg }, pressed && styles.pressed]}
+            >
+              <Text style={[styles.callText, { color: colors.tintPurple }]}>Edit</Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            onPress={() => call(item.phone)}
+            accessibilityRole="button"
+            accessibilityLabel={`Call ${item.name}`}
+            style={({ pressed }) => [styles.callBtn, { backgroundColor: colors.successSoft }, pressed && styles.pressed]}
+          >
+            <PhoneIcon color={colors.successText} size={16} />
+            <Text style={[styles.callText, { color: colors.successText }]}>Call</Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -367,6 +395,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: c.border,
     },
+    rowBtns: { flexDirection: 'row', gap: 8 },
     cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
     avatarText: { fontSize: 15, fontWeight: '800' },

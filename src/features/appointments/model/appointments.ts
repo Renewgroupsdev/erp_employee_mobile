@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react';
 
 import { Tint } from '../../../shared/ui/tint';
 
@@ -102,17 +101,6 @@ export const slotsOf = (period: Period) => {
   }
   return out;
 };
-
-/** One option of a select field of GET appointments/form */
-export interface FormOption {
-  value: string;
-  label: string;
-}
-export interface AppointmentFormOptions {
-  branches: FormOption[];
-  doctors: FormOption[];
-  sources: FormOption[];
-}
 
 /** A doctor is busy when a live (not cancelled) appointment uses the same date + time */
 const isLive = (a: Appointment) => a.status !== 'cancelled';

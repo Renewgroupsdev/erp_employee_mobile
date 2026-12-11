@@ -27,7 +27,7 @@ export interface ModuleConfig {
   /** API path. Not set = not connected yet (the screen shows its empty state). */
   endpoint?: string;
   /** Opens this existing screen instead of the generic ModuleScreen (a root stack route name) */
-  route?: 'Leads' | 'FollowUps' | 'Appointments' | 'Customers' | 'HRManagement' | 'Franchise' | 'Branch' | 'CallCenter';
+  route?: 'Leads' | 'FollowUps' | 'Appointments' | 'Customers' | 'Treatments' | 'HRManagement' | 'Franchise' | 'Branch' | 'CallCenter';
   /** Tab to open on that screen (HR Management sub menu items) */
   tab?: string;
   /** Sub menu items: the drawer shows them under this item, each opens its own ModuleScreen */
@@ -54,7 +54,7 @@ export const HOME_KEY = 'home';
 
 /* ---------------- menu sent by the server (any role) ---------------- */
 
-const KNOWN_ROUTES: readonly string[] = ['Leads', 'FollowUps', 'Appointments', 'Customers', 'HRManagement', 'Franchise', 'Branch', 'CallCenter'];
+const KNOWN_ROUTES: readonly string[] = ['Leads', 'FollowUps', 'Appointments', 'Customers', 'Treatments', 'HRManagement', 'Franchise', 'Branch', 'CallCenter'];
 const TINTS: readonly string[] = ['primary', 'blue', 'orange', 'purple', 'green', 'pink'];
 
 /** lower-case, letters only: "follow-ups" / "FollowUps" / "follow_ups" all become "followups" */
@@ -64,6 +64,8 @@ const ROUTE_BY_NAME: Record<string, NonNullable<ModuleConfig['route']>> = {
   followups: 'FollowUps',
   appointments: 'Appointments',
   customers: 'Customers',
+  treatments: 'Treatments',
+  treatment: 'Treatments',
   hrmanagement: 'HRManagement',
   hr: 'HRManagement',
   franchise: 'Franchise',

@@ -47,7 +47,22 @@ export class Endpoints {
   static approvalReject = (id: string | number) => `approvals/${id}/reject`; //   POST
 
   static readonly LEAD_FORM = 'leads/form'; //                    GET ?id=
-  static readonly APPOINTMENT_FORM = 'appointments/form'; //      GET ?id=
+  static readonly APPOINTMENT_FORM = 'appointments/form'; //      GET ?id= (lookups + saved values)
+  static readonly APPOINTMENT_LOOKUP = 'appointments/lookup'; //  GET ?phone= (returning visitor)
+  static readonly APPOINTMENT_AVAILABILITY = 'appointments/availability'; // GET ?date=&kind=&location_id=
+  /** Consultation of one appointment: GET (all steps) */
+  static consultation = (id: string | number) => `appointments/${id}/consultation`;
+  /** PUT one step: profile | clinical | treatment | payment */
+  static consultationStep = (id: string | number, step: string) => `appointments/${id}/consultation/${step}`;
+  static consultationDiscount = (id: string | number) => `appointments/${id}/consultation/discount-request`; // POST
+  static consultationFiles = (id: string | number) => `appointments/${id}/consultation/files`; // POST (multipart)
+  static consultationFile = (id: string | number, fileId: string | number) => `appointments/${id}/consultation/files/${fileId}`; // DELETE
+  static consultationTerms = (id: string | number) => `appointments/${id}/consultation/terms`; // GET (status)
+  static consultationTermsAction = (id: string | number, action: 'resend' | 'accept-in-person') =>
+    `appointments/${id}/consultation/terms/${action}`; // POST
+  static readonly TREATMENTS = 'treatments'; //                  GET (list) | POST (create)
+  static readonly TREATMENT_FORM = 'treatments/form'; //        GET ?id= (form lookups + saved values)
+  static treatment = (id: string | number) => `treatments/${id}`; // GET | PUT | DELETE
   static readonly HR_MANPOWER_FORM = 'hr/manpower-requests/form'; // GET ?id=
   static readonly HR_APPRAISAL_FORM = 'hr/appraisals/form'; //    GET ?id=
   static readonly HR_BONUS_FORM = 'hr/bonuses/form'; //           GET ?id=
