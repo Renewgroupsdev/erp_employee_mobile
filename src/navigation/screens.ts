@@ -20,6 +20,10 @@ import AppointmentsScreen from '../features/appointments/view/AppointmentsScreen
 import ModuleScreen from '../features/modules/view/ModuleScreen';
 import ConsultationScreen from '../features/consultation/view/ConsultationScreen';
 import AddAppointmentScreen from '../features/appointments/view/AddAppointmentScreen';
+import VendorFormScreen from '../features/inventory/view/VendorFormScreen';
+import ProductFormScreen from '../features/inventory/view/ProductFormScreen';
+import InventoryScreen from '../features/inventory/view/InventoryScreen';
+import EmployeeFormScreen from '../features/hr/view/EmployeeFormScreen';
 import CustomersScreen from '../features/customers/view/CustomersScreen';
 import HRManagementScreen from '../features/hr/view/HRManagementScreen';
 import FranchiseScreen from '../features/franchise/view/FranchiseScreen';
@@ -145,6 +149,28 @@ export const screens: ScreenConfig[] = [
     component: ConsultationScreen,
     // Full-screen wizard with its own header and close button
     options: { headerShown: false, animation: 'slide_from_bottom' },
+  },
+  {
+    name: Routes.EmployeeForm,
+    component: EmployeeFormScreen,
+    // Full-screen wizard with its own header and close button
+    options: { headerShown: false, animation: 'slide_from_bottom' },
+  },
+  {
+    name: Routes.VendorForm,
+    component: VendorFormScreen,
+    options: { headerShown: false, animation: 'slide_from_bottom' },
+  },
+  {
+    name: Routes.ProductForm,
+    component: ProductFormScreen,
+    // Full-screen form with its own header and close button
+    options: { headerShown: false, animation: 'slide_from_bottom' },
+  },
+  {
+    name: Routes.Inventory,
+    component: InventoryScreen,
+    options: { title: 'Inventory' },
   },
   {
     name: Routes.HRManagement,

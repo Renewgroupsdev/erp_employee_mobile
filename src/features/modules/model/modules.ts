@@ -7,6 +7,7 @@
  * to the API base url (`{role_id}` is replaced by the logged-in role id). Expected response:
  *   { success, message, data: { stats?: [{ label, value, caption? }], items?: [ModuleItem] } }
  */
+import { kindOf } from '../../inventory/model/inventory';
 import { accessAllows, AccessData, getAccess, ServerMenuItem } from '../../../core/access/accessStore';
 
 export type ModuleTint = 'primary' | 'blue' | 'orange' | 'purple' | 'green' | 'pink';
@@ -27,7 +28,7 @@ export interface ModuleConfig {
   /** API path. Not set = not connected yet (the screen shows its empty state). */
   endpoint?: string;
   /** Opens this existing screen instead of the generic ModuleScreen (a root stack route name) */
-  route?: 'Leads' | 'FollowUps' | 'Appointments' | 'Customers' | 'Treatments' | 'HRManagement' | 'Franchise' | 'Branch' | 'CallCenter';
+  route?: 'Leads' | 'FollowUps' | 'Appointments' | 'Customers' | 'Treatments' | 'HRManagement' | 'Inventory' | 'Franchise' | 'Branch' | 'CallCenter';
   /** Tab to open on that screen (HR Management sub menu items) */
   tab?: string;
   /** Sub menu items: the drawer shows them under this item, each opens its own ModuleScreen */
@@ -54,7 +55,7 @@ export const HOME_KEY = 'home';
 
 /* ---------------- menu sent by the server (any role) ---------------- */
 
-const KNOWN_ROUTES: readonly string[] = ['Leads', 'FollowUps', 'Appointments', 'Customers', 'Treatments', 'HRManagement', 'Franchise', 'Branch', 'CallCenter'];
+const KNOWN_ROUTES: readonly string[] = ['Leads', 'FollowUps', 'Appointments', 'Customers', 'Treatments', 'HRManagement', 'Inventory', 'Franchise', 'Branch', 'CallCenter'];
 const TINTS: readonly string[] = ['primary', 'blue', 'orange', 'purple', 'green', 'pink'];
 
 /** lower-case, letters only: "follow-ups" / "FollowUps" / "follow_ups" all become "followups" */
@@ -66,6 +67,14 @@ const ROUTE_BY_NAME: Record<string, NonNullable<ModuleConfig['route']>> = {
   customers: 'Customers',
   treatments: 'Treatments',
   treatment: 'Treatments',
+  treatmentmanagement: 'Treatments',
+  inventory: 'Inventory',
+  inventorymanagement: 'Inventory',
+  leadmanagement: 'Leads',
+  customermanagement: 'Customers',
+  franchisemanagement: 'Franchise',
+  branchmanagement: 'Branch',
+  telecaller: 'CallCenter',
   hrmanagement: 'HRManagement',
   hr: 'HRManagement',
   franchise: 'Franchise',
@@ -116,7 +125,7 @@ const callTabOf = (m: ServerMenuItem): string | undefined => {
 
 /** Sub menu items of a screen with tabs open that screen on the matching tab */
 const tabOf = (m: ServerMenuItem, parent?: ModuleConfig['route']): string | undefined =>
-  parent === 'HRManagement' ? hrTabOf(m) : parent === 'CallCenter' ? callTabOf(m) : undefined;
+  parent === 'HRManagement' ? hrTabOf(m) : parent === 'CallCenter' ? callTabOf(m) : parent === 'Inventory' ? kindOf(m.key, m.endpoint, m.label) : undefined;
 
 const fromServer = (m: ServerMenuItem, access: AccessData, parent?: ModuleConfig['route']): ModuleConfig => {
   const own = KNOWN_ROUTES.includes(m.route ?? '') ? (m.route as ModuleConfig['route']) : routeOf(m);

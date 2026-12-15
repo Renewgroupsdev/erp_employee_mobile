@@ -29,6 +29,7 @@ export type RootStackParamList = {
   [Routes.Appointments]: undefined;
   /** appointmentId = edit that appointment; none = book a new one */
   [Routes.AddAppointment]: { appointmentId?: string } | undefined;
+  [Routes.EmployeeForm]: { employeeId?: string } | undefined;
   /** Consultation wizard of one appointment (5 steps) */
   [Routes.Consultation]: { appointmentId: string };
   [Routes.Customers]: undefined;
@@ -40,6 +41,9 @@ export type RootStackParamList = {
   [Routes.Module]: { moduleKey: string };
   /** tab = a key of HR_TABS (opened from the drawer sub menu) */
   [Routes.HRManagement]: { tab?: string; at?: number } | undefined;
+  [Routes.Inventory]: { tab?: string; at?: number } | undefined;
+  [Routes.ProductForm]: { productId?: string } | undefined;
+  [Routes.VendorForm]: { vendorId?: string } | undefined;
   [Routes.EmployeeDetail]: { employeeId: string };
   [Routes.Franchise]: undefined;
   [Routes.FranchiseDetail]: { franchiseId: string };

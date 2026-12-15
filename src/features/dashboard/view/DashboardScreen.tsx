@@ -7,6 +7,7 @@ import { NavigationService } from '../../../navigation/navigationRef';
 import { Routes } from '../../../navigation/routes';
 import { getModule, HOME_KEY } from '../../modules/model/modules';
 import DashboardBackdrop from '../components/common/DashboardBackdrop';
+import { AppAlert } from '../../../shared/alert';
 import SideMenu from '../components/common/SideMenu';
 import DashboardHeader from '../components/DashboardHeader';
 import DashboardRenderer from '../components/DashboardRenderer';
@@ -43,7 +44,10 @@ const DashboardScreen = ({ config }: Props) => {
                 // `at` makes every tap a new param value, so the same tab can be opened again
                 target.tab ? { tab: target.tab, at: Date.now() } : undefined,
               )
-            : NavigationService.navigate(Routes.Module, { moduleKey: menuKey });
+            : target?.endpoint
+              ? NavigationService.navigate(Routes.Module, { moduleKey: menuKey })
+              : // no screen and no API yet
+                AppAlert.show(target?.label ?? 'Coming soon', 'Coming soon. This screen is not available yet.');
       }
       vm.closeMenu();
     },

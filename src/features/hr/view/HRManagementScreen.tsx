@@ -1,5 +1,6 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../../core/theme/colors';
@@ -61,7 +62,7 @@ const StatCard = memo(({ label, value, tint, icon }: StatProps) => {
 });
 
 /* ---------- employee record ---------- */
-const EmployeeRecord = memo(({ item, onOpen }: { item: Employee; onOpen: (e: Employee) => void }) => {
+const EmployeeRecord = memo(({ item, onOpen, onEdit }: { item: Employee; onOpen: (e: Employee) => void; onEdit: (e: Employee) => void }) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const av = getTint(colors, AVATAR_TINTS[Number(item.id) % AVATAR_TINTS.length]);
@@ -103,6 +104,9 @@ const EmployeeRecord = memo(({ item, onOpen }: { item: Employee; onOpen: (e: Emp
           <View style={styles.actions}>
             <Pressable onPress={() => Linking.openURL(`tel:${item.mobile}`)} hitSlop={6} style={styles.roundBtn} accessibilityLabel="Call">
               <PhoneIcon color={colors.primary} size={16} />
+            </Pressable>
+            <Pressable onPress={() => onEdit(item)} hitSlop={6} style={styles.editBtn} accessibilityRole="button" accessibilityLabel={'Edit ' + item.name}>
+              <Text style={styles.editText}>Edit</Text>
             </Pressable>
             <View style={styles.viewBtn}><Text style={styles.viewText}>View profile  ›</Text></View>
           </View>
@@ -200,6 +204,36 @@ const HRManagementScreen = ({ navigation, route }: ScreenProps<'HRManagement'>) 
   );
 
   const openEmployee = useCallback((e: Employee) => navigation.navigate('EmployeeDetail', { employeeId: e.id }), [navigation]);
+
+  const editEmployee = useCallback((e: Employee) => navigation.navigate('EmployeeForm', { employeeId: e.id }), [navigation]);
+  const addEmployee = useCallback(() => navigation.navigate('EmployeeForm'), [navigation]);
+
+  // Refresh the list when coming back from Add / Edit Employee
+  const firstFocus = useRef(true);
+  const reloadEmployees = empLoad.refresh;
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      reloadEmployees();
+    }, [reloadEmployees]),
+  );
+
+  // "+ Add" in the screen header (right end), only while the Employees tab is open
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight:
+        tab === 'employees'
+          ? () => (
+              <Pressable onPress={addEmployee} accessibilityRole="button" accessibilityLabel="Add employee" hitSlop={8} style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}>
+                <Text style={styles.addText}>+ Add Employee</Text>
+              </Pressable>
+            )
+          : undefined,
+    });
+  }, [navigation, tab, addEmployee, styles]);
 
   const count = (s: EmployeeStatus) => employees.filter(e => e.status === s).length;
   const stats: StatProps[] = [
@@ -385,7 +419,7 @@ const HRManagementScreen = ({ navigation, route }: ScreenProps<'HRManagement'>) 
         <FlatList
           data={filtered}
           keyExtractor={e => e.id}
-          renderItem={({ item }) => <EmployeeRecord item={item} onOpen={openEmployee} />}
+          renderItem={({ item }) => <EmployeeRecord item={item} onOpen={openEmployee} onEdit={editEmployee} />}
           ListHeaderComponent={employeesHeader}
           ListEmptyComponent={
             empLoad.loading || empLoad.error ? (
@@ -482,6 +516,10 @@ const makeStyles = (c: ThemeColors) =>
     pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
     pillOn: { backgroundColor: c.primary, borderColor: c.primary },
     pillText: { fontSize: 13, fontWeight: '600' },
+    addBtn: { minHeight: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface },
+    addText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    editBtn: { height: 34, borderRadius: 17, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },
+    editText: { fontSize: 12, fontWeight: '800', color: c.primary, paddingHorizontal: 10 },
     countRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
     countTitle: { fontSize: 16, fontWeight: '800', color: c.text },
     countBadge: { minWidth: 26, height: 22, paddingHorizontal: 8, borderRadius: 11, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },

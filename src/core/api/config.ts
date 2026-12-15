@@ -60,6 +60,13 @@ export class Endpoints {
   static consultationTerms = (id: string | number) => `appointments/${id}/consultation/terms`; // GET (status)
   static consultationTermsAction = (id: string | number, action: 'resend' | 'accept-in-person') =>
     `appointments/${id}/consultation/terms/${action}`; // POST
+  static readonly PRODUCTS = 'inventory/products'; //            GET (list) | POST (create)
+  static readonly PRODUCT_FORM = 'inventory/products/form'; //   GET ?id= (lookups + saved values)
+  static product = (id: string | number) => `inventory/products/${id}`; // PUT | DELETE
+  static productImage = (id: string | number) => `inventory/products/${id}/image`; // POST (multipart)
+  static readonly VENDORS = 'inventory/vendors'; //              GET (list) | POST (create)
+  static readonly VENDOR_FORM = 'inventory/vendors/form'; //     GET ?id= (lookups + saved values)
+  static vendor = (id: string | number) => `inventory/vendors/${id}`; // PUT | DELETE
   static readonly TREATMENTS = 'treatments'; //                  GET (list) | POST (create)
   static readonly TREATMENT_FORM = 'treatments/form'; //        GET ?id= (form lookups + saved values)
   static treatment = (id: string | number) => `treatments/${id}`; // GET | PUT | DELETE
@@ -86,6 +93,12 @@ export class Endpoints {
   static readonly BRANCHES = 'branches'; //                       GET
   static branch = (id: string | number) => `branches/${id}`; // GET | DELETE
 
+  static readonly HR_EMPLOYEE_FORM = 'hr/employees/form'; //      GET ?id= (lookups + saved values)
+  static readonly HR_SALARY_PREVIEW = 'hr/employees/salary-preview'; // POST
+  static hrEmployeeStep = (id: string | number, step: string) => `hr/employees/${id}/steps/${step}`; // PUT
+  static hrEmployeePhoto = (id: string | number) => `hr/employees/${id}/photo`; // POST (multipart)
+  static hrEmployeeDocuments = (id: string | number) => `hr/employees/${id}/documents`; // POST (multipart)
+  static hrEmployeeDocument = (id: string | number, docId: string | number) => `hr/employees/${id}/documents/${docId}`; // DELETE
   static readonly HR_EMPLOYEES = 'hr/employees'; //               GET
   static hrEmployee = (id: string | number) => `hr/employees/${id}`; // GET
   static hrEmployeePart = (id: string | number, part: 'profile' | 'attendance' | 'payslips' | 'leaves' | 'appraisals' | 'tasks') =>
