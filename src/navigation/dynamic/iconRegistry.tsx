@@ -6,9 +6,14 @@ import {
   BuildingIcon,
   CalendarIcon,
   ChartIcon,
+  CartIcon,
   CheckIcon,
   ClockIcon,
+  CloseIcon,
+  EditIcon,
+  EyeIcon,
   GridIcon,
+  HourglassIcon,
   HomeIcon,
   IconProps,
   IdCardIcon,
@@ -19,6 +24,7 @@ import {
   TargetIcon,
   UserIcon,
   UsersIcon,
+  WalletIcon,
 } from '../../shared/icons/Icons';
 
 /**
@@ -47,6 +53,12 @@ export const ICON_REGISTRY: Record<string, ComponentType<IconProps>> = {
   map: MapIcon,
   receipt: ReceiptIcon,
   refresh: RefreshIcon,
+  eye: EyeIcon,
+  edit: EditIcon,
+  close: CloseIcon,
+  cart: CartIcon,
+  hourglass: HourglassIcon,
+  wallet: WalletIcon,
 };
 
 /** Shown when the config names an icon that doesn't exist */

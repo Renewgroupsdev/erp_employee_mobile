@@ -11,10 +11,14 @@ import { useAccess } from '../../core/access/accessStore';
 import { useRoleGroup } from '../../features/dashboard/model/roles';
 import { QuickAction } from '../../features/dashboard/types/DashboardTypes';
 import { runQuickAction } from '../../features/dashboard/utils/runQuickAction';
+import { serverModules } from '../../features/modules/model/modules';
 import { BoltIcon } from '../../shared/icons/Icons';
+import QrIcon from '../../shared/icons/QrIcon';
+import { Routes } from '../routes';
+import { NavigationService } from '../navigationRef';
 import { useNavConfig } from '../dynamic/navConfigStore';
 import QuickActionFan, { FanAnchor } from './QuickActionFan';
-import { QUICK_SLOT, slotOfRoute } from './quickFanLayout';
+import { QUICK_SLOT } from './quickFanLayout';
 
 const ICON_SIZE = 19;
 const BAR_HEIGHT = 60; // icon row (without the bottom safe area)
@@ -109,6 +113,15 @@ const QuickButton = memo(({ onPress, color }: { onPress: () => void; color: stri
   </Pressable>
 ));
 
+/* The scanner button: opens the barcode / QR scanner. Only shown when the menu has Inventory. */
+const ScanButton = memo(({ onPress, color }: { onPress: () => void; color: string }) => (
+  <Pressable onPress={onPress} style={styles.item} accessibilityRole="button" accessibilityLabel="Scan barcode or QR code">
+    <View style={styles.iconWrap}>
+      <QrIcon color={color} size={ICON_SIZE} strokeWidth={1.9} />
+    </View>
+  </Pressable>
+));
+
 /* ------------------------------------------------------------------
  * Whole bar: icon / label / badge come from each tab's options
  * ------------------------------------------------------------------ */
@@ -133,10 +146,20 @@ const AppTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
   );
   const hasQuick = count > 1 && quickActions.length > 0;
   // Bottom bar order: Home, Quick, then the other tabs (Attendance, Profile)
-  const quickSlot = QUICK_SLOT;
-  const slotCount = count + (hasQuick ? 1 : 0);
+  // Scanner button at the end of the bar, only when the server menu has Inventory
+  const hasScan = count > 1 && !!serverModules(access)?.some(m => m.route === 'Inventory');
+  // Bar order: the tabs, Quick after the first one, and the Scan button in the exact middle
+  const order: (number | 'quick' | 'scan')[] = state.routes.map((_, i) => i);
+  if (hasQuick) {
+    order.splice(QUICK_SLOT, 0, 'quick');
+  }
+  if (hasScan) {
+    order.splice(Math.floor(order.length / 2), 0, 'scan');
+  }
+  const slotCount = order.length;
+  const quickSlot = order.indexOf('quick');
   // Where the active tab sits once the Quick slot is counted
-  const activeSlot = slotOfRoute(state.index, hasQuick);
+  const activeSlot = order.indexOf(state.index);
 
   const [fanOpen, setFanOpen] = useState(false);
   const [anchor, setAnchor] = useState<FanAnchor | null>(null);
@@ -182,6 +205,7 @@ const AppTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
     });
   }, [slotCount, quickSlot]);
 
+  const openScanner = useCallback(() => NavigationService.navigate(Routes.QrScanner), []);
   const closeFan = useCallback(() => setFanOpen(false), []);
 
   const selectAction = useCallback(
@@ -278,14 +302,15 @@ const AppTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
       )}
 
       {/* Tabs, with the Quick button in the middle */}
-      {state.routes.map((_, index) => (
-        <React.Fragment key={state.routes[index].key}>
-          {hasQuick && index === quickSlot ? (
-            <QuickButton onPress={openFan} color={colors.textSecondary} />
-          ) : null}
-          {renderRoute(index)}
-        </React.Fragment>
-      ))}
+      {order.map(slot =>
+        slot === 'quick' ? (
+          <QuickButton key="quick" onPress={openFan} color={colors.textSecondary} />
+        ) : slot === 'scan' ? (
+          <ScanButton key="scan" onPress={openScanner} color={colors.textSecondary} />
+        ) : (
+          renderRoute(slot)
+        ),
+      )}
 
       {hasQuick && (
         <QuickActionFan

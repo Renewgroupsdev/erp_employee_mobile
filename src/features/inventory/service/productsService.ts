@@ -1,13 +1,7 @@
 import { Api, apiDelete, apiGet, apiList, apiPost, apiPut, camelizeKeys, Capabilities, ENDPOINTS, FilterDef, ListQuery, Pagination, rolePath, StatItem } from '../../../core/api';
 import { EMPTY_PRODUCT_FORM, Product, ProductForm, ProductLookups, ProductStatus } from '../model/products.types';
-import { MockBody, mockForm, mockList, mockRemove, mockSave } from './productsMock';
 
-/**
- * PRODUCTS DATA LAYER.
- * USE_MOCK = true  -> sample records from productsMock.ts (same response shape as the real API).
- * USE_MOCK = false -> the real API (inventory/products ...). Nothing else in the app changes.
- */
-export const USE_MOCK = true;
+/** PRODUCTS DATA LAYER: the real API (docs/INVENTORY_API.md, section 2). */
 
 interface ApiProduct {
   id: string | number;
@@ -69,7 +63,12 @@ const toForm = (v: ApiValues): ProductForm => ({
 });
 
 /** Body for POST / PUT (the api helpers turn the keys into snake_case) */
-const toApi = (f: ProductForm): MockBody => ({
+interface ProductBody {
+  name: string; hsn: string | null; vendorId: string; typeId: string; description: string | null;
+  purchasePrice: number; margin: number; discount: number; gstRate: number; status: ProductStatus;
+}
+
+const toApi = (f: ProductForm): ProductBody => ({
   name: f.name.trim(),
   hsn: f.hsn.trim() || null,
   vendorId: f.vendorId,
@@ -120,11 +119,9 @@ export const ProductsService = {
         query[k] = v;
       }
     });
-    const res = USE_MOCK
-      ? await mockList({ ...query, vendor: q.filters?.vendor, status: q.filters?.status })
-      : await apiList<ApiProduct>(ENDPOINTS.PRODUCTS, query, { signal });
+    const res = await apiList<ApiProduct>(ENDPOINTS.PRODUCTS, query, { signal });
     return {
-      items: (res.items as ApiProduct[]).map(fromApi),
+      items: res.items.map(fromApi),
       pagination: res.pagination,
       stats: res.stats ?? [],
       filters: res.filters ?? [],
@@ -134,9 +131,7 @@ export const ProductsService = {
 
   /** GET inventory/products/form?id= : dropdown data, and the saved values when `id` is given */
   async form(id?: string, signal?: AbortSignal): Promise<ProductFormData> {
-    const res = USE_MOCK
-      ? await mockForm(id)
-      : await apiGet<{ lookups?: ApiLookups; values?: ApiValues | null }>(ENDPOINTS.PRODUCT_FORM, { params: id ? { id } : undefined, signal });
+    const res = await apiGet<{ lookups?: ApiLookups; values?: ApiValues | null }>(ENDPOINTS.PRODUCT_FORM, { params: id ? { id } : undefined, signal });
     const l = (res.lookups ?? {}) as ApiLookups;
     return {
       lookups: {
@@ -152,9 +147,6 @@ export const ProductsService = {
   /** POST (new) or PUT (edit), then uploads the picked image */
   async save(id: string | undefined, form: ProductForm): Promise<Product> {
     const body = toApi(form);
-    if (USE_MOCK) {
-      return fromApi(await mockSave(id, body, form.imageUri || form.imageUrl));
-    }
     const saved = fromApi(id ? await apiPut<ApiProduct>(ENDPOINTS.product(id), body) : await apiPost<ApiProduct>(ENDPOINTS.PRODUCTS, body));
     if (form.imageUri) {
       const data = new FormData();
@@ -166,10 +158,6 @@ export const ProductsService = {
   },
 
   async remove(id: string): Promise<void> {
-    if (USE_MOCK) {
-      await mockRemove(id);
-      return;
-    }
     await apiDelete(ENDPOINTS.product(id));
   },
 };

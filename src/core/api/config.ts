@@ -67,6 +67,17 @@ export class Endpoints {
   static readonly VENDORS = 'inventory/vendors'; //              GET (list) | POST (create)
   static readonly VENDOR_FORM = 'inventory/vendors/form'; //     GET ?id= (lookups + saved values)
   static vendor = (id: string | number) => `inventory/vendors/${id}`; // PUT | DELETE
+  static readonly PURCHASE_TABS = 'inventory/purchase/tabs'; //  GET (the five tabs)
+  static readonly PURCHASE_REQUEST_FORM = 'inventory/purchase/requests/form'; // GET (lookups + starting values)
+  static purchase = (tab: string) => `inventory/purchase/${tab}`; // GET ?view=&search=&<filters>
+  static purchaseDetail = (tab: string, id: string) => `inventory/purchase/${tab}/${id}`; // GET (view one record)
+  static purchaseRequestApproval = (id: string) => `inventory/purchase/requests/${id}/approval`; // GET (products, vendor quotes, stock)
+  static purchaseRequestProforma = (id: string) => `inventory/purchase/requests/${id}/proforma`; // POST multipart { item_id, file } -> { url }
+  static purchaseAction = (tab: string, id: string, key: string) => `inventory/purchase/${tab}/${id}/${key}`; // POST { reason? } (approve, reject, cancel ...)
+  static purchaseOrderInwardForm = (id: string) => `inventory/purchase/orders/${id}/inward-form`; // GET
+  static purchaseOrderInward = (id: string) => `inventory/purchase/orders/${id}/inward`; // POST
+  static readonly STOCK_TRANSFER_FORM = 'inventory/purchase/transfers/form'; // GET (stores, products, batches)
+  static readonly STOCK_TRANSFERS = 'inventory/purchase/transfers'; // POST
   static readonly TREATMENTS = 'treatments'; //                  GET (list) | POST (create)
   static readonly TREATMENT_FORM = 'treatments/form'; //        GET ?id= (form lookups + saved values)
   static treatment = (id: string | number) => `treatments/${id}`; // GET | PUT | DELETE

@@ -1,5 +1,5 @@
-import React, { memo, ReactNode } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { memo, ReactNode, useEffect, useMemo, useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../core/theme/colors';
@@ -19,24 +19,41 @@ interface SheetProps {
   selected: string;
   onSelect: (value: string) => void;
   onClose: () => void;
+  /** Show a search box that filters the options by their label */
+  searchable?: boolean;
+  searchPlaceholder?: string;
 }
 
 /**
  * Bottom sheet with a list to pick one value from.
  * Built on Modal + FlatList (no native <Picker>), so it looks and works the same on iOS and Android.
  */
-export const PickerSheet = memo(({ visible, title, options, selected, onSelect, onClose }: SheetProps) => {
+export const PickerSheet = memo(({ visible, title, options, selected, onSelect, onClose, searchable, searchPlaceholder }: SheetProps) => {
   const { colors } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    if (!visible) {
+      setQ('');
+    }
+  }, [visible]);
+  const shown = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return t ? options.filter(o => o.label.toLowerCase().includes(t)) : options;
+  }, [options, q]);
 
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.kav}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
       <SafeAreaView edges={['bottom']} style={styles.sheet}>
         <View style={styles.grab} />
         <Text style={styles.title}>{title}</Text>
+        {searchable ? <TextInput value={q} onChangeText={setQ} placeholder={searchPlaceholder ?? 'Search'} placeholderTextColor={colors.placeholder} autoCorrect={false} style={styles.search} /> : null}
         <FlatList
-          data={options}
+          data={shown}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={<Text style={styles.empty}>No match</Text>}
           keyExtractor={o => o.value || '__all'}
           style={styles.list}
           renderItem={({ item }) => {
@@ -58,6 +75,7 @@ export const PickerSheet = memo(({ visible, title, options, selected, onSelect, 
           }}
         />
       </SafeAreaView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 });
@@ -86,6 +104,9 @@ export const Field = memo(({ label, required, error, children }: FieldProps) => 
 
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
+    kav: { flex: 1 },
+    search: { marginHorizontal: 16, marginBottom: 8, height: 42, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.inputBorder, backgroundColor: c.inputBackground, color: c.text },
+    empty: { textAlign: 'center', color: c.textSecondary, padding: 24 },
     backdrop: { flex: 1, backgroundColor: c.overlay },
     sheet: {
       backgroundColor: c.surface,

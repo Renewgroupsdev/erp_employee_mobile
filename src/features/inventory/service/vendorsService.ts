@@ -1,10 +1,8 @@
 import { apiDelete, apiGet, apiList, apiPost, apiPut, ENDPOINTS, ListQuery } from '../../../core/api';
 import { EMPTY_VENDOR_FORM, Vendor, VendorForm, VendorLookups, VendorStatus } from '../model/vendors.types';
 import { ResourceApi, ResourcePage } from '../viewmodel/useResourceList';
-import { USE_MOCK } from './productsService';
-import { mockVendorForm, mockVendorList, mockVendorRemove, mockVendorSave, MockVendorBody } from './vendorsMock';
 
-/** VENDORS DATA LAYER: mock or real API, switched by USE_MOCK in productsService.ts. */
+/** VENDORS DATA LAYER: the real API (docs/INVENTORY_API.md, section 3). */
 interface ApiVendor {
   id: string | number;
   code?: string | null;
@@ -39,7 +37,11 @@ const toForm = (a: ApiVendor): VendorForm => ({
   address: a.address ?? '',
 });
 
-const toApi = (f: VendorForm): MockVendorBody => ({
+interface VendorBody {
+  name: string; gst: string; phone: string; email: string; status: VendorStatus; address: string;
+}
+
+const toApi = (f: VendorForm): VendorBody => ({
   name: f.name.trim(),
   gst: f.gst.trim().toUpperCase(),
   phone: f.phone,
@@ -59,9 +61,9 @@ export const VendorsService: ResourceApi<Vendor> & {
         query[k] = v;
       }
     });
-    const res = USE_MOCK ? await mockVendorList({ ...query, status: q.filters.status }) : await apiList<ApiVendor>(ENDPOINTS.VENDORS, query, { signal });
+    const res = await apiList<ApiVendor>(ENDPOINTS.VENDORS, query, { signal });
     return {
-      items: (res.items as ApiVendor[]).map(fromApi),
+      items: res.items.map(fromApi),
       pagination: res.pagination,
       stats: res.stats ?? [],
       filters: res.filters ?? [],
@@ -71,9 +73,7 @@ export const VendorsService: ResourceApi<Vendor> & {
 
   /** GET inventory/vendors/form?id= */
   async form(id, signal) {
-    const res = USE_MOCK
-      ? await mockVendorForm(id)
-      : await apiGet<{ lookups?: { statuses?: { value: string; label: string }[] }; values?: ApiVendor | null }>(ENDPOINTS.VENDOR_FORM, { params: id ? { id } : undefined, signal });
+    const res = await apiGet<{ lookups?: { statuses?: { value: string; label: string }[] }; values?: ApiVendor | null }>(ENDPOINTS.VENDOR_FORM, { params: id ? { id } : undefined, signal });
     return {
       lookups: { statuses: res.lookups?.statuses?.length ? res.lookups.statuses : [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }] },
       values: res.values ? toForm(res.values as ApiVendor) : null,
@@ -82,17 +82,10 @@ export const VendorsService: ResourceApi<Vendor> & {
 
   async save(id, form) {
     const body = toApi(form);
-    if (USE_MOCK) {
-      return fromApi(await mockVendorSave(id, body));
-    }
     return fromApi(id ? await apiPut<ApiVendor>(ENDPOINTS.vendor(id), body) : await apiPost<ApiVendor>(ENDPOINTS.VENDORS, body));
   },
 
   async remove(id) {
-    if (USE_MOCK) {
-      await mockVendorRemove(id);
-      return;
-    }
     await apiDelete(ENDPOINTS.vendor(id));
   },
 };

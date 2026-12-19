@@ -20,6 +20,11 @@ import AppointmentsScreen from '../features/appointments/view/AppointmentsScreen
 import ModuleScreen from '../features/modules/view/ModuleScreen';
 import ConsultationScreen from '../features/consultation/view/ConsultationScreen';
 import AddAppointmentScreen from '../features/appointments/view/AddAppointmentScreen';
+import PurchaseApprovalScreen from '../features/inventory/view/PurchaseApprovalScreen';
+import PurchaseDetailScreen from '../features/inventory/view/PurchaseDetailScreen';
+import PurchaseInwardScreen from '../features/inventory/view/PurchaseInwardScreen';
+import StockTransferFormScreen from '../features/inventory/view/StockTransferFormScreen';
+import PurchaseRequestFormScreen from '../features/inventory/view/PurchaseRequestFormScreen';
 import VendorFormScreen from '../features/inventory/view/VendorFormScreen';
 import ProductFormScreen from '../features/inventory/view/ProductFormScreen';
 import InventoryScreen from '../features/inventory/view/InventoryScreen';
@@ -154,6 +159,15 @@ export const screens: ScreenConfig[] = [
     name: Routes.EmployeeForm,
     component: EmployeeFormScreen,
     // Full-screen wizard with its own header and close button
+    options: { headerShown: false, animation: 'slide_from_bottom' },
+  },
+  { name: Routes.PurchaseApproval, component: PurchaseApprovalScreen, options: { headerShown: false, animation: 'slide_from_bottom' } },
+  { name: Routes.PurchaseDetail, component: PurchaseDetailScreen, options: { headerShown: false, animation: 'slide_from_bottom' } },
+  { name: Routes.PurchaseInward, component: PurchaseInwardScreen, options: { headerShown: false, animation: 'slide_from_bottom' } },
+  { name: Routes.StockTransferForm, component: StockTransferFormScreen, options: { headerShown: false, animation: 'slide_from_bottom' } },
+  {
+    name: Routes.PurchaseRequestForm,
+    component: PurchaseRequestFormScreen,
     options: { headerShown: false, animation: 'slide_from_bottom' },
   },
   {

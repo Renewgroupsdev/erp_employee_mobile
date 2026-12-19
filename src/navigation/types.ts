@@ -41,9 +41,14 @@ export type RootStackParamList = {
   [Routes.Module]: { moduleKey: string };
   /** tab = a key of HR_TABS (opened from the drawer sub menu) */
   [Routes.HRManagement]: { tab?: string; at?: number } | undefined;
-  [Routes.Inventory]: { tab?: string; at?: number } | undefined;
+  [Routes.Inventory]: { tab?: string; at?: number; /** barcodes scanned on the scanner screen: opens Purchase Orders to pick the PO to inward */ scanned?: string[] } | undefined;
   [Routes.ProductForm]: { productId?: string } | undefined;
   [Routes.VendorForm]: { vendorId?: string } | undefined;
+  [Routes.PurchaseRequestForm]: undefined;
+  [Routes.PurchaseDetail]: { tab: string; id: string };
+  [Routes.PurchaseApproval]: { tab: string; id: string };
+  [Routes.PurchaseInward]: { orderId: string; /** codes scanned on the scanner screen: their products start selected */ scanned?: string[] };
+  [Routes.StockTransferForm]: undefined;
   [Routes.EmployeeDetail]: { employeeId: string };
   [Routes.Franchise]: undefined;
   [Routes.FranchiseDetail]: { franchiseId: string };
