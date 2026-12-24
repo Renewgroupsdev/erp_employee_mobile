@@ -1,10 +1,11 @@
-import React, { ComponentType, memo } from 'react';
-import { KeyboardTypeOptions, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { ComponentType, memo, useState } from 'react';
+import { KeyboardTypeOptions, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ThemeColors } from '../../../../core/theme/colors';
 import useAppTheme from '../../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../../core/theme/useThemedStyles';
 import { IconProps } from '../../../../shared/icons/Icons';
+import { DatePickerSheet, dmyToIso, isoToDmy } from '../../../../shared/ui/DatePickerSheet';
 import { EditableKey, ProfileDraft, ProfileErrors } from '../../model/profileModel';
 
 export interface InfoRow {
@@ -15,6 +16,8 @@ export interface InfoRow {
   keyboard?: KeyboardTypeOptions;
   placeholder?: string;
   multiline?: boolean;
+  /** Calendar picker instead of typing (the draft keeps YYYY-MM-DD) */
+  date?: boolean;
 }
 
 interface Props {
@@ -31,6 +34,7 @@ interface Props {
 const InfoCard = ({ title, Icon, rows, editing, draft, errors, onChange }: Props) => {
   const colors = useAppTheme();
   const styles = useThemedStyles(makeStyles);
+  const [dateRow, setDateRow] = useState<InfoRow | null>(null);
 
   return (
     <View style={styles.card}>
@@ -53,6 +57,11 @@ const InfoCard = ({ title, Icon, rows, editing, draft, errors, onChange }: Props
             <Text style={styles.label}>{row.label}</Text>
             {isInput && row.field ? (
               <>
+                {row.date ? (
+                  <Pressable onPress={() => setDateRow(row)} accessibilityRole="button" accessibilityLabel={row.label} style={[styles.input, styles.dateInput, !!error && styles.inputError]}>
+                    <Text style={[styles.dateText, !draft[row.field] && styles.datePlaceholder]}>{isoToDmy(draft[row.field]) || row.placeholder || 'Select date'}</Text>
+                  </Pressable>
+                ) : (
                 <TextInput
                   value={draft[row.field]}
                   onChangeText={v => onChange(row.field as EditableKey, v)}
@@ -65,6 +74,7 @@ const InfoCard = ({ title, Icon, rows, editing, draft, errors, onChange }: Props
                   accessibilityLabel={row.label}
                   style={[styles.input, row.multiline && styles.inputMulti, !!error && styles.inputError]}
                 />
+                )}
                 {!!error && <Text style={styles.error}>{error}</Text>}
               </>
             ) : (
@@ -73,6 +83,14 @@ const InfoCard = ({ title, Icon, rows, editing, draft, errors, onChange }: Props
           </View>
         );
       })}
+      <DatePickerSheet
+        visible={!!dateRow}
+        title={dateRow?.label}
+        value={dateRow?.field ? isoToDmy(draft[dateRow.field]) : ''}
+        maxDate={new Date()}
+        onSelect={v => dateRow?.field && onChange(dateRow.field, dmyToIso(v))}
+        onClose={() => setDateRow(null)}
+      />
     </View>
   );
 };
@@ -112,6 +130,9 @@ const makeStyles = (c: ThemeColors) =>
       fontSize: 15,
       color: c.text,
     },
+    dateText: { fontSize: 15, color: c.text },
+    datePlaceholder: { color: c.placeholder },
+    dateInput: { justifyContent: 'center' },
     inputMulti: { minHeight: 72, paddingTop: 12, textAlignVertical: 'top' },
     inputError: { borderColor: c.error },
     error: { fontSize: 12, color: c.error },

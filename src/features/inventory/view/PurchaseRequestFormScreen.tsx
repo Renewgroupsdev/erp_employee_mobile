@@ -9,9 +9,10 @@ import { ScreenProps } from '../../../navigation/types';
 import { AppAlert } from '../../../shared/alert';
 import { BellIcon, CloseIcon, ReceiptIcon } from '../../../shared/icons/Icons';
 import { scanCode } from '../../qrscanner/service/qrScanner';
+import { DatePickerSheet } from '../../../shared/ui/DatePickerSheet';
 import { PickerSheet } from '../../../shared/ui/PickerSheet';
 import { Card, Chips, IconInput, Labeled, SectionTitle, SelectBox } from '../../consultation/view/components/ui';
-import { dmyToIso, maskDmy } from '../../hr/model/employeeForm';
+import { dmyToIso } from '../../hr/model/employeeForm';
 import { PlusIcon, TrashIcon } from '../../leads/view/components/leadIcons';
 import { calcRequest, EMPTY_REQUEST_FORM, EMPTY_REQUEST_LOOKUPS, Option, RequestForm, RequestLookups, rs } from '../model/purchaseRequest.types';
 import { PurchaseRequestService } from '../service/purchaseRequestService';
@@ -38,6 +39,7 @@ const PurchaseRequestFormScreen = ({ navigation }: ScreenProps<'PurchaseRequestF
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [mode, setMode] = useState<Mode>('manual');
+  const [dateOpen, setDateOpen] = useState(false);
   const [scanning, setScanning] = useState(false);
 
   const set = useCallback(<K extends keyof RequestForm>(key: K, value: RequestForm[K]) => setForm(prev => ({ ...prev, [key]: value })), []);
@@ -196,7 +198,7 @@ const PurchaseRequestFormScreen = ({ navigation }: ScreenProps<'PurchaseRequestF
               <SelectBox value={labelOf(lookups.branches, form.branchId)} placeholder="Select branch" icon="map" invalid={!!err(errors.branch)} onPress={() => setPicker('branch')} />
             </Labeled>
             <Labeled label="PO date" required error={err(errors.date)}>
-              <IconInput icon="calendar" value={form.poDate} onChangeText={t => set('poDate', maskDmy(t))} placeholder="DD-MM-YYYY" keyboardType="number-pad" invalid={!!err(errors.date)} />
+              <SelectBox value={form.poDate} placeholder="Select date" icon="calendar" invalid={!!err(errors.date)} onPress={() => setDateOpen(true)} />
             </Labeled>
             <Labeled label="Priority" required error={err(errors.priority)}>
               <Chips options={lookups.priorities} selected={form.priority ? [form.priority] : []} onChange={v => set('priority', v[0])} />
@@ -277,6 +279,7 @@ const PurchaseRequestFormScreen = ({ navigation }: ScreenProps<'PurchaseRequestF
         </View>
       </KeyboardAvoidingView>
 
+      <DatePickerSheet visible={dateOpen} title="PO date" value={form.poDate} minDate={new Date()} onSelect={v => set('poDate', v)} onClose={() => setDateOpen(false)} />
       <PickerSheet searchable={picker !== 'branch'} searchPlaceholder="Search by product code or name" visible={!!sheet} title={sheet?.title ?? ''} options={sheet?.options ?? []} selected={sheet?.selected ?? ''} onSelect={v => sheet?.set(v)} onClose={() => setPicker(null)} />
     </SafeAreaView>
   );

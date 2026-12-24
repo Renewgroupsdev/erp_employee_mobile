@@ -52,7 +52,42 @@ export const HrService = {
   },
 
   async profile(id: string, signal?: AbortSignal): Promise<EmployeeProfile> {
-    return apiGet<EmployeeProfile>(ENDPOINTS.hrEmployeePart(id, 'profile'), { signal });
+    const r = await apiGet<Partial<EmployeeProfile> & { statutory?: Record<string, unknown> }>(
+      ENDPOINTS.hrEmployeePart(id, 'profile'),
+      { signal },
+    );
+    // Server may omit whole sections: leave them undefined so the screen hides them.
+    const s = (v: unknown) => (v == null ? '' : String(v));
+    const t: Record<string, unknown> = r?.statutory ?? {};
+    return {
+      gender: s(r?.gender),
+      dob: s(r?.dob),
+      bloodGroup: s(r?.bloodGroup),
+      secondaryMobile: s(r?.secondaryMobile),
+      email: s(r?.email),
+      emergency: s(r?.emergency),
+      address: s(r?.address),
+      employmentType: s(r?.employmentType),
+      reportingTo: s(r?.reportingTo),
+      referral: r?.referral
+        ? {
+            source: s(r.referral.source),
+            referredBy: s(r.referral.referredBy),
+            referrerMobile: s(r.referral.referrerMobile),
+          }
+        : undefined,
+      statutory: r?.statutory
+        ? {
+        pan: s(t.pan),
+        aadhaar: s(t.aadhaar),
+        uan: s(t.uan),
+        bank: s(t.bank ?? t.bankName),
+        accountNo: s(t.accountNo),
+        ifsc: s(t.ifsc),
+      }
+        : undefined,
+      kyc: Array.isArray(r?.kyc) ? r.kyc : undefined,
+    };
   },
 
   async employeeAttendance(id: string, query?: ListQuery, signal?: AbortSignal): Promise<Page<AttendanceRecord>> {

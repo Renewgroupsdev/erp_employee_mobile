@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
+import { DatePickerSheet, dmyToIso, isoToDmy } from '../../../shared/ui/DatePickerSheet';
 import { Field, PickerOption, PickerSheet } from '../../../shared/ui/PickerSheet';
 import { Employee, FormField, FormSchema } from '../model/hr';
 
@@ -39,6 +40,7 @@ const HrFormModal = ({ visible, title, loadForm, onSubmit, onClose, employees }:
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [pick, setPick] = useState<FormField | null>(null);
+  const [dateFor, setDateFor] = useState<FormField | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -134,6 +136,12 @@ const HrFormModal = ({ visible, title, loadForm, onSubmit, onClose, employees }:
           <Text style={[styles.inputText, !v && { color: colors.placeholder }]}>{labelOf(f) || f.placeholder || 'Select'}</Text>
         </Pressable>
       );
+    } else if (f.type === 'date') {
+      control = (
+        <Pressable onPress={() => setDateFor(f)} style={styles.input} accessibilityRole="button">
+          <Text style={[styles.inputText, !v && { color: colors.placeholder }]}>{isoToDmy(v) || f.placeholder || 'Select date'}</Text>
+        </Pressable>
+      );
     } else if (f.type === 'switch') {
       control = <Switch value={v === 'true'} onValueChange={on => set(f.key, String(on))} />;
     } else {
@@ -141,7 +149,7 @@ const HrFormModal = ({ visible, title, loadForm, onSubmit, onClose, employees }:
         <TextInput
           value={v}
           onChangeText={t => set(f.key, t)}
-          placeholder={f.placeholder || (f.type === 'date' ? 'YYYY-MM-DD' : '')}
+          placeholder={f.placeholder || ''}
           placeholderTextColor={colors.placeholder}
           style={[styles.input, styles.inputText, f.type === 'textarea' && styles.textarea]}
           multiline={f.type === 'textarea'}
@@ -194,6 +202,13 @@ const HrFormModal = ({ visible, title, loadForm, onSubmit, onClose, employees }:
         selected={pick ? values[pick.key] ?? '' : ''}
         onSelect={v => pick && set(pick.key, v)}
         onClose={() => setPick(null)}
+      />
+      <DatePickerSheet
+        visible={!!dateFor}
+        title={dateFor?.label ?? 'Select date'}
+        value={dateFor ? isoToDmy(values[dateFor.key] ?? '') : ''}
+        onSelect={v => dateFor && set(dateFor.key, dmyToIso(v))}
+        onClose={() => setDateFor(null)}
       />
     </Modal>
   );

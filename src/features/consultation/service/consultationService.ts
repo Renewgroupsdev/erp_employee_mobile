@@ -87,15 +87,24 @@ const profile = (p: Raw): ProfileData => ({
   documents: (p.documents ?? []).map(file),
 });
 
-const treatment = (t: Raw): TreatmentData => ({
-  items: (t.items ?? []).map((i: Raw) => ({
+const todayKey = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const treatment = (t: Raw): TreatmentData => {
+  const items = (t.items ?? []).map((i: Raw) => ({
     treatmentId: str(i.treatmentId),
     sittings: str(i.sittings ?? 1),
     gapDays: str(i.gapDays ?? 30),
     startDate: str(i.startDate),
-  })),
-  suggestion: str(t.suggestion),
-});
+  }));
+  // Nothing saved yet: start with one blank treatment card so the step is never empty
+  return {
+    items: items.length ? items : [{ treatmentId: '', sittings: '1', gapDays: '30', startDate: todayKey() }],
+    suggestion: str(t.suggestion),
+  };
+};
 
 const discount = (d: Raw = {}): DiscountData => ({
   enabled: d.enabled === true,

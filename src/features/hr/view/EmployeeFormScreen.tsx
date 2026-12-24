@@ -10,7 +10,7 @@ import { ScreenProps } from '../../../navigation/types';
 import { AppAlert } from '../../../shared/alert';
 import { CheckIcon, CloseIcon, UserIcon } from '../../../shared/icons/Icons';
 import { PickerSheet } from '../../../shared/ui/PickerSheet';
-import { Card, Chips, IconInput, Labeled, SectionTitle, SelectBox } from '../../consultation/view/components/ui';
+import { Card, Chips, DateBox, IconInput, Labeled, SectionTitle, SelectBox } from '../../consultation/view/components/ui';
 import { pickFile, PickedFile } from '../../consultation/service/filePicker';
 import {
   digits,
@@ -22,7 +22,6 @@ import {
   EMPTY_EMP_LOOKUPS,
   EMPTY_SUMMARY,
   EmpStepKey,
-  maskDmy,
   money,
   Opt,
   SalarySummary,
@@ -472,7 +471,7 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
               )}
               {pair(
                 <Labeled label="Date of birth" error={errors.dob}>
-                  <IconInput icon="calendar" value={p.dob} onChangeText={v => setSec('personal', { dob: maskDmy(v) })} placeholder="DD-MM-YYYY" keyboardType="number-pad" invalid={!!errors.dob} />
+                  <DateBox title="Date of birth" value={p.dob} onChange={v => setSec('personal', { dob: v })} maxDate={new Date()} invalid={!!errors.dob} />
                 </Labeled>,
                 <Labeled label="Blood group">{select('bloodGroup', 'Select')}</Labeled>,
               )}
@@ -529,7 +528,7 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
               </Labeled>
               {pair(
                 <Labeled label="Joining date" required error={errors.joiningDate}>
-                  <IconInput icon="calendar" value={j.joiningDate} onChangeText={v => setSec('job', { joiningDate: maskDmy(v) })} placeholder="DD-MM-YYYY" keyboardType="number-pad" invalid={!!errors.joiningDate} />
+                  <DateBox title="Joining date" value={j.joiningDate} onChange={v => setSec('job', { joiningDate: v })} invalid={!!errors.joiningDate} />
                 </Labeled>,
                 <Labeled label="Employment type">{select('employmentType', 'Select', 'clock')}</Labeled>,
               )}

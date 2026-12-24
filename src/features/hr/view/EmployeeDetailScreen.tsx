@@ -219,21 +219,26 @@ const OverviewTab = ({ emp, p }: { emp: Employee; p: EmployeeProfile }) => {
         <Row2><Field label="Employment type" value={p.employmentType} /><Field label="Reporting to" value={p.reportingTo} /></Row2>
         <Row2><Field label="Department" value={emp.department} /><Field label="Branch" value={emp.branch} /></Row2>
       </Section>
+      {p.referral && (
       <Section title="Referral" icon={UserIcon}>
         <Row2><Field label="Source" value={p.referral.source} /><Field label="Referred by" value={p.referral.referredBy} /></Row2>
         <Field label="Referrer mobile" value={p.referral.referrerMobile} />
       </Section>
+      )}
+      {p.statutory && (
       <Section title="Statutory & Bank" icon={IdCardIcon}>
         <Row2><Field label="PAN" value={p.statutory.pan} /><Field label="Aadhaar" value={p.statutory.aadhaar} /></Row2>
         <Row2><Field label="UAN" value={p.statutory.uan} /><Field label="Bank" value={p.statutory.bank} /></Row2>
         <Row2><Field label="Account no" value={p.statutory.accountNo} /><Field label="IFSC" value={p.statutory.ifsc} /></Row2>
       </Section>
+      )}
+      {p.kyc && (
       <Section title="KYC Documents" icon={ShieldIcon} badge={String(p.kyc.length)}>
         {p.kyc.length === 0 ? (
           <Empty text="No documents uploaded." />
         ) : (
-          p.kyc.map(d => (
-            <View key={d.name} style={styles.docRow}>
+          p.kyc.map((d, i) => (
+            <View key={`${d.name}-${i}`} style={styles.docRow}>
               <View style={styles.docIcon}><IdCardIcon color="#fff" size={16} /></View>
               <View style={styles.flex}>
                 <Text style={styles.docName}>{d.name}</Text>
@@ -243,6 +248,7 @@ const OverviewTab = ({ emp, p }: { emp: Employee; p: EmployeeProfile }) => {
           ))
         )}
       </Section>
+      )}
     </>
   );
 };

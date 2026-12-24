@@ -225,7 +225,19 @@ const AddAppointmentScreen = ({ route, navigation }: ScreenProps<'AddAppointment
   const locations = lookups.locations[kind];
   const locationLabel = locations.find(l => l.value === locationId)?.label ?? '';
   const slot = form.time ? slotOf(form.time) : undefined;
-  const doctors = React.useMemo(() => slot?.doctors ?? [], [slot]);
+  // Doctors free on the chosen day (union of all free slots); narrowed to the slot once a time is picked
+  const dayDoctors = useMemo(() => {
+    const seen = new Map<string, { value: string; label: string }>();
+    (availability?.periods ?? []).forEach(p =>
+      p.slots.forEach(s => {
+        if (s.state === 'free') {
+          s.doctors.forEach(d => seen.set(d.value, d));
+        }
+      }),
+    );
+    return Array.from(seen.values());
+  }, [availability]);
+  const doctors = useMemo(() => (slot ? slot.doctors : dayDoctors), [slot, dayDoctors]);
   const doctorLabel = doctors.find(d => d.value === form.doctorId)?.label ?? '';
   const activePeriod = availability?.periods.find(p => p.key === period);
 
@@ -468,7 +480,7 @@ const AddAppointmentScreen = ({ route, navigation }: ScreenProps<'AddAppointment
                   </View>
                   <View style={styles.chips}>
                     {(activePeriod?.slots ?? []).map(s => {
-                      const disabled = s.state !== 'free';
+                      const disabled = s.state !== 'free' || (!!form.doctorId && !s.doctors.some(d => d.value === form.doctorId));
                       const active = s.time === form.time;
                       return (
                         <Pressable
@@ -494,9 +506,9 @@ const AddAppointmentScreen = ({ route, navigation }: ScreenProps<'AddAppointment
             <Field label="Doctor" required error={err(errors.doctor)}>
               <Select
                 value={doctorLabel}
-                placeholder={form.time ? 'Select doctor' : 'Pick date and time first'}
+                placeholder={availability ? 'Select doctor' : `Pick date and ${kind} first`}
                 onPress={() => setPicker('doctor')}
-                disabled={!form.time || doctors.length === 0}
+                disabled={!availability || doctors.length === 0}
               />
             </Field>
 

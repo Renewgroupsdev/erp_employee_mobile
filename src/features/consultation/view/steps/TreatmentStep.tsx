@@ -8,7 +8,7 @@ import { PickerSheet } from '../../../../shared/ui/PickerSheet';
 import { PlusIcon, TrashIcon } from '../../../leads/view/components/leadIcons';
 import { addDays, dateKey } from '../../../appointments/model/appointments';
 import { ConsultationLookups, rupees, TreatmentData, TreatmentItem } from '../../model/consultation.types';
-import { Card, IconInput, Labeled, SectionTitle, SelectBox } from '../components/ui';
+import { Card, DateBox, IconInput, Labeled, SectionTitle, SelectBox } from '../components/ui';
 
 interface Props {
   treatment: TreatmentData;
@@ -72,6 +72,7 @@ const TreatmentStep = ({ treatment, lookups, onChange, errors }: Props) => {
             <Labeled label="Treatment" required error={errors[`item${i}`]}>
               <SelectBox icon="box" value={t?.label ?? ''} placeholder="Select treatment" onPress={() => setPicker(i)} invalid={!!errors[`item${i}`]} />
             </Labeled>
+            {lookups.treatments.length === 0 ? <Text style={styles.price}>No treatments are available. Check the treatment list on the server.</Text> : null}
             {t ? <Text style={styles.price}>{rupees(t.pricePerSitting)} per sitting · up to {t.maxSittings} sittings</Text> : null}
 
             <View style={styles.two}>
@@ -95,7 +96,7 @@ const TreatmentStep = ({ treatment, lookups, onChange, errors }: Props) => {
             </View>
 
             <Labeled label="Start date" required error={errors[`start${i}`]}>
-              <IconInput icon="calendar" value={it.startDate} onChangeText={d => patch(i, { startDate: d })} placeholder="YYYY-MM-DD" maxLength={10} invalid={!!errors[`start${i}`]} />
+              <DateBox format="iso" title="Start date" value={it.startDate} onChange={d => patch(i, { startDate: d })} minDate={new Date()} invalid={!!errors[`start${i}`]} />
               <View style={styles.quick}>
                 {QUICK_DAYS.map(q => {
                   const key = dateKey(addDays(new Date(), q.offset));

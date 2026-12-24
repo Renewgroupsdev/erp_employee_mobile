@@ -127,13 +127,21 @@ const callTabOf = (m: ServerMenuItem): string | undefined => {
 const tabOf = (m: ServerMenuItem, parent?: ModuleConfig['route']): string | undefined =>
   parent === 'HRManagement' ? hrTabOf(m) : parent === 'CallCenter' ? callTabOf(m) : parent === 'Inventory' ? kindOf(m.key, m.endpoint, m.label) : undefined;
 
+/**
+ * Is there a screen behind this menu item? Yes when the app knows its route, or it has an API endpoint (generic module screen),
+ * or it groups sub items that have one. Items with none of these would only say "Coming soon", so the drawer hides them:
+ * build the screen (add its route in ROUTE_BY_NAME / KNOWN_ROUTES) and the item shows up by itself.
+ */
+const hasScreen = (m: ModuleConfig): boolean => m.key === HOME_KEY || !!m.route || !!m.endpoint || !!m.children?.length;
+
 const fromServer = (m: ServerMenuItem, access: AccessData, parent?: ModuleConfig['route']): ModuleConfig => {
   const own = KNOWN_ROUTES.includes(m.route ?? '') ? (m.route as ModuleConfig['route']) : routeOf(m);
   const tab = tabOf(m, parent);
   const route = own ?? (tab ? parent : undefined);
   const kids = (m.children ?? [])
     .filter(c => accessAllows(access, c.permission))
-    .map(c => fromServer(c, access, route));
+    .map(c => fromServer(c, access, route))
+    .filter(hasScreen);
   return {
     key: m.key,
     label: m.label,
@@ -153,7 +161,7 @@ const fromServer = (m: ServerMenuItem, access: AccessData, parent?: ModuleConfig
 /** The drawer items the server sent for this user (null = the server sent no menu) */
 export const serverModules = (access: AccessData | null): readonly ModuleConfig[] | null =>
   access && access.menu.length > 0
-    ? access.menu.filter(m => accessAllows(access, m.permission)).map(m => fromServer(m, access))
+    ? access.menu.filter(m => accessAllows(access, m.permission)).map(m => fromServer(m, access)).filter(hasScreen)
     : null;
 
 /** Finds a module or a sub menu item by key (server menu only) */

@@ -9,8 +9,8 @@ import { ScreenProps } from '../../../navigation/types';
 import { AppAlert } from '../../../shared/alert';
 import { BellIcon, BoxIcon, CheckIcon, CloseIcon } from '../../../shared/icons/Icons';
 import { PickerSheet } from '../../../shared/ui/PickerSheet';
-import { Card, Chips, IconInput, Labeled, SectionTitle, SelectBox } from '../../consultation/view/components/ui';
-import { dmyToIso, maskDmy } from '../../hr/model/employeeForm';
+import { Card, Chips, DateBox, IconInput, Labeled, SectionTitle, SelectBox } from '../../consultation/view/components/ui';
+import { dmyToIso } from '../../hr/model/employeeForm';
 import { calcInward, InwardEntry, InwardForm, InwardHeader, InwardLine, InwardLookups } from '../model/purchaseFlow.types';
 import { rs } from '../model/purchaseRequest.types';
 import { PurchaseFlowService } from '../service/purchaseFlowService';
@@ -220,7 +220,7 @@ const PurchaseInwardScreen = ({ navigation, route }: ScreenProps<'PurchaseInward
               <IconInput icon="receipt" value={form.billRef} onChangeText={t => set('billRef', t)} placeholder="e.g. DSP/7781" autoCapitalize="characters" invalid={!!err(errors.bill)} />
             </Labeled>
             <Labeled label="Bill date" error={err(errors.billDate)}>
-              <IconInput icon="calendar" value={form.billDate} onChangeText={t => set('billDate', maskDmy(t))} placeholder="DD-MM-YYYY" keyboardType="number-pad" invalid={!!err(errors.billDate)} />
+              <DateBox title="Bill date" value={form.billDate} onChange={v => set('billDate', v)} maxDate={new Date()} invalid={!!err(errors.billDate)} />
             </Labeled>
           </Card>
 
@@ -276,12 +276,12 @@ const PurchaseInwardScreen = ({ navigation, route }: ScreenProps<'PurchaseInward
                 <View style={styles.pair}>
                   <View style={styles.flex}>
                     <Labeled label="MFG date">
-                      <IconInput icon="calendar" value={e.mfg} onChangeText={t => setEntry(i, { mfg: maskDmy(t) })} placeholder="DD-MM-YYYY" keyboardType="number-pad" locked={locked} />
+                      <DateBox title="MFG date" value={e.mfg} onChange={v => setEntry(i, { mfg: v })} maxDate={new Date()} disabled={locked} />
                     </Labeled>
                   </View>
                   <View style={styles.flex}>
                     <Labeled label="Expiry date">
-                      <IconInput icon="calendar" value={e.expiry} onChangeText={t => setEntry(i, { expiry: maskDmy(t) })} placeholder="DD-MM-YYYY" keyboardType="number-pad" locked={locked} />
+                      <DateBox title="Expiry date" value={e.expiry} onChange={v => setEntry(i, { expiry: v })} disabled={locked} />
                     </Labeled>
                   </View>
                 </View>

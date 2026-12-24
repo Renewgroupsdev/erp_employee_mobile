@@ -49,7 +49,9 @@ const PaymentStep = ({ payment, lookups, phone, onChange, errors, sending, onSen
   const advance = num(payment.advance);
   const decide = (decision: Decision) => set({ decision });
 
-  const modeChips = (
+  const modeChips = lookups.paymentModes.length === 0 ? (
+    <Text style={styles.note}>No payment modes were sent by the server.</Text>
+  ) : (
     <View style={styles.modes}>
       {lookups.paymentModes.map(m => {
         const on = m.value === payment.mode;
@@ -88,6 +90,11 @@ const PaymentStep = ({ payment, lookups, phone, onChange, errors, sending, onSen
           <Text style={[styles.th, styles.cSmall]}>Sittings</Text>
           <Text style={[styles.th, styles.cNum]}>Amount</Text>
         </View>
+        {payment.priceLines.length === 0 ? (
+          <View style={[styles.tr, styles.trLine]}>
+            <Text style={[styles.td, styles.cName]}>No treatment added yet. Go back to the Treatment step and save it.</Text>
+          </View>
+        ) : null}
         {payment.priceLines.map((l, i) => (
           <View key={i} style={[styles.tr, styles.trLine]}>
             <Text style={[styles.td, styles.cName, styles.bold]} numberOfLines={2}>{l.treatment}</Text>

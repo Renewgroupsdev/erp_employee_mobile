@@ -46,7 +46,7 @@ const ProfileContent = ({ vm, user }: { vm: ProfileViewModel; user: ProfileUser 
     () => [
       { label: 'Full name', value: show(user.name), field: 'name' },
       { label: 'Gender', value: show(user.gender), field: 'gender' },
-      { label: 'Date of birth', value: formatDate(user.dob), field: 'dob', placeholder: 'YYYY-MM-DD', keyboard: 'numbers-and-punctuation' },
+      { label: 'Date of birth', value: formatDate(user.dob), field: 'dob', placeholder: 'Select date', date: true },
       { label: 'Blood group', value: show(user.blood_group), field: 'blood_group', placeholder: 'e.g. O+' },
     ],
     [user],

@@ -155,6 +155,7 @@ const ClinicalStep = ({ schema, values, onChange, errors, showErrors }: Props) =
 
   return (
     <View style={styles.wrap}>
+      {schema.length === 0 ? <Text style={styles.empty}>No clinical questions were sent by the server. Pull back and reopen, or contact support.</Text> : null}
       {schema
         .filter(s => matches(s.visibleWhen, values))
         .map(s => (
@@ -174,6 +175,7 @@ const ClinicalStep = ({ schema, values, onChange, errors, showErrors }: Props) =
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     wrap: { gap: 18 },
+    empty: { fontSize: 13, color: c.textSecondary, textAlign: 'center', paddingVertical: 24 },
     section: { gap: 12 },
     fields: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 14 },
     full: { width: '100%' },

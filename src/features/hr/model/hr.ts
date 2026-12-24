@@ -62,9 +62,9 @@ export interface EmployeeProfile {
   address: string;
   employmentType: string;
   reportingTo: string;
-  referral: { source: string; referredBy: string; referrerMobile: string };
-  statutory: { pan: string; aadhaar: string; uan: string; bank: string; accountNo: string; ifsc: string };
-  kyc: { name: string; size: string }[];
+  referral?: { source: string; referredBy: string; referrerMobile: string };
+  statutory?: { pan: string; aadhaar: string; uan: string; bank: string; accountNo: string; ifsc: string };
+  kyc?: { name: string; size: string }[];
 }
 
 export type AttendanceStatus = 'Present' | 'Late' | 'Half Day' | 'Absent' | 'On Leave';

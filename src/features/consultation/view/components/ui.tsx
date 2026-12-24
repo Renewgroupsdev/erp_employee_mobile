@@ -1,4 +1,4 @@
-import React, { memo, ReactNode } from 'react';
+import React, { memo, ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 
 import { ThemeColors } from '../../../../core/theme/colors';
@@ -6,6 +6,7 @@ import { useAppThemeContext } from '../../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../../core/theme/useThemedStyles';
 import { ICON_REGISTRY } from '../../../../navigation/dynamic/iconRegistry';
 import { GridIcon } from '../../../../shared/icons/Icons';
+import { DatePickerSheet, dmyToIso, isoToDmy } from '../../../../shared/ui/DatePickerSheet';
 import { ChevronDownIcon } from '../../../leads/view/components/leadIcons';
 import { Option } from '../../model/consultation.types';
 
@@ -78,6 +79,42 @@ export const SelectBox = memo(
         </Text>
         <ChevronDownIcon color={colors.textSecondary} size={16} />
       </Pressable>
+    );
+  },
+);
+
+/**
+ * Date field: tap -> calendar. `format` is how the value is stored in the form:
+ * 'dmy' = DD-MM-YYYY (default), 'iso' = YYYY-MM-DD. Always shown as DD-MM-YYYY.
+ */
+export const DateBox = memo(
+  ({ value, onChange, format = 'dmy', title, placeholder = 'Select date', minDate, maxDate, disabled, invalid, icon = 'calendar' }: {
+    value: string;
+    onChange: (v: string) => void;
+    format?: 'dmy' | 'iso';
+    title?: string;
+    placeholder?: string;
+    minDate?: Date;
+    maxDate?: Date;
+    disabled?: boolean;
+    invalid?: boolean;
+    icon?: string;
+  }) => {
+    const [open, setOpen] = useState(false);
+    const dmy = format === 'iso' ? isoToDmy(value) : value;
+    return (
+      <>
+        <SelectBox value={dmy} placeholder={placeholder} icon={icon} disabled={disabled} invalid={invalid} onPress={() => setOpen(true)} />
+        <DatePickerSheet
+          visible={open}
+          title={title}
+          value={dmy}
+          minDate={minDate}
+          maxDate={maxDate}
+          onSelect={v => onChange(format === 'iso' ? dmyToIso(v) : v)}
+          onClose={() => setOpen(false)}
+        />
+      </>
     );
   },
 );
