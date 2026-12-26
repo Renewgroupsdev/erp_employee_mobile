@@ -11,6 +11,8 @@ import { TurboModuleRegistry } from 'react-native';
 export interface Spec extends TurboModule {
   /** true when a VPN connection is active on the phone */
   isVpnActive(): Promise<boolean>;
+  /** Id of this phone for this app. Same after an update or a new login; changes after a factory reset. Empty = not available. */
+  getDeviceId(): string;
 }
 
 // get (not getEnforcing): a missing native module must not crash the app

@@ -16,11 +16,12 @@ export type RootStackParamList = {
   [Routes.Login]: undefined;
   [Routes.MainTabs]: NavigatorScreenParams<MainTabParamList> | undefined;
   [Routes.Profile]: { userId: string; name: string };
-  [Routes.Notifications]: undefined;
+  /** instant = no slide animation (opened from a push notification) */
+  [Routes.Notifications]: { instant?: boolean } | undefined;
   [Routes.AttendanceHistory]: undefined;
   [Routes.SectionDetail]: { sectionKey: string };
-  /** type = which tab to open first */
-  [Routes.Approvals]: { type?: 'leave' | 'bill' | 'product' } | undefined;
+  /** type = which tab to open first. instant = no slide animation (opened from a push notification) */
+  [Routes.Approvals]: { type?: 'leave' | 'bill' | 'product'; instant?: boolean } | undefined;
   [Routes.Leads]: undefined;
   /** leadId = open that lead (edit); none = add a new lead. readOnly = view only, no Save. */
   [Routes.AddLead]: { leadId?: string; readOnly?: boolean } | undefined;
@@ -58,7 +59,14 @@ export type RootStackParamList = {
   [Routes.CallCenter]: { tab?: string; at?: number } | undefined;
   [Routes.GmailInbox]: undefined;
   [Routes.GmailDetail]: { message: GmailMessage };
+  /** draft = a row of the Drafts folder. Nothing = new email. */
+  [Routes.GmailCompose]: { draft: GmailMessage } | undefined;
   [Routes.QrScanner]: undefined;
+  /** branchId = open that branch (used only when the user may select one). instant = no slide animation (opened from a push notification) */
+  [Routes.Chat]: { branchId?: string; instant?: boolean } | undefined;
+  /** New message: choose a person of this branch */
+  /** Personal chat. me = chat id of the logged-in user, online = known from the Members tab: a push notification has neither */
+  [Routes.ChatPerson]: { me?: string; person: { id: string; name: string; role: string; online?: boolean }; instant?: boolean };
 };
 
 /** Stack screen props: ({ route, navigation }: ScreenProps<'Profile'>) */

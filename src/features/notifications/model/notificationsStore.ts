@@ -1,7 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-import { navigationRef, NavigationService } from '../../../navigation/navigationRef';
-import { Routes } from '../../../navigation/routes';
 import { ManagerNotification } from '../../dashboard/model/dashboard.types';
 
 /**
@@ -31,19 +29,5 @@ export const markNotificationRead = (id: string) =>
 
 export const markAllNotificationsRead = () =>
   setNotifications(notifications.map(n => ({ ...n, read: true })));
-
-/** Tap on a notification: open its screen (if it has one). Read state is set by the service after the API call. */
-export const openNotification = (id: string) => {
-  const target = notifications.find(n => n.id === id);
-  if (target?.approvalType) {
-    const params = { type: target.approvalType };
-    // Replace the Notifications screen, so Back goes to the dashboard (not back to the list)
-    if (navigationRef.getCurrentRoute()?.name === Routes.Notifications) {
-      NavigationService.replace(Routes.Approvals, params);
-    } else {
-      NavigationService.navigate(Routes.Approvals, params);
-    }
-  }
-};
 
 export const useNotificationsStore = () => useSyncExternalStore(subscribe, getSnapshot);

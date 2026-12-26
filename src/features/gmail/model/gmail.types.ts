@@ -1,16 +1,13 @@
-/** Inbox tabs. Each maps to a real Gmail category label (see CATEGORY_LABEL). */
-export type GmailCategory = 'primary' | 'social' | 'promotions';
+/** The folders of the Gmail screen */
+export type GmailFolder = 'primary' | 'starred' | 'drafts' | 'trash';
 
-export const CATEGORY_LABEL: Record<GmailCategory, string> = {
-  primary: 'CATEGORY_PERSONAL',
-  social: 'CATEGORY_SOCIAL',
-  promotions: 'CATEGORY_PROMOTIONS',
-};
+export const FOLDERS: GmailFolder[] = ['primary', 'starred', 'drafts', 'trash'];
 
-export const CATEGORY_TITLE: Record<GmailCategory, string> = {
+export const FOLDER_TITLE: Record<GmailFolder, string> = {
   primary: 'Primary',
-  social: 'Social',
-  promotions: 'Promotions',
+  starred: 'Starred',
+  drafts: 'Drafts',
+  trash: 'Trash',
 };
 
 /** A connected Google account. Profile info only: tokens are never stored by the app. */
@@ -36,9 +33,46 @@ export interface GmailMessage {
   starred: boolean;
   /** multipart/mixed Content-Type = has attachments. Gmail metadata has no exact flag. */
   hasAttachment: boolean;
+  /** Set on rows of the Drafts folder only: the id Gmail needs to change or send the draft */
+  draftId?: string;
 }
 
-/** One page of the inbox */
+/** A file attached to an email that is being written */
+export interface GmailFile {
+  key: string;
+  name: string;
+  mime: string;
+  size: number;
+  /** base64. Missing for a file of a saved draft until it is needed (GmailApi.loadFiles). */
+  data?: string;
+  /** Where Gmail keeps the file of a saved draft */
+  remote?: { messageId: string; attachmentId: string };
+}
+
+/** What the compose screen edits */
+export interface GmailDraftContent {
+  to: string;
+  cc: string;
+  bcc: string;
+  subject: string;
+  body: string;
+  files: GmailFile[];
+  /** Draft of a reply (started in Gmail): kept, so the reply stays in its conversation */
+  threadId?: string;
+  inReplyTo?: string;
+  references?: string;
+}
+
+/** A saved draft, opened */
+export interface GmailDraft extends GmailDraftContent {
+  /**
+   * Has links (a Drive file is a link) or pictures in the text. The app saves plain text and would lose them,
+   * so such a draft is never edited here, only sent as it is.
+   */
+  locked: boolean;
+}
+
+/** One page of a folder */
 export interface GmailPage {
   messages: GmailMessage[];
   nextPageToken: string | null;
@@ -53,6 +87,17 @@ export interface GmailListResponse {
   resultSizeEstimate?: number;
 }
 
+export interface GmailDraftListResponse {
+  drafts?: { id: string; message: { id: string; threadId: string } }[];
+  nextPageToken?: string;
+  resultSizeEstimate?: number;
+}
+
+export interface GmailDraftResponse {
+  id: string;
+  message: GmailMessageResponse;
+}
+
 export interface GmailMessageResponse {
   id: string;
   threadId: string;
@@ -65,7 +110,7 @@ export interface GmailMessageResponse {
 export interface GmailPart {
   mimeType?: string;
   filename?: string;
-  body?: { data?: string };
+  body?: { data?: string; attachmentId?: string; size?: number };
   parts?: GmailPart[];
 }
 

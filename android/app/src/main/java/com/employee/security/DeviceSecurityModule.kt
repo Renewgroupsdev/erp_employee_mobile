@@ -1,15 +1,17 @@
 package com.employee.security
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.provider.Settings
 import com.employee.specs.NativeDeviceSecuritySpec
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import java.net.NetworkInterface
 
 /**
- * Device security checks used by attendance.
+ * Device security checks used by attendance, and the device id sent at login.
  * JS spec: src/core/security/specs/NativeDeviceSecurity.ts
  *
  * Fake GPS is detected in JS from each location reading (`mocked`),
@@ -27,6 +29,10 @@ class DeviceSecurityModule(reactContext: ReactApplicationContext) :
       promise.reject("VPN_CHECK_FAILED", e.message, e)
     }
   }
+
+  @SuppressLint("HardwareIds") // Needed to know which phone a push token belongs to
+  override fun getDeviceId(): String =
+    Settings.Secure.getString(reactApplicationContext.contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
 
   private fun checkVpn(): Boolean {
     val cm =

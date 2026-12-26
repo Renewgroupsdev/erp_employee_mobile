@@ -19,6 +19,7 @@ import { NavPlan } from '../../../navigation/dynamic/navPlan';
 import DashboardBackdrop from '../../dashboard/components/common/DashboardBackdrop';
 import { getSessionUser } from '../../login/model/sessionUser';
 import { AuthService } from '../../login/service/authService';
+import { NotificationFlow } from '../../notifications/service/notificationFlow';
 
 const logo = require('../../../../assets/images/app_logo/brand-logo-renew.png');
 
@@ -89,14 +90,20 @@ const SplashScreen = ({ navigation }: ScreenProps<'Splash'>) => {
     Promise.all([
       AuthService.restoreSession().catch(() => false),
       NavConfigService.load(), // saved tabs + dashboard, so there is no flicker
-      wait(MIN_SPLASH_TIME),
+      // Started by a notification tap: no extra waiting
+      NotificationFlow.startedByTap().then(tapped => (tapped ? undefined : wait(MIN_SPLASH_TIME))),
     ]).then(async ([isLoggedIn]) => {
       if (isLoggedIn) {
         const fresh = await AuthService.bootstrap();
         await NavPlan.refresh(fresh ?? getAccess()).catch(() => undefined);
       }
-      if (active) {
-        navigation.replace(isLoggedIn ? Routes.MainTabs : Routes.Login);
+      if (!active) {
+        return;
+      }
+      if (isLoggedIn) {
+        await NotificationFlow.enterApp();
+      } else {
+        navigation.replace(Routes.Login);
       }
     });
 

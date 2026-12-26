@@ -10,7 +10,14 @@ export interface LoginRequest {
   latitude: number;
   longitude: number;
   server: string;
+  /** Id of this phone. Null when it can't be read. */
+  device_id: string | null;
+  /** Firebase token of this phone: the address for push notifications. Null on iOS or when Firebase gives none. */
+  fcm_token: string | null;
 }
+
+/** What the Login screen fills in. AuthService.login adds the device id and the push token. */
+export type LoginForm = Omit<LoginRequest, 'device_id' | 'fcm_token'>;
 
 export interface AuthBranch {
   id: number;

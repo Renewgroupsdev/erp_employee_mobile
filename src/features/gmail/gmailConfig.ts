@@ -10,8 +10,8 @@
 export const GOOGLE_WEB_CLIENT_ID = '952162833305-8i9ug1jigap6g8ddu4jku220c1fo98mo.apps.googleusercontent.com';
 
 /**
- * gmail.readonly = read inbox. gmail.modify is also requested because Google rejects
- * the star/unstar call (messages.modify) with gmail.readonly alone.
+ * gmail.readonly = read mail. gmail.modify = star, drafts, send, move to trash and back
+ * (everything except deleting mail forever).
  */
 export const GMAIL_SCOPES = [
   'https://www.googleapis.com/auth/gmail.readonly',

@@ -7,16 +7,18 @@ import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { NavigationService } from '../../../navigation/navigationRef';
 import { ScreenProps } from '../../../navigation/types';
+import { AppAlert } from '../../../shared/alert/AppAlert';
 import { AppButton } from '../../../shared/components';
 import { GmailMessageDetail } from '../model/gmail.types';
 import { GmailApi, GmailApiError } from '../service/gmailApi';
+import { GmailChanges } from '../service/gmailChanges';
 import GmailAvatar from './components/GmailAvatar';
-import { BackIcon } from './components/GmailIcons';
+import { BackIcon, TrashIcon } from './components/GmailIcons';
 
 const fullDate = (ms: number) =>
   ms ? new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
 
-/** Opened email: header details + text body */
+/** Opened email: header details + text body. Can be moved to Trash, or out of it. */
 const GmailDetailScreen = ({ route }: ScreenProps<'GmailDetail'>) => {
   const { message } = route.params;
   const { colors } = useAppThemeContext();
@@ -26,6 +28,7 @@ const GmailDetailScreen = ({ route }: ScreenProps<'GmailDetail'>) => {
   const [detail, setDetail] = useState<GmailMessageDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [moving, setMoving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -44,12 +47,37 @@ const GmailDetailScreen = ({ route }: ScreenProps<'GmailDetail'>) => {
   }, [load]);
 
   const m = detail ?? message;
+  const inTrash = message.labelIds.includes('TRASH');
+
+  const move = useCallback(async () => {
+    setMoving(true);
+    try {
+      await (inTrash ? GmailApi.restore(message.id) : GmailApi.trash(message.id));
+      GmailChanges.removed(message.id);
+      NavigationService.goBack();
+    } catch (e) {
+      setMoving(false);
+      AppAlert.show(
+        inTrash ? 'Could not restore' : 'Could not move to Trash',
+        e instanceof Error ? e.message : 'Please try again.',
+      );
+    }
+  }, [inTrash, message.id]);
 
   return (
     <View style={styles.screen}>
       <View style={[styles.bar, { paddingTop: insets.top + 8 }]}>
         <Pressable onPress={() => NavigationService.goBack()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Back" style={styles.back}>
           <BackIcon color={colors.text} />
+        </Pressable>
+        <Pressable
+          onPress={move}
+          disabled={moving}
+          accessibilityRole="button"
+          accessibilityLabel={inTrash ? 'Restore from Trash' : 'Move to Trash'}
+          style={[styles.back, inTrash && styles.restore, moving && styles.dim]}
+        >
+          {inTrash ? <Text style={styles.restoreText}>Restore</Text> : <TrashIcon color={colors.text} />}
         </Pressable>
       </View>
 
@@ -90,8 +118,11 @@ const GmailDetailScreen = ({ route }: ScreenProps<'GmailDetail'>) => {
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.surface },
-    bar: { paddingHorizontal: 8, paddingBottom: 4, backgroundColor: c.surface },
+    bar: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, paddingBottom: 4, backgroundColor: c.surface },
     back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    restore: { width: undefined, paddingHorizontal: 12 },
+    restoreText: { fontSize: 15, fontWeight: '700', color: c.primary },
+    dim: { opacity: 0.4 },
     content: { padding: 16, paddingBottom: 40, gap: 10 },
     subject: { fontSize: 22, fontWeight: '700', color: c.text, lineHeight: 28 },
     sender: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },

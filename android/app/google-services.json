@@ -1,0 +1,69 @@
+{
+  "project_info": {
+    "project_number": "786966762728",
+    "firebase_url": "https://renew-groups-default-rtdb.firebaseio.com",
+    "project_id": "renew-groups",
+    "storage_bucket": "renew-groups.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:786966762728:android:844a13888786449f02255d",
+        "android_client_info": {
+          "package_name": "com.employee"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "786966762728-gh5l04915cqlll7bjfsg5qiis882uk8g.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCVM4bRbV9q0gHr8svClk58JxlppA6iOcw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "786966762728-gh5l04915cqlll7bjfsg5qiis882uk8g.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:786966762728:android:58a47a732ae9930902255d",
+        "android_client_info": {
+          "package_name": "google_services.json"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "786966762728-gh5l04915cqlll7bjfsg5qiis882uk8g.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCVM4bRbV9q0gHr8svClk58JxlppA6iOcw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "786966762728-gh5l04915cqlll7bjfsg5qiis882uk8g.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

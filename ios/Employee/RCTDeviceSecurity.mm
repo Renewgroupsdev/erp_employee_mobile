@@ -1,5 +1,6 @@
 #import "RCTDeviceSecurity.h"
 #import <CFNetwork/CFNetwork.h>
+#import <UIKit/UIKit.h>
 
 /**
  * iOS VPN check: an active VPN adds a tunnel interface
@@ -46,6 +47,11 @@
     }
   }
   resolve(@(vpn));
+}
+
+- (NSString *)getDeviceId
+{
+  return UIDevice.currentDevice.identifierForVendor.UUIDString ?: @"";
 }
 
 @end

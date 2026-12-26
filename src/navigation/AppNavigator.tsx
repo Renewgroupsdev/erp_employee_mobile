@@ -7,6 +7,7 @@ import {
 
 import { useAppThemeContext } from '../core/theme/useAppTheme';
 import { setUnauthorizedHandler } from '../core/api';
+import { PushService } from '../core/push/pushService';
 import { SessionStorage } from '../core/storage/sessionStorage';
 import { RootStackParamList } from './types';
 import { Routes } from './routes';
@@ -15,6 +16,15 @@ import { navigationRef, NavigationService } from './navigationRef';
 import { createNavigationTheme } from './navigationTheme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+/** A screen is fully shown: remove the cover of a tapped notification (does nothing without one) */
+const screenListeners = {
+  transitionEnd: (e: { data: { closing: boolean } }) => {
+    if (!e.data.closing) {
+      PushService.uncover();
+    }
+  },
+};
 
 const AppNavigator = () => {
   const theme = useAppThemeContext();
@@ -51,7 +61,7 @@ const AppNavigator = () => {
 
   return (
     <NavigationContainer ref={navigationRef} theme={navigationTheme}>
-      <Stack.Navigator initialRouteName={Routes.Splash} screenOptions={screenOptions}>
+      <Stack.Navigator initialRouteName={Routes.Splash} screenOptions={screenOptions} screenListeners={screenListeners}>
         {screens.map(({ name, component, options }) => (
           <Stack.Screen key={name} name={name} component={component} options={options} />
         ))}

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ThemeColors } from '../../../../core/theme/colors';
 import useThemedStyles from '../../../../core/theme/useThemedStyles';
 import { GmailMessage } from '../../model/gmail.types';
+import { namesOf } from '../../service/gmailMime';
 import { AttachmentIcon, StarIcon } from './GmailIcons';
 import GmailAvatar from './GmailAvatar';
 
@@ -39,22 +40,29 @@ const GmailEmailItem = ({ message: m, onToggleStar, onOpen }: Props) => {
   const open = useCallback(() => onOpen(m), [onOpen, m]);
   const star = useCallback(() => onToggleStar(m), [onToggleStar, m]);
   const bold = m.unread ? styles.bold : null;
+  // A draft is from the user: show who it goes to
+  const isDraft = m.draftId !== undefined;
+  const person = isDraft ? namesOf(m.to) || '(no recipient)' : m.fromName;
 
   return (
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={`${m.unread ? 'Unread. ' : ''}From ${m.fromName}. ${m.subject}. ${m.snippet}`}
+      accessibilityLabel={`${m.unread ? 'Unread. ' : ''}${isDraft ? 'Draft to' : 'From'} ${person}. ${m.subject}. ${m.snippet}`}
       style={({ pressed }) => [styles.row, m.unread && styles.unreadRow, pressed && styles.pressed]}
     >
-      <GmailAvatar name={m.fromName} seed={m.fromEmail} />
+      <GmailAvatar name={person} seed={isDraft ? m.to : m.fromEmail} />
 
       <View style={styles.body}>
         <View style={styles.line}>
-          <Text style={[styles.sender, bold]} numberOfLines={1}>{m.fromName}</Text>
+          <Text style={[styles.sender, bold]} numberOfLines={1}>{person}</Text>
           <Text style={[styles.date, m.unread && styles.dateUnread]}>{formatMailDate(m.dateMs)}</Text>
         </View>
-        <Text style={styles.email} numberOfLines={1}>{m.fromEmail}</Text>
+        {isDraft ? (
+          <Text style={styles.draft}>Draft</Text>
+        ) : (
+          <Text style={styles.email} numberOfLines={1}>{m.fromEmail}</Text>
+        )}
         <Text style={[styles.subject, bold]} numberOfLines={1}>{m.subject}</Text>
         <View style={styles.line}>
           <Text style={styles.snippet} numberOfLines={1}>{m.snippet}</Text>
@@ -64,15 +72,17 @@ const GmailEmailItem = ({ message: m, onToggleStar, onOpen }: Props) => {
 
       <View style={styles.side}>
         {m.unread ? <View style={styles.dot} accessibilityLabel="Unread" /> : <View style={styles.dotSpace} />}
-        <Pressable
-          onPress={star}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={m.starred ? 'Remove star' : 'Add star'}
-          style={styles.starBtn}
-        >
-          <StarIcon color={m.starred ? STAR : (styles.icon.color as string)} filled={m.starred} size={22} />
-        </Pressable>
+        {isDraft ? null : (
+          <Pressable
+            onPress={star}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={m.starred ? 'Remove star' : 'Add star'}
+            style={styles.starBtn}
+          >
+            <StarIcon color={m.starred ? STAR : (styles.icon.color as string)} filled={m.starred} size={22} />
+          </Pressable>
+        )}
       </View>
     </Pressable>
   );
@@ -98,6 +108,7 @@ const makeStyles = (c: ThemeColors) =>
     date: { fontSize: 12, color: c.textSecondary },
     dateUnread: { color: c.primary, fontWeight: '700' },
     email: { fontSize: 12, color: c.textSecondary },
+    draft: { fontSize: 12, fontWeight: '600', color: c.error },
     subject: { fontSize: 14, color: c.text },
     snippet: { flex: 1, fontSize: 13, color: c.textSecondary },
     icon: { color: c.textSecondary },

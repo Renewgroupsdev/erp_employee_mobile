@@ -11,6 +11,7 @@ import { formatDate, show } from '../model/profileUtils';
 import { ProfileUser } from '../model/profileModel';
 import useProfileViewModel, { ProfileViewModel } from '../viewModel/ProfileViewModel';
 
+import DeviceTokenCard from './components/DeviceTokenCard';
 import InfoCard, { InfoRow } from './components/InfoCard';
 import ProfileHeader from './components/ProfileHeader';
 
@@ -112,6 +113,7 @@ const ProfileContent = ({ vm, user }: { vm: ProfileViewModel; user: ProfileUser 
 
           {/* Read-only sections are hidden while editing to keep the form short */}
           {!editing && <InfoCard title="Work" Icon={BuildingIcon} rows={work} {...shared} />}
+          {__DEV__ && !editing && <DeviceTokenCard />}
         </ScrollView>
 
         {editing && (

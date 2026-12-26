@@ -38,6 +38,13 @@ export const NavigationService = {
     }
   },
 
+  /** Clears history and shows `screen` at once, with `below` under it: Back goes to `below` */
+  resetOver<T extends keyof RootStackParamList>(below: keyof RootStackParamList, screen: T, params?: RootStackParamList[T]) {
+    if (navigationRef.isReady()) {
+      navigationRef.dispatch(CommonActions.reset({ index: 1, routes: [{ name: below }, { name: screen, params }] }));
+    }
+  },
+
   /** Clears history, e.g. after login / logout */
   reset<T extends keyof RootStackParamList>(
     screen: T,

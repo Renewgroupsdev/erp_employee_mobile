@@ -6,24 +6,24 @@ import { NavigationService } from '../../../navigation/navigationRef';
 import { Routes } from '../../../navigation/routes';
 
 import {
-  CATEGORY_LABEL,
   GmailAccount,
-  GmailCategory,
+  GmailFolder,
   GmailMessage,
   GmailPage,
 } from '../model/gmail.types';
 import { GmailApi, GmailApiError } from '../service/gmailApi';
 import { GmailCache } from '../service/gmailCache';
+import { GmailChanges } from '../service/gmailChanges';
 import { GmailAuthError, GoogleAuth } from '../service/googleAuth';
 
 /** Debug log of every Gmail list response (Metro / log-android) */
-const logResponse = (kind: string, cat: GmailCategory, query: string, page: GmailPage, extra = '') => {
+const logResponse = (kind: string, folder: GmailFolder, query: string, page: GmailPage, extra = '') => {
   if (!__DEV__) {
     return;
   }
   const top = page.messages[0];
   console.log(
-    `[gmail] ${kind} | tab=${cat} q="${query}" | rows=${page.messages.length} more=${page.nextPageToken !== null} est=${page.resultSizeEstimate}${extra} | newest: "${top?.subject ?? '-'}" ${top?.dateMs ? new Date(top.dateMs).toLocaleString() : ''}`,
+    `[gmail] ${kind} | folder=${folder} q="${query}" | rows=${page.messages.length} more=${page.nextPageToken !== null} est=${page.resultSizeEstimate}${extra} | newest: "${top?.subject ?? '-'}" ${top?.dateMs ? new Date(top.dateMs).toLocaleString() : ''}`,
   );
 };
 
@@ -39,8 +39,8 @@ const mergeUnique = (current: GmailMessage[], more: GmailMessage[]) => {
 };
 
 /**
- * All Gmail inbox state + actions. The screen only renders this.
- * - request ids drop answers of an old tab / search / account
+ * All state + actions of the Gmail list (every folder). The screen only renders this.
+ * - request ids drop answers of an old folder / search / account
  * - loadingRef blocks duplicate page requests
  */
 export const useGmailInbox = () => {
@@ -50,7 +50,7 @@ export const useGmailInbox = () => {
   const [active, setActive] = useState<GmailAccount | null>(null);
   const [connecting, setConnecting] = useState(false);
 
-  const [category, setCategoryState] = useState<GmailCategory>('primary');
+  const [folder, setFolderState] = useState<GmailFolder>('primary');
   const [search, setSearch] = useState('');
   const [messages, setMessages] = useState<GmailMessage[]>([]);
   const [nextToken, setNextToken] = useState<string | null>(null);
@@ -89,26 +89,28 @@ export const useGmailInbox = () => {
     setError(e instanceof GmailApiError ? e.message : 'Could not load email. Please retry.');
   }, []);
 
-  /** First page (or refresh). cat/query passed in so tab switches use the new value at once. */
+  /** First page (or refresh). rows = what we already have of that folder. next/query passed in so folder switches use the new value at once. */
   const loadFirst = useCallback(
-    async (cat: GmailCategory, query: string, email: string, mode: 'initial' | 'refresh') => {
+    async (next: GmailFolder, query: string, email: string, mode: 'initial' | 'refresh', rows: GmailMessage[]) => {
       const id = ++requestId.current;
       loadingRef.current = true;
       setError(null);
       mode === 'refresh' ? setRefreshing(true) : setLoading(true);
       try {
-        const page = await GmailApi.listInbox({
-          categoryLabel: CATEGORY_LABEL[cat],
+        const page = await GmailApi.list({
+          folder: next,
           search: query,
+          known: new Map(rows.map(m => [m.id, m])),
+          isStale: () => id !== requestId.current || !mounted.current,
         });
         if (id !== requestId.current || !mounted.current) {
           return;
         }
-        logResponse(mode, cat, query, page);
+        logResponse(mode, next, query, page);
         setMessages(mergeUnique([], page.messages));
         setNextToken(page.nextPageToken);
         if (!query) {
-          GmailCache.write(email, cat, page.messages);
+          GmailCache.write(email, next, page.messages);
         }
       } catch (e) {
         if (id === requestId.current && mounted.current) {
@@ -125,20 +127,19 @@ export const useGmailInbox = () => {
     [handleError],
   );
 
-  /** Switch tab / search / account: show cached first page (tabs only), then load fresh */
+  /** Switch folder / search / account: show cached first page (folders only), then load fresh */
   const reset = useCallback(
-    async (cat: GmailCategory, query: string, account: GmailAccount) => {
-      requestId.current += 1;
-      loadingRef.current = false;
+    async (next: GmailFolder, query: string, account: GmailAccount) => {
+      const id = ++requestId.current;
+      loadingRef.current = true; // keeps the new-mail check from loading the same page meanwhile
       setMessages([]);
       setNextToken(null);
-      if (!query) {
-        const cached = await GmailCache.read(account.email, cat);
-        if (cached.length && mounted.current) {
-          setMessages(cached);
-        }
+      const cached = query ? [] : await GmailCache.read(account.email, next);
+      if (id !== requestId.current || !mounted.current) {
+        return; // another folder was opened while reading
       }
-      loadFirst(cat, query, account.email, 'initial');
+      setMessages(cached);
+      loadFirst(next, query, account.email, 'initial', cached);
     },
     [loadFirst],
   );
@@ -150,7 +151,7 @@ export const useGmailInbox = () => {
       setPhase('ready');
       setAuthMessage(null);
       setSearch('');
-      setCategoryState('primary');
+      setFolderState('primary');
       reset('primary', '', account);
     },
     [reset],
@@ -220,15 +221,15 @@ export const useGmailInbox = () => {
     setPhase('signedOut');
   }, [active]);
 
-  const setCategory = useCallback(
-    (cat: GmailCategory) => {
-      if (cat === category || !active) {
+  const setFolder = useCallback(
+    (next: GmailFolder) => {
+      if (next === folder || !active) {
         return;
       }
-      setCategoryState(cat);
-      reset(cat, '', active);
+      setFolderState(next);
+      reset(next, '', active);
     },
-    [active, category, reset],
+    [active, folder, reset],
   );
 
   const submitSearch = useCallback(
@@ -238,9 +239,9 @@ export const useGmailInbox = () => {
       }
       const q = text.trim();
       setSearch(q);
-      reset(category, q, active);
+      reset(folder, q, active);
     },
-    [active, category, reset],
+    [active, folder, reset],
   );
 
   const clearSearch = useCallback(() => submitSearch(''), [submitSearch]);
@@ -249,8 +250,8 @@ export const useGmailInbox = () => {
     if (!active || loadingRef.current) {
       return;
     }
-    loadFirst(category, search, active.email, 'refresh');
-  }, [active, category, search, loadFirst]);
+    loadFirst(folder, search, active.email, 'refresh', messagesRef.current);
+  }, [active, folder, search, loadFirst]);
 
   const loadMore = useCallback(async () => {
     const token = tokenRef.current;
@@ -261,15 +262,16 @@ export const useGmailInbox = () => {
     loadingRef.current = true;
     setLoadingMore(true);
     try {
-      const page = await GmailApi.listInbox({
+      const page = await GmailApi.list({
         pageToken: token,
-        categoryLabel: CATEGORY_LABEL[category],
+        isStale: () => id !== requestId.current || !mounted.current,
+        folder,
         search,
       });
       if (id !== requestId.current || !mounted.current) {
         return;
       }
-      logResponse('load-more', category, search, page);
+      logResponse('load-more', folder, search, page);
       setMessages(cur => mergeUnique(cur, page.messages));
       setNextToken(page.nextPageToken);
     } catch (e) {
@@ -282,7 +284,7 @@ export const useGmailInbox = () => {
         setLoadingMore(false);
       }
     }
-  }, [active, category, search, handleError]);
+  }, [active, folder, search, handleError]);
 
   /** Star/unstar: update the row now, undo it if Gmail rejects the change */
   const toggleStar = useCallback(
@@ -317,8 +319,17 @@ export const useGmailInbox = () => {
 
   const dismissError = useCallback(() => setError(null), []);
 
-  /** Open the mail: show it, and mark it read (row updates at once, undone if Gmail refuses) */
+  const compose = useCallback(() => NavigationService.navigate(Routes.GmailCompose), []);
+
+  // Sent, deleted, trashed or restored on another screen: the row goes away at once
+  useEffect(() => GmailChanges.onRemoved(id => setMessages(cur => cur.filter(m => m.id !== id))), []);
+
+  /** Open the mail: show it, and mark it read (row updates at once, undone if Gmail refuses). A draft opens for editing. */
   const openMessage = useCallback((message: GmailMessage) => {
+    if (message.draftId) {
+      NavigationService.navigate(Routes.GmailCompose, { draft: message });
+      return;
+    }
     NavigationService.navigate(Routes.GmailDetail, { message });
     if (!message.unread) {
       return;
@@ -343,6 +354,7 @@ export const useGmailInbox = () => {
 
   /**
    * Quiet check for new mail: fetch page 1 and put new / changed rows at the top.
+   * Rows as new as page 1 that are not in it any more were moved or deleted: they go away.
    * No spinner, no error, scroll position and older pages stay.
    */
   const silentRefresh = useCallback(async () => {
@@ -352,22 +364,27 @@ export const useGmailInbox = () => {
     silentRef.current = true;
     const id = requestId.current;
     try {
-      const page = await GmailApi.listInbox({
-        categoryLabel: CATEGORY_LABEL[category],
+      const page = await GmailApi.list({
+        folder,
         search,
         known: new Map(messagesRef.current.map(m => [m.id, m])),
+        isStale: () => id !== requestId.current || !mounted.current,
       });
       if (id !== requestId.current || !mounted.current || loadingRef.current) {
         return;
       }
       const had = new Set(messagesRef.current.map(m => m.id));
-      logResponse('auto-check', category, search, page, ` new=${page.messages.filter(m => !had.has(m.id)).length}`);
+      logResponse('auto-check', folder, search, page, ` new=${page.messages.filter(m => !had.has(m.id)).length}`);
       setMessages(cur => {
         const fresh = new Set(page.messages.map(m => m.id));
-        return [...page.messages, ...cur.filter(m => !fresh.has(m.id))];
+        if (!page.nextPageToken) {
+          return page.messages; // page 1 is the whole folder
+        }
+        const oldest = Math.min(...page.messages.map(m => m.dateMs));
+        return [...page.messages, ...cur.filter(m => !fresh.has(m.id) && m.dateMs < oldest)];
       });
       if (!search) {
-        GmailCache.write(active.email, category, page.messages);
+        GmailCache.write(active.email, folder, page.messages);
       }
     } catch (e) {
       // quiet. Rate limit: stop checking for a minute
@@ -377,7 +394,7 @@ export const useGmailInbox = () => {
     } finally {
       silentRef.current = false;
     }
-  }, [active, category, search]);
+  }, [active, folder, search]);
 
   // New-mail check: every 60 s while this screen is open and the app is in front,
   // and right when the user comes back to the screen / the app.
@@ -407,7 +424,7 @@ export const useGmailInbox = () => {
     accounts,
     active,
     connecting,
-    category,
+    folder,
     search,
     messages,
     hasMore: nextToken !== null,
@@ -419,13 +436,14 @@ export const useGmailInbox = () => {
     addAccount,
     switchAccount,
     disconnect,
-    setCategory,
+    setFolder,
     submitSearch,
     clearSearch,
     refresh,
     loadMore,
     toggleStar,
     openMessage,
+    compose,
     dismissError,
   };
 };

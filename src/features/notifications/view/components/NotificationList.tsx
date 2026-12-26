@@ -6,6 +6,7 @@ import useAppTheme from '../../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../../core/theme/useThemedStyles';
 import { BellIcon, ChevronRightIcon } from '../../../../shared/icons/Icons';
 import { ManagerNotification } from '../../../dashboard/model/dashboard.types';
+import { parseRow } from '../../model/notificationTarget';
 
 interface Props {
   notifications: ManagerNotification[];
@@ -71,7 +72,7 @@ const NotificationList = ({
               <Text style={styles.time}>{n.time}</Text>
             </View>
             {!n.read && <View style={styles.dot} />}
-            {n.approvalType && (
+            {parseRow(n).flag !== 'notification' && (
               <ChevronRightIcon color={colors.textSecondary} size={16} strokeWidth={2.2} />
             )}
           </Pressable>

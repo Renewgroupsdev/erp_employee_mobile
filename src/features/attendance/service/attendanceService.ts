@@ -77,11 +77,6 @@ const fromApi = (e: ApiEvent): AttendanceEvent => ({
   place: e.place ? { name: e.place.name, fullAddress: e.place.address } : null,
 });
 
-const coordsOf = (e: AttendanceEvent): Partial<Coordinates> | null =>
-  e.latitude !== null && e.longitude !== null
-    ? { latitude: e.latitude, longitude: e.longitude, accuracy: e.accuracy ?? undefined, mocked: e.mocked }
-    : null;
-
 /** attendance/today answer (keys already camelCase). check_in / check_out can be a time string or an object. */
 interface ApiToday {
   marked?: boolean;
@@ -130,8 +125,19 @@ const toMs = (v: unknown): number | null => {
 const isSameDay = (ms: number) => new Date(ms).toDateString() === new Date().toDateString();
 
 /**
+ * Today's check-in and check-out time. checkInMs null = not marked today.
+ * A check-out older than the check-in belongs to an earlier session (checked out, logged in and checked in again): ignored.
+ */
+const readToday = (today: ApiToday | null) => {
+  const inMs = toMs(today?.checkIn) ?? toMs(today?.at);
+  const outMs = toMs(today?.checkOut);
+  const checkInMs = today?.marked === true && inMs !== null && isSameDay(inMs) ? inMs : null;
+  return { checkInMs, checkOutMs: outMs !== null && checkInMs !== null && outMs < checkInMs ? null : outMs };
+};
+
+/**
  * Attendance actions.
- * (Doesn't import AuthService, so AuthService can call recordLogout safely.)
+ * (Doesn't import AuthService, so AuthService can call checkOutForLogout safely.)
  */
 export const AttendanceService = {
   /**
@@ -246,12 +252,10 @@ export const AttendanceService = {
 
     const today = raw && typeof raw === 'object' ? raw : null;
     const inObj = today && typeof today.checkIn === 'object' && today.checkIn ? today.checkIn : null;
-    const checkInMs = toMs(today?.checkIn) ?? toMs(today?.at);
-    const checkOutMs = toMs(today?.checkOut);
-    const marked = today?.marked === true && checkInMs !== null && isSameDay(checkInMs);
+    const { checkInMs, checkOutMs } = readToday(today);
 
     let event: AttendanceEvent | null = null;
-    if (marked && checkInMs !== null) {
+    if (checkInMs !== null) {
       const prev = AttendanceStore.get().active;
       const lat = inObj?.latitude ?? today?.latitude ?? prev?.latitude ?? null;
       const lng = inObj?.longitude ?? today?.longitude ?? prev?.longitude ?? null;
@@ -305,11 +309,29 @@ export const AttendanceService = {
     return undefined;
   },
 
-  /** Called by AuthService.logout */
-  async recordLogout(type: 'logout' | 'auto_logout') {
-    const event = await AttendanceStore.endSession(type);
-    // POST attendance/check-out, no photo (auto logout and plain logout never open the camera). Never blocks logout.
-    apiPost(ENDPOINTS.ATTENDANCE_CHECK_OUT, toBody(coordsOf(event))).catch(() => undefined);
+  /**
+   * Called by AuthService.logout BEFORE auth/logout (the token must still be valid).
+   * Attendance open: POST attendance/check-out without a photo, and wait for the answer. Not open: nothing is sent,
+   * so an earlier check-out time is never overwritten. Throws when the server did not accept the check-out.
+   */
+  async checkOutForLogout() {
+    await AttendanceStore.load();
+    // Not open on this phone: the Attendance tab may not have been opened since login, so ask the server
+    const open = AttendanceStore.get().active !== null || (await AttendanceService.isOpenOnServer());
+    if (open) {
+      await apiPost(ENDPOINTS.ATTENDANCE_CHECK_OUT, toBody(AttendanceStore.lastPosition()));
+      await AttendanceStore.closeActive();
+    }
+  },
+
+  /** Checked in today and not checked out yet? False when the server can't be asked. */
+  async isOpenOnServer(): Promise<boolean> {
+    try {
+      const { checkInMs, checkOutMs } = readToday(await apiGet<ApiToday | null>(ENDPOINTS.ATTENDANCE_TODAY));
+      return checkInMs !== null && checkOutMs === null;
+    } catch {
+      return false;
+    }
   },
 
   /**

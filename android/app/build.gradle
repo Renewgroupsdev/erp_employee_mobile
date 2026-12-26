@@ -1,6 +1,10 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+// Firebase: reads android/app/google-services.json. Skipped while the file is missing, so the build does not fail.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+}
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -111,6 +115,14 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+
+    // Firebase: the BoM sets the version of every Firebase library
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    // runtimeOnly: Analytics collects by itself and app code never calls it. It is built with a newer Kotlin than
+    // this project's compiler can read, so "implementation" breaks compileDebugKotlin.
+    runtimeOnly("com.google.firebase:firebase-analytics")
+    // PushMessagingService.kt extends its service
+    implementation("com.google.firebase:firebase-messaging")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

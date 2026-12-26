@@ -38,6 +38,15 @@ export const DeviceSecurity = {
     }
   },
 
+  /** Id of this phone, or null when it can't be read (module missing / error) */
+  getDeviceId(): string | null {
+    try {
+      return NativeDeviceSecurity?.getDeviceId() || null;
+    } catch {
+      return null;
+    }
+  },
+
   /**
    * Problems that block attendance.
    * mocked = from the GPS reading (Coordinates.mocked)

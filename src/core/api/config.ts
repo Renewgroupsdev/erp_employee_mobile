@@ -46,6 +46,16 @@ export class Endpoints {
   static approvalApprove = (id: string | number) => `approvals/${id}/approve`; // POST
   static approvalReject = (id: string | number) => `approvals/${id}/reject`; //   POST
 
+  /* ---------- Chat (contract: docs/CHAT_API.md) ---------- */
+  static readonly CHAT_HOME = 'chat/home'; //                     GET
+  static chatMembers = (branchId: string) => `chat/branches/${branchId}/members`; //    GET
+  static chatTaggable = (branchId: string) => `chat/branches/${branchId}/taggable`; //  GET
+  static chatMemberPin = (personId: string) => `chat/members/${personId}/pin`; //       PUT
+  /** kind: branch | person | all (id = all) */
+  static chatMessages = (kind: string, id: string) => `chat/threads/${kind}/${id}/messages`; // GET ?before=&limit= | POST
+  static chatMessage = (kind: string, id: string, messageId: string) => `chat/threads/${kind}/${id}/messages/${messageId}`; // PATCH | DELETE
+  static chatMessagePin = (kind: string, id: string, messageId: string) => `chat/threads/${kind}/${id}/messages/${messageId}/pin`; // PUT
+
   static readonly LEAD_FORM = 'leads/form'; //                    GET ?id=
   static readonly APPOINTMENT_FORM = 'appointments/form'; //      GET ?id= (lookups + saved values)
   static readonly APPOINTMENT_LOOKUP = 'appointments/lookup'; //  GET ?phone= (returning visitor)

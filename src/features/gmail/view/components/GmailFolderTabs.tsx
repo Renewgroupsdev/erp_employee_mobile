@@ -3,20 +3,18 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ThemeColors } from '../../../../core/theme/colors';
 import useThemedStyles from '../../../../core/theme/useThemedStyles';
-import { CATEGORY_TITLE, GmailCategory } from '../../model/gmail.types';
-
-const TABS: GmailCategory[] = ['primary', 'social', 'promotions'];
+import { FOLDERS, FOLDER_TITLE, GmailFolder } from '../../model/gmail.types';
 
 interface Props {
-  value: GmailCategory;
-  onChange: (c: GmailCategory) => void;
+  value: GmailFolder;
+  onChange: (f: GmailFolder) => void;
 }
 
-const GmailCategoryTabs = ({ value, onChange }: Props) => {
+const GmailFolderTabs = ({ value, onChange }: Props) => {
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.row} accessibilityRole="tablist">
-      {TABS.map(tab => {
+      {FOLDERS.map(tab => {
         const on = tab === value;
         return (
           <Pressable
@@ -26,7 +24,7 @@ const GmailCategoryTabs = ({ value, onChange }: Props) => {
             accessibilityState={{ selected: on }}
             style={[styles.tab, on && styles.tabOn]}
           >
-            <Text style={[styles.label, on && styles.labelOn]}>{CATEGORY_TITLE[tab]}</Text>
+            <Text style={[styles.label, on && styles.labelOn]}>{FOLDER_TITLE[tab]}</Text>
           </Pressable>
         );
       })}
@@ -58,4 +56,4 @@ const makeStyles = (c: ThemeColors) =>
     labelOn: { color: c.buttonText },
   });
 
-export default memo(GmailCategoryTabs);
+export default memo(GmailFolderTabs);

@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { AppAlert } from '../../../shared/alert';
@@ -28,6 +28,11 @@ const ApprovalsScreen = ({ route }: ScreenProps<'Approvals'>) => {
   const all = useApprovalsStore();
   const [filter, setFilter] = useState<Filter>(route.params?.type ?? 'all');
   const [showDone, setShowDone] = useState(false);
+  // Opened again while already on screen (e.g. an approval notification): show its tab
+  useEffect(() => {
+    setFilter(route.params?.type ?? 'all');
+    setShowDone(false);
+  }, [route.params]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);

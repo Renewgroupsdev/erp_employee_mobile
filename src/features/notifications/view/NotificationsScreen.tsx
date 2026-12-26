@@ -7,7 +7,9 @@ import { useApi } from '../../../core/hooks/useApi';
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
-import { openNotification, useNotificationsStore } from '../model/notificationsStore';
+import { parseRow } from '../model/notificationTarget';
+import { useNotificationsStore } from '../model/notificationsStore';
+import { NotificationFlow } from '../service/notificationFlow';
 import { NotificationsService } from '../service/notificationsService';
 
 import NotificationList from './components/NotificationList';
@@ -33,10 +35,14 @@ const NotificationsScreen = () => {
   }, [load]);
 
   const onPressItem = useCallback((id: string) => {
+    const row = notifications.find(n => n.id === id);
     // service updates the store only after the API call succeeds
     NotificationsService.markRead(id).catch(() => undefined);
-    openNotification(id);
-  }, []);
+    const info = row && parseRow(row);
+    if (info && info.flag !== 'notification') {
+      NotificationFlow.open(info);
+    }
+  }, [notifications]);
 
   const onMarkAllRead = useCallback(() => {
     NotificationsService.markAllRead().catch(() => undefined);

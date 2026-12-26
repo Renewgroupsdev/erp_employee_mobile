@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { GmailMessage } from '../model/gmail.types';
+import { FOLDERS, GmailMessage } from '../model/gmail.types';
 
-/** First page of each tab, per account: shown instantly while fresh data loads. */
+/** First page of each folder, per account: shown instantly while fresh data loads. */
 const key = (email: string, tab: string) => `gmail.cache.${email}.${tab}`;
 
 export const GmailCache = {
@@ -19,7 +19,8 @@ export const GmailCache = {
   },
   async clear(email: string) {
     await Promise.all(
-      ['primary', 'social', 'promotions'].map(t => AsyncStorage.removeItem(key(email, t))),
+      // social, promotions: folders of older app versions
+      [...FOLDERS, 'social', 'promotions'].map(t => AsyncStorage.removeItem(key(email, t))),
     ).catch(() => undefined);
   },
 };

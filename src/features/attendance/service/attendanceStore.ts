@@ -2,14 +2,12 @@ import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { ATTENDANCE_CONFIG } from '../../../core/constants/appConstants';
-import type { PlaceInfo } from '../../../core/location';
+import type { Coordinates, PlaceInfo } from '../../../core/location';
 import {
   AttendanceEvent,
-  AttendanceEventType,
   AttendanceState,
   GeofenceState,
 } from '../model/attendance.types';
-import { createEvent } from '../model/attendance.utils';
 
 const STORAGE_KEY = '@attendance/state';
 
@@ -158,22 +156,29 @@ export const AttendanceStore = {
     update({ geofence: { ...state.geofence, ...patch } }, false);
   },
 
-  /**
-   * Logout: closes today's attendance. Returns a transient event (last known
-   * position) used only for the check-out request; not stored in history.
-   */
-  async endSession(type: Extract<AttendanceEventType, 'logout' | 'auto_logout'>) {
-    await AttendanceStore.load();
+  /** Last known position: the newest GPS reading, else the spot where attendance was marked */
+  lastPosition(): Partial<Coordinates> | null {
     const { active, geofence } = state;
-    const coords =
-      geofence.lastFix ??
-      (active && active.latitude !== null && active.longitude !== null
-        ? { latitude: active.latitude, longitude: active.longitude, accuracy: active.accuracy ?? 0 }
-        : null);
+    if (geofence.lastFix) {
+      return geofence.lastFix;
+    }
+    return active && active.latitude !== null && active.longitude !== null
+      ? { latitude: active.latitude, longitude: active.longitude, accuracy: active.accuracy ?? 0 }
+      : null;
+  },
 
-    const event = createEvent(type, coords, geofence.lastFix ? null : active?.place ?? null);
-    update({ active: null, geofence: EMPTY_GEOFENCE });
-    return event;
+  /** Logout: forgets everything of this user, so the next login starts clean */
+  async reset() {
+    await AttendanceStore.load();
+    update({
+      active: null,
+      history: [],
+      geofence: EMPTY_GEOFENCE,
+      reference: null,
+      radiusM: null,
+      workedMinutes: 0,
+      checkOutAt: null,
+    });
   },
 };
 

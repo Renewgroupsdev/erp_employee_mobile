@@ -48,6 +48,13 @@ export interface ManagerNotification {
   read: boolean;
   /** Set = tapping opens the Approvals screen on that tab */
   approvalType?: 'leave' | 'bill' | 'product';
+  /** What a tap opens, the same fields as in a push message (docs/PUSH_NOTIFICATIONS.md). Not set = only marked as read. */
+  type?: string;
+  chatType?: string;
+  branchId?: string | number;
+  senderId?: string | number;
+  senderName?: string;
+  senderRole?: string;
 }
 
 /** Today's numbers for the branch (replace with your API response) */

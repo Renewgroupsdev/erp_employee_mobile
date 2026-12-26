@@ -65,7 +65,7 @@ export const useRangeMonitor = () => {
     loggingOutRef.current = true;
     const wasMock = AttendanceStore.get().geofence.mockDetected; // read before logout clears it
     try {
-      await AuthService.logout({ reason });
+      await AuthService.logout();
     } finally {
       loggingOutRef.current = false;
       NavigationService.reset(Routes.Login);

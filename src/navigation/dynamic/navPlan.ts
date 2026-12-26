@@ -1,9 +1,8 @@
+import { NotificationFlow } from '../../features/notifications/service/notificationFlow';
 import { AccessData, accessAllows } from '../../core/access/accessStore';
 import { AppNavConfig, TabItemConfig } from './navConfig.types';
 import { DEFAULT_NAV_CONFIG, TAB_ATTENDANCE, TAB_HOME, TAB_PROFILE } from './navConfigPresets';
 import { NavConfigService } from './navConfigStore';
-import { NavigationService } from '../navigationRef';
-import { Routes } from '../routes';
 
 /** There is one dashboard: whatever the server or the device saved, the dashboard id is fixed */
 const withDashboard = (config?: Partial<AppNavConfig> | null): Partial<AppNavConfig> => ({
@@ -47,7 +46,7 @@ export const NavPlan = {
    */
   async open(serverNavConfig?: Partial<AppNavConfig> | null, access?: AccessData | null) {
     await NavConfigService.set(withDashboard(serverNavConfig ?? navFromAccess(access)));
-    NavigationService.reset(Routes.MainTabs);
+    await NotificationFlow.enterApp();
   },
 
   /** After the session was restored from storage (Splash): re-check the saved config. */

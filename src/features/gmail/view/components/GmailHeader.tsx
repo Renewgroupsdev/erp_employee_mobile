@@ -11,6 +11,7 @@ import GmailAvatar from './GmailAvatar';
 import { BackIcon } from './GmailIcons';
 
 interface Props {
+  title: string;
   account: GmailAccount | null;
   /** applied search text ('' = none) */
   search: string;
@@ -22,7 +23,7 @@ interface Props {
   onAccount: () => void;
 }
 
-const GmailHeader = ({ account, search, refreshing, onBack, onSearch, onClearSearch, onRefresh, onAccount }: Props) => {
+const GmailHeader = ({ title, account, search, refreshing, onBack, onSearch, onClearSearch, onRefresh, onAccount }: Props) => {
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [searching, setSearching] = useState(search.length > 0);
@@ -77,7 +78,7 @@ const GmailHeader = ({ account, search, refreshing, onBack, onSearch, onClearSea
           </View>
         ) : (
           <>
-            <Text style={styles.title}>Inbox</Text>
+            <Text style={styles.title}>{title}</Text>
             <Pressable onPress={() => setSearching(true)} accessibilityRole="button" accessibilityLabel="Search mail" style={styles.btn}>
               <SearchIcon color={iconColor} size={22} />
             </Pressable>

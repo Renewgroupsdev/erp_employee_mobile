@@ -38,6 +38,9 @@ import BranchDetailScreen from '../features/branch/view/BranchDetailScreen';
 import CallCenterScreen from '../features/callcenter/view/CallCenterScreen';
 import EmployeeDetailScreen from '../features/hr/view/EmployeeDetailScreen';
 import QrScannerScreen from '../features/qrscanner/view/QrScannerScreen';
+import ChatScreen from '../features/chat/view/ChatScreen';
+import ChatPersonScreen from '../features/chat/view/ChatPersonScreen';
+import GmailComposeScreen from '../features/gmail/view/GmailComposeScreen';
 import GmailDetailScreen from '../features/gmail/view/GmailDetailScreen';
 import GmailInboxScreen from '../features/gmail/view/GmailInboxScreen';
 import TreatmentsScreen from '../features/treatments/view/TreatmentsScreen';
@@ -48,9 +51,15 @@ type ScreenConfig = {
   [K in keyof RootStackParamList]: {
     name: K;
     component: ComponentType<any>;
-    options?: NativeStackNavigationOptions;
+    options?: NativeStackNavigationOptions | ((p: { route: { params?: object } }) => NativeStackNavigationOptions);
   };
 }[keyof RootStackParamList];
+
+/** Screens a push notification can open: no slide animation when it did, so the screen shows at once */
+const pushScreen =
+  (title: string) =>
+  ({ route }: { route: { params?: object } }): NativeStackNavigationOptions =>
+    (route.params as { instant?: boolean } | undefined)?.instant ? { title, animation: 'none' } : { title };
 
 /**
  * ROOT STACK REGISTRY
@@ -81,7 +90,7 @@ export const screens: ScreenConfig[] = [
   {
     name: Routes.Notifications,
     component: NotificationsScreen,
-    options: { title: 'Notifications' },
+    options: pushScreen('Notifications'),
   },
   {
     name: Routes.AttendanceHistory,
@@ -96,7 +105,7 @@ export const screens: ScreenConfig[] = [
   {
     name: Routes.Approvals,
     component: ApprovalsScreen,
-    options: { title: 'Approvals' },
+    options: pushScreen('Approvals'),
   },
   {
     name: Routes.Leads,
@@ -227,6 +236,22 @@ export const screens: ScreenConfig[] = [
     name: Routes.GmailDetail,
     component: GmailDetailScreen,
     options: { headerShown: false },
+  },
+  {
+    name: Routes.GmailCompose,
+    component: GmailComposeScreen,
+    options: { headerShown: false },
+  },
+  {
+    name: Routes.Chat,
+    component: ChatScreen,
+    // Draws its own blue header with a close button
+    options: p => ({ ...pushScreen('Chat')(p), headerShown: false }),
+  },
+  {
+    name: Routes.ChatPerson,
+    component: ChatPersonScreen,
+    options: p => ({ ...pushScreen('Personal chat')(p), headerShown: false }),
   },
   {
     name: Routes.QrScanner,

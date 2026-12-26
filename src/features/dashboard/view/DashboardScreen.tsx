@@ -1,10 +1,13 @@
 import React, { memo, useCallback, useRef } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
+import { useCan } from '../../../core/access/accessStore';
 import { ThemeColors } from '../../../core/theme/colors';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { NavigationService } from '../../../navigation/navigationRef';
 import { Routes } from '../../../navigation/routes';
+import { CHAT_AVAILABLE, CHAT_USES_MOCK } from '../../chat/service/chatService';
+import ChatFab, { CHAT_FAB_SPACE } from '../../chat/view/components/ChatFab';
 import { getModule, HOME_KEY } from '../../modules/model/modules';
 import DashboardBackdrop from '../components/common/DashboardBackdrop';
 import { AppAlert } from '../../../shared/alert';
@@ -56,6 +59,11 @@ const DashboardScreen = ({ config }: Props) => {
 
   const openGmail = useCallback(() => NavigationService.navigate(Routes.GmailInbox), []);
 
+  const openChat = useCallback(() => NavigationService.navigate(Routes.Chat), []);
+  // The backend does not send this permission yet, so it is not asked for while chat uses test data
+  const mayChat = useCan('chat.view');
+  const showChat = CHAT_AVAILABLE && (CHAT_USES_MOCK || mayChat);
+
   const onMenuClosed = useCallback(() => {
     const go = pending.current;
     pending.current = null;
@@ -84,13 +92,15 @@ const DashboardScreen = ({ config }: Props) => {
           {/* Grid area = space left above the tab bar; only this scrolls */}
           <ScrollView
             style={styles.gridArea}
-            contentContainerStyle={styles.grid}
+            contentContainerStyle={[styles.grid, showChat && styles.fabSpace]}
             showsVerticalScrollIndicator={false}
             refreshControl={<RefreshControl refreshing={vm.loading} onRefresh={vm.reload} />}
           >
             <DashboardRenderer placement="scroll" />
           </ScrollView>
         </View>
+
+        {showChat ? <ChatFab onPress={openChat} /> : null}
 
         {/* Drawer */}
         <SideMenu
@@ -135,6 +145,7 @@ const makeStyles = (c: ThemeColors) =>
       paddingTop: 4,
       paddingBottom: 14,
     },
+    fabSpace: { paddingBottom: CHAT_FAB_SPACE },
   });
 
 export default memo(DashboardScreen);

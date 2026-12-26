@@ -1,19 +1,42 @@
 import { clearAccess, normalizeAccess, setAccess } from '../../../core/access/accessStore';
 import { Api, ENDPOINTS, TokenStorage } from '../../../core/api';
 import { clearSources } from '../../dashboard/model/sourceStore';
+import { PushService } from '../../../core/push/pushService';
+import { DeviceSecurity } from '../../../core/security/deviceSecurity';
 import { SessionStorage } from '../../../core/storage/sessionStorage';
 import { NavConfigService } from '../../../navigation/dynamic/navConfigStore';
 import { AttendanceService } from '../../attendance/service/attendanceService';
-import { AuthUser, LoginRequest, LoginResponse, LoginSession } from '../model/auth.types';
+import { AttendanceStore } from '../../attendance/service/attendanceStore';
+import { AuthUser, LoginForm, LoginRequest, LoginResponse, LoginSession } from '../model/auth.types';
 import { setSessionUser } from '../model/sessionUser';
 
 const isFalse = (value: unknown) =>
   value === false || value === 0 || value === 'false' || value === '0';
 
+/** Login must work without push: gives up after this time (no Google services, slow network) */
+const PUSH_TOKEN_WAIT_MS = 5000;
+
+const pushToken = (): Promise<string | null> =>
+  new Promise(resolve => {
+    const timer = setTimeout(() => resolve(null), PUSH_TOKEN_WAIT_MS);
+    PushService.getDeviceToken()
+      .catch(() => null)
+      .then(token => {
+        clearTimeout(timer);
+        resolve(token);
+      });
+  });
+
 export const AuthService = {
   /** signal first, so it works directly with useApi() */
-  login: (signal: AbortSignal | undefined, body: LoginRequest) =>
-    Api.post<LoginResponse, LoginRequest>(ENDPOINTS.LOGIN, body, { signal }),
+  login: async (signal: AbortSignal | undefined, form: LoginForm) => {
+    const body: LoginRequest = {
+      ...form,
+      device_id: DeviceSecurity.getDeviceId(),
+      fcm_token: await pushToken(),
+    };
+    return Api.post<LoginResponse, LoginRequest>(ENDPOINTS.LOGIN, body, { signal });
+  },
 
   /**
    * Reads token, role and navConfig from your login response.
@@ -139,16 +162,27 @@ export const AuthService = {
     return Boolean(token);
   },
 
-  /** reason 'auto_logout' = user left the allowed attendance range */
-  async logout({ reason = 'logout' }: { reason?: 'logout' | 'auto_logout' } = {}) {
-    // Close today's attendance + add a row to the login history (never blocks logout)
-    await AttendanceService.recordLogout(reason).catch(() => undefined);
+  /**
+   * Checks out first (when attendance is open), then logs out.
+   * mustCheckOut: throws and stays logged in when the check-out fails. Otherwise (auto logout) a failure never blocks logout.
+   */
+  async logout({ mustCheckOut = false }: { mustCheckOut?: boolean } = {}) {
+    // Must finish before auth/logout: after that the token is no longer valid
+    try {
+      await AttendanceService.checkOutForLogout();
+    } catch (e) {
+      // 401 = the session is already over, so staying logged in would not help
+      if (mustCheckOut && (e as { type?: string })?.type !== 'unauthorized') {
+        throw e;
+      }
+    }
 
     // Tell the server (ignore failure, user is logging out anyway)
     await Api.post(ENDPOINTS.LOGOUT).catch(() => undefined);
     TokenStorage.clear();
     TokenStorage.clearRoleId(); // role id is cleared ONLY here
     clearSources(); // dashboard numbers of this user
+    await AttendanceStore.reset(); // attendance of this user
     setSessionUser(null);
     clearAccess();
     // Remembered ID is kept so the field stays prefilled

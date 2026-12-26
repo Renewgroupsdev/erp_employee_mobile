@@ -139,12 +139,18 @@ export const GoogleAuth = {
     try {
       const res = await GoogleSignin.signInSilently();
       if (res.type !== 'success' || res.data.user.email !== wanted.email) {
+        if (__DEV__) {
+          console.warn('[gmail] silent sign-in:', res.type);
+        }
         return null;
       }
       const account = toAccount(res.data);
       await saveAccount(account);
       return account;
-    } catch {
+    } catch (e) {
+      if (__DEV__) {
+        console.warn('[gmail] silent sign-in failed', e);
+      }
       return null;
     }
   },
