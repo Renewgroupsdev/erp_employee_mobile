@@ -12,6 +12,7 @@ import AttendanceHistoryScreen from '../features/attendance/view/AttendanceHisto
 import ApprovalsScreen from '../features/approvals/view/ApprovalsScreen';
 import SectionDetailScreen from '../features/dashboard/view/SectionDetailScreen';
 import NotificationsScreen from '../features/notifications/view/NotificationsScreen';
+import CallOutcomeScreen from '../features/callOutcome/view/CallOutcomeScreen';
 import LeadsScreen from '../features/leads/view/LeadsScreen';
 import AddLeadScreen from '../features/leads/view/AddLeadScreen';
 import FollowUpsScreen from '../features/followUps/view/FollowUpsScreen';
@@ -262,6 +263,12 @@ export const screens: ScreenConfig[] = [
     name: Routes.CallCenter,
     component: CallCenterScreen,
     options: { title: 'Call Center' },
+  },
+  {
+    name: Routes.CallOutcome,
+    component: CallOutcomeScreen,
+    // Closes only with an answer: no back button, no swipe back (the screen blocks the Android back button)
+    options: { headerShown: false, gestureEnabled: false, animation: 'slide_from_bottom' },
   },
   {
     // ONE reusable screen for every drawer menu item (Lead Management, Inventory, ...)

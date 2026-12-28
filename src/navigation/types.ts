@@ -57,6 +57,8 @@ export type RootStackParamList = {
   [Routes.BranchDetail]: { branchId: string };
   /** tab = 'overview' | 'history' (opened from the drawer sub menu) */
   [Routes.CallCenter]: { tab?: string; at?: number } | undefined;
+  /** The open call comes from CallFlow. Open it with CallFlow.start(). */
+  [Routes.CallOutcome]: undefined;
   [Routes.GmailInbox]: undefined;
   [Routes.GmailDetail]: { message: GmailMessage };
   /** draft = a row of the Drafts folder. Nothing = new email. */

@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
     <!-- Android 13+ (API 33): push notifications -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Files of the phone's call recorder (CallRecordingsModule): Android 13+, and older versions -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
 
     <application

@@ -1,11 +1,13 @@
 import React, { memo, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ThemeColors } from '../../../../core/theme/colors';
 import { useAppThemeContext } from '../../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../../core/theme/useThemedStyles';
 import { BuildingIcon, EditIcon, PhoneIcon, TargetIcon, UserIcon } from '../../../../shared/icons/Icons';
 import { cardShadow, getTint } from '../../../../shared/ui/tint';
+import { leadTarget } from '../../../callOutcome/model/callOutcome.utils';
+import { CallFlow } from '../../../callOutcome/service/callFlow';
 import { Lead, LEAD_STATUS_LABELS } from '../../model/leads.types';
 import { formatLeadDate, initialsOf, isOverdue, STATUS_TINT } from '../../model/leads.utils';
 import { ClipboardIcon, TrashIcon } from './leadIcons';
@@ -15,10 +17,6 @@ interface Props {
   onEdit: (lead: Lead) => void;
   onDelete: (lead: Lead) => void;
 }
-
-const call = (phone: string) => {
-  Linking.openURL(`tel:${phone}`).catch(() => undefined);
-};
 
 const cap = (s?: string) => (s ? s[0].toUpperCase() + s.slice(1) : undefined);
 
@@ -80,7 +78,7 @@ const LeadCard = ({ lead, onEdit, onDelete }: Props) => {
         <View style={styles.footer}>
           <Text style={styles.date}>{lead.createdAt ? `Added ${formatLeadDate(lead.createdAt)}` : ''}</Text>
           <View style={styles.actions}>
-            <Action label={`Call ${lead.name}`} bg={colors.successSoft} onPress={() => call(lead.phone)}>
+            <Action label={`Call ${lead.name}`} bg={colors.successSoft} onPress={() => CallFlow.start(leadTarget(lead))}>
               <PhoneIcon color={colors.successText} size={16} />
             </Action>
             {lead.canEdit ? (

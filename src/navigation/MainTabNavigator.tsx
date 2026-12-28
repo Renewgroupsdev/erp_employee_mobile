@@ -12,6 +12,7 @@ import { SCREEN_REGISTRY } from './dynamic/screenRegistry';
 import { getTabBarIcon } from './dynamic/iconRegistry';
 import AppTabBar from './components/AppTabBar';
 import AttendanceMonitor from '../features/attendance/view/AttendanceMonitor';
+import { useCallUploads } from '../features/callOutcome/viewmodel/useCallUploads';
 import { usePushNotifications } from '../features/notifications/viewmodel/usePushNotifications';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -27,6 +28,7 @@ const MainTabNavigator = () => {
   const colors = useAppTheme();
   const config = useNavConfig();
   usePushNotifications();
+  useCallUploads();
 
   const screenOptions = useMemo<BottomTabNavigationOptions>(
     () => ({

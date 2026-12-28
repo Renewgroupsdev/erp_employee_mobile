@@ -100,6 +100,9 @@ export class Endpoints {
 
   static readonly CALLS = 'calls'; //                             GET
   static readonly CALLS_SUMMARY = 'calls/summary'; //             GET
+  /** Contract: docs/CALL_OUTCOME_API.md */
+  static readonly CALL_OUTCOMES = 'calls/outcomes'; //            GET (answers to choose from) | POST (save the answer)
+  static readonly CALL_RECORDINGS = 'calls/recordings'; //        POST (multipart: recording of an answered call)
   static callRecording = (id: string | number) => `calls/${id}/recording`; // GET
 
   static readonly APPOINTMENTS = 'appointments'; //               GET | POST

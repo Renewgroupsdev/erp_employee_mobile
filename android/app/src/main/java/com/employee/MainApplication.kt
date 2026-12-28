@@ -8,6 +8,7 @@ import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
+import com.employee.calls.CallRecordingsPackage
 import com.employee.push.PushNotificationModule
 import com.employee.push.PushNotificationPackage
 import com.employee.security.DeviceSecurityPackage
@@ -22,6 +23,7 @@ class MainApplication : Application(), ReactApplication {
           // App's own native modules
           add(DeviceSecurityPackage()) // VPN check for attendance
           add(PushNotificationPackage()) // System notification while the app is open
+          add(CallRecordingsPackage()) // Files of the phone's call recorder
         },
     )
   }

@@ -6,7 +6,6 @@ import { ThemeColors } from '../../../core/theme/colors';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { NavigationService } from '../../../navigation/navigationRef';
 import { Routes } from '../../../navigation/routes';
-import { CHAT_AVAILABLE, CHAT_USES_MOCK } from '../../chat/service/chatService';
 import ChatFab, { CHAT_FAB_SPACE } from '../../chat/view/components/ChatFab';
 import { getModule, HOME_KEY } from '../../modules/model/modules';
 import DashboardBackdrop from '../components/common/DashboardBackdrop';
@@ -60,9 +59,7 @@ const DashboardScreen = ({ config }: Props) => {
   const openGmail = useCallback(() => NavigationService.navigate(Routes.GmailInbox), []);
 
   const openChat = useCallback(() => NavigationService.navigate(Routes.Chat), []);
-  // The backend does not send this permission yet, so it is not asked for while chat uses test data
-  const mayChat = useCan('chat.view');
-  const showChat = CHAT_AVAILABLE && (CHAT_USES_MOCK || mayChat);
+  const showChat = useCan('chat.view');
 
   const onMenuClosed = useCallback(() => {
     const go = pending.current;

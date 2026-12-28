@@ -5,7 +5,6 @@ import type { ApprovalType } from '../../approvals/model/approvalsStore';
 import type { ManagerNotification } from '../../dashboard/model/dashboard.types';
 import type { ChatThreadRef } from '../../chat/model/chat.types';
 import { chatAccessOf } from '../../chat/model/chatAccess';
-import { CHAT_AVAILABLE } from '../../chat/service/chatService';
 
 /**
  * WHERE A NOTIFICATION OPENS: the only place that decides it, for push messages and for rows of the Notifications screen.
@@ -95,7 +94,7 @@ const chatTarget = (chat: ChatInfo | undefined, permissions: readonly string[]):
 
 /** chatRights = chatPermissions(access). A user who may not approve gets the Notifications screen instead */
 export const targetOf = (info: NotificationInfo, access: AccessData | null, chatRights: readonly string[]): NotificationTarget =>
-  info.flag === 'chat' && CHAT_AVAILABLE
+  info.flag === 'chat'
     ? chatTarget(info.chat, chatRights)
     : info.flag === 'approval' && canApprove(access, info.approvalType)
     ? { route: Routes.Approvals, params: { type: info.approvalType } }

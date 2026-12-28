@@ -1,7 +1,6 @@
 import React, { memo, useState } from 'react';
 import {
   ActivityIndicator,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -31,6 +30,8 @@ import {
 } from '../../../shared/icons/Icons';
 import { IconProps } from '../../../shared/icons/Icons';
 import { cardShadow } from '../../../shared/ui/tint';
+import { followUpTarget } from '../../callOutcome/model/callOutcome.utils';
+import { CallFlow } from '../../callOutcome/service/callFlow';
 import { initialsOf } from '../../leads/model/leads.utils';
 import { ClipboardIcon, FemaleIcon, MaleIcon, OtherGenderIcon } from '../../leads/view/components/leadIcons';
 import { FOLLOW_UP_TYPE_LABELS } from '../model/followUps.types';
@@ -127,7 +128,7 @@ const FollowUpDetailScreen = ({ route, navigation }: ScreenProps<'FollowUpDetail
             <PhoneIcon color={colors.onPrimary} size={15} />
             <Text style={styles.phoneText}>{detail.phone}</Text>
             <Pressable
-              onPress={() => Linking.openURL(`tel:${detail.phone}`).catch(() => undefined)}
+              onPress={() => CallFlow.start(followUpTarget(detail))}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={`Call ${detail.name}`}

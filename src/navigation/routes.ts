@@ -40,6 +40,7 @@ export const Routes = {
   Branch: 'Branch',
   BranchDetail: 'BranchDetail',
   CallCenter: 'CallCenter',
+  CallOutcome: 'CallOutcome',
   GmailInbox: 'GmailInbox',
   GmailDetail: 'GmailDetail',
   GmailCompose: 'GmailCompose',

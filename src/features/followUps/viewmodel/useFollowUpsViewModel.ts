@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ListQuery } from '../../../core/api';
+import { useCallAnswered } from '../../callOutcome/viewmodel/useCallAnswered';
 import {
   EMPTY_FOLLOW_UP_FILTERS,
   FollowUp,
@@ -116,6 +117,7 @@ export const useFollowUpsViewModel = () => {
     setRefreshing(true);
     setReloadKey(k => k + 1);
   }, []);
+  useCallAnswered(refresh);
 
   const setFilter = useCallback(
     <K extends keyof FollowUpFilters>(key: K, value: FollowUpFilters[K]) => {

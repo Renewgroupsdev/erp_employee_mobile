@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { useCallAnswered } from '../../callOutcome/viewmodel/useCallAnswered';
 import { FollowUpDetail } from '../model/followUps.types';
 import { FollowUpsService } from '../service/followUpsService';
 
@@ -30,6 +31,8 @@ export const useFollowUpDetail = (followUpId: string) => {
   }, [followUpId, reloadKey]);
 
   const retry = useCallback(() => setReloadKey(k => k + 1), []);
+
+  useCallAnswered(retry);
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);

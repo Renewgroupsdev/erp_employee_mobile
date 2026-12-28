@@ -6,6 +6,8 @@ import { useAppThemeContext } from '../../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../../core/theme/useThemedStyles';
 import { CalendarIcon, EditIcon, EyeIcon, PhoneIcon } from '../../../../shared/icons/Icons';
 import { cardShadow, getTint } from '../../../../shared/ui/tint';
+import { followUpTarget } from '../../../callOutcome/model/callOutcome.utils';
+import { CallFlow } from '../../../callOutcome/service/callFlow';
 import { formatLeadDate, initialsOf } from '../../../leads/model/leads.utils';
 import {
   FOLLOW_UP_STATE_LABELS,
@@ -22,7 +24,7 @@ interface Props {
 
 /**
  * One follow-up: avatar, name + lead id, status, contact, tags, done count, next date,
- * and two buttons (View, Edit). More actions can be added to the button row later.
+ * and three buttons (Call, View, Edit). More actions can be added to the button row later.
  */
 const FollowUpCard = ({ item, onView, onEdit }: Props) => {
   const { colors, isDark } = useAppThemeContext();
@@ -80,6 +82,15 @@ const FollowUpCard = ({ item, onView, onEdit }: Props) => {
       </View>
 
       <View style={styles.actions}>
+        <Pressable
+          onPress={() => CallFlow.start(followUpTarget(item))}
+          accessibilityRole="button"
+          accessibilityLabel={`Call ${item.name}`}
+          style={({ pressed }) => [styles.btn, { backgroundColor: colors.successSoft }, pressed && styles.pressed]}
+        >
+          <PhoneIcon color={colors.successText} size={17} />
+          <Text style={[styles.btnText, { color: colors.successText }]}>Call</Text>
+        </Pressable>
         <Pressable
           onPress={() => onView(item)}
           accessibilityRole="button"
