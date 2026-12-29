@@ -30,6 +30,7 @@ import VendorFormScreen from '../features/inventory/view/VendorFormScreen';
 import ProductFormScreen from '../features/inventory/view/ProductFormScreen';
 import InventoryScreen from '../features/inventory/view/InventoryScreen';
 import EmployeeFormScreen from '../features/hr/view/EmployeeFormScreen';
+import OnboardingScreen from '../features/onboarding/view/OnboardingScreen';
 import CustomersScreen from '../features/customers/view/CustomersScreen';
 import HRManagementScreen from '../features/hr/view/HRManagementScreen';
 import FranchiseScreen from '../features/franchise/view/FranchiseScreen';
@@ -171,6 +172,7 @@ export const screens: ScreenConfig[] = [
     // Full-screen wizard with its own header and close button
     options: { headerShown: false, animation: 'slide_from_bottom' },
   },
+  { name: Routes.Onboarding, component: OnboardingScreen, options: { headerShown: false, animation: 'slide_from_bottom' } },
   { name: Routes.PurchaseApproval, component: PurchaseApprovalScreen, options: { headerShown: false, animation: 'slide_from_bottom' } },
   { name: Routes.PurchaseDetail, component: PurchaseDetailScreen, options: { headerShown: false, animation: 'slide_from_bottom' } },
   { name: Routes.PurchaseInward, component: PurchaseInwardScreen, options: { headerShown: false, animation: 'slide_from_bottom' } },
@@ -199,7 +201,7 @@ export const screens: ScreenConfig[] = [
   {
     name: Routes.HRManagement,
     component: HRManagementScreen,
-    options: { title: 'HR Management' },
+    options: pushScreen('HR Management'),
   },
   {
     name: Routes.EmployeeDetail,

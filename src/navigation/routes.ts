@@ -19,6 +19,7 @@ export const Routes = {
   Appointments: 'Appointments',
   AddAppointment: 'AddAppointment',
   EmployeeForm: 'EmployeeForm',
+  Onboarding: 'Onboarding',
   Consultation: 'Consultation',
   Customers: 'Customers',
   Treatments: 'Treatments',

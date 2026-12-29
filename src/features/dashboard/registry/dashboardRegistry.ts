@@ -1,9 +1,7 @@
 import React, { ComponentType } from 'react';
 
 import { mainDashboard } from '../configs/mainDashboard';
-import { AccessData } from '../../../core/access/accessStore';
 import { roleAllowed, RoleGroup } from '../model/roles';
-import { serverQuickActions } from './serverWidgets';
 import { DashboardConfig, QuickAction } from '../types/DashboardTypes';
 
 /**
@@ -25,21 +23,14 @@ export const getDashboardConfig = (key: string): DashboardConfig | undefined =>
   Object.prototype.hasOwnProperty.call(DASHBOARD_CONFIGS, key) ? DASHBOARD_CONFIGS[key] : undefined;
 
 /**
- * The quick actions of a dashboard: the actions of its QUICK_ACTIONS widget, in the
- * dashboard's order, at most `limit`.
- * The bottom bar's Quick button loads exactly these, so the dashboard and the button always
- * show the same shortcuts (the button just has room for fewer).
+ * The built-in quick actions of a dashboard: the actions of its QUICK_ACTIONS widget, in the
+ * dashboard's order, at most `limit`. Screens use useQuickActions: the list of the server comes first.
  */
 export const getDashboardQuickActions = (
   dashboardId: string,
   limit: number,
   role?: RoleGroup,
-  access?: AccessData | null,
 ): readonly QuickAction[] => {
-  // The server sent quick actions for this user: use exactly those
-  if (access && access.quickActions.length > 0) {
-    return serverQuickActions(access).slice(0, limit);
-  }
   // The first QUICK_ACTIONS widget meant for this role (or for everyone)
   const widget = getDashboardConfig(dashboardId)?.widgets.find(
     w => w.type === 'QUICK_ACTIONS' && (!role || roleAllowed(w.roles, role)),

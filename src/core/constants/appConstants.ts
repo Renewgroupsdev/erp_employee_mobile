@@ -5,7 +5,8 @@
 export const LOGIN_DEVICE_INFO = {
   device_name: 'mobile',
   device_type : 'android',
-  server: 'test',
+  /** Debug build: test. Release build: live. */
+  server: __DEV__ ? 'test' : 'live',
 } as const;
 
 /**

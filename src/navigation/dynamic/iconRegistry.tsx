@@ -26,6 +26,7 @@ import {
   UsersIcon,
   WalletIcon,
 } from '../../shared/icons/Icons';
+import { PlusIcon } from '../../features/leads/view/components/leadIcons';
 
 /**
  * ICON REGISTRY
@@ -53,6 +54,8 @@ export const ICON_REGISTRY: Record<string, ComponentType<IconProps>> = {
   map: MapIcon,
   receipt: ReceiptIcon,
   refresh: RefreshIcon,
+  repeat: RefreshIcon,
+  plus: PlusIcon,
   eye: EyeIcon,
   edit: EditIcon,
   close: CloseIcon,

@@ -5,6 +5,7 @@ import { useCallAnswered } from '../../callOutcome/viewmodel/useCallAnswered';
 import {
   EMPTY_FOLLOW_UP_FILTERS,
   FollowUp,
+  FollowUpDateFilter,
   FollowUpFilters,
   FollowUpOptions,
   FollowUpStats,
@@ -26,8 +27,8 @@ const toQuery = (f: FollowUpFilters, page: number, search: string): ListQuery =>
   date: f.date,
 });
 
-/** State of the Follow-Ups list: server search / filters / paging + the stats cards. */
-export const useFollowUpsViewModel = () => {
+/** State of the Follow-Ups list: server search / filters / paging + the stats cards. startDate = the date filter to start with. */
+export const useFollowUpsViewModel = (startDate: FollowUpDateFilter = 'all') => {
   const [items, setItems] = useState<FollowUp[]>([]);
   const [stats, setStats] = useState<FollowUpStats | null>(null);
   const [options, setOptions] = useState<FollowUpOptions>(NO_OPTIONS);
@@ -37,7 +38,7 @@ export const useFollowUpsViewModel = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [filters, setFilters] = useState<FollowUpFilters>(EMPTY_FOLLOW_UP_FILTERS);
+  const [filters, setFilters] = useState<FollowUpFilters>({ ...EMPTY_FOLLOW_UP_FILTERS, date: startDate });
   const [search, setSearch] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const pageRef = useRef(1);

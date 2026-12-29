@@ -1,4 +1,4 @@
-import { AccessData, hasServerPermissions, permissionGranted } from '../../../core/access/accessStore';
+import { AccessData, accessAllows, hasServerPermissions, permissionGranted } from '../../../core/access/accessStore';
 import { snakeizeKeys } from '../../../core/api/caseMap';
 import { Routes } from '../../../navigation/routes';
 import type { ApprovalType } from '../../approvals/model/approvalsStore';
@@ -12,12 +12,14 @@ import { chatAccessOf } from '../../chat/model/chatAccess';
  * The flag is `type`:
  *   notification -> Notifications screen (also for a missing or unknown flag)
  *   approval     -> Approvals screen, on the tab of `approval_type` (leave | bill | product)
+ *                   The server also sends the event as the type ("permission_request") with `approval_type`: the same.
+ *   manpower_*   -> HR Management, Recruitment tab
  *   chat         -> `chat_type` personal: the chat with `sender_id`. Otherwise: the group chat of `branch_id`.
  *                   For every role: the server sends it only to people who may read the message.
  *
  * New flag: add it to NotificationFlag, flagOf() and targetOf().
  */
-export type NotificationFlag = 'notification' | 'approval' | 'chat';
+export type NotificationFlag = 'notification' | 'approval' | 'recruitment' | 'chat';
 
 export interface ChatInfo {
   thread: ChatThreadRef;
@@ -38,6 +40,7 @@ export interface NotificationInfo {
 export type NotificationTarget =
   | { route: typeof Routes.Notifications; params?: undefined }
   | { route: typeof Routes.Approvals; params: { type?: ApprovalType } }
+  | { route: typeof Routes.HRManagement; params: { tab: string } }
   | { route: typeof Routes.Chat; params: { branchId?: string } }
   | { route: typeof Routes.ChatPerson; params: { person: { id: string; name: string; role: string } } };
 
@@ -47,7 +50,7 @@ const APPROVAL_TYPES: readonly ApprovalType[] = ['leave', 'bill', 'product'];
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
 
 const flagOf = (type: string, approvalType?: ApprovalType): NotificationFlag =>
-  type === 'chat' ? 'chat' : type === 'approval' || (!type && approvalType) ? 'approval' : 'notification';
+  type === 'chat' ? 'chat' : type === 'approval' || approvalType ? 'approval' : type.startsWith('manpower_') ? 'recruitment' : 'notification';
 
 const chatOf = (data?: Record<string, unknown> | null): ChatInfo | undefined => {
   const personal = text(data?.chat_type).toLowerCase() === 'personal';
@@ -92,10 +95,12 @@ const chatTarget = (chat: ChatInfo | undefined, permissions: readonly string[]):
     ? { route: Routes.ChatPerson, params: { person: { id: chat.thread.id, name: chat.senderName, role: chat.senderRole } } }
     : { route: Routes.Chat, params: { branchId: chat?.thread.id } };
 
-/** chatRights = chatPermissions(access). A user who may not approve gets the Notifications screen instead */
+/** chatRights = chatPermissions(access). A user who may not open the screen gets the Notifications screen instead */
 export const targetOf = (info: NotificationInfo, access: AccessData | null, chatRights: readonly string[]): NotificationTarget =>
   info.flag === 'chat'
     ? chatTarget(info.chat, chatRights)
     : info.flag === 'approval' && canApprove(access, info.approvalType)
     ? { route: Routes.Approvals, params: { type: info.approvalType } }
+    : info.flag === 'recruitment' && accessAllows(access, 'hr.manpower_requests.list')
+    ? { route: Routes.HRManagement, params: { tab: 'recruitment' } }
     : { route: Routes.Notifications };

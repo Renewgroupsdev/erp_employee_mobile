@@ -1,7 +1,8 @@
 import { parseDmy } from '../../../shared/ui/DatePickerSheet';
+import type { Tint } from '../../../shared/ui/tint';
 import type { FollowUp } from '../../followUps/model/followUps.types';
 import { Lead, LEAD_STATUS_LABELS } from '../../leads/model/leads.types';
-import { CallAnswer, CallDraft, CallOutcomeOption, CallTarget, OpenCall } from './callOutcome.types';
+import { CallAnswer, CallDraft, CallOutcomeOption, CallTarget, LeadTemperature, OpenCall } from './callOutcome.types';
 
 /** Used until GET calls/outcomes answers, and when it cannot be reached. The same list as the website. */
 export const DEFAULT_OUTCOMES: readonly CallOutcomeOption[] = [
@@ -12,9 +13,17 @@ export const DEFAULT_OUTCOMES: readonly CallOutcomeOption[] = [
   { key: 'wrong_number', label: 'Wrong Number', icon: 'wrong_number' },
   { key: 'general_enquiry', label: 'General Enquiry', icon: 'note' },
   { key: 'complaint', label: 'Complaint', icon: 'note' },
-  { key: 'price_enquiry', label: 'Price Enquiry - Send Details', icon: 'follow_up' },
+  { key: 'price_enquiry', label: 'Price Enquiry - Send Details', icon: 'follow_up', needsDate: true },
   { key: 'out_of_service_area', label: 'Out of Service Area', icon: 'note' },
 ];
+
+export const TEMPERATURES: readonly { key: LeadTemperature; label: string; tint: Tint }[] = [
+  { key: 'general', label: 'General', tint: 'primary' },
+  { key: 'cool', label: 'Cool', tint: 'blue' },
+  { key: 'hot', label: 'Hot', tint: 'orange' },
+];
+
+export const temperatureOf = (d: CallDraft): LeadTemperature => d.temperature ?? 'general';
 
 export const leadTarget = (l: Lead): CallTarget => ({
   leadId: l.id,
@@ -53,11 +62,13 @@ export const missingIn = (d: CallDraft, option: CallOutcomeOption | undefined, n
   if (!option) {
     return 'Choose what happened on this call.';
   }
-  if (!option.needsDate) {
-    return null;
+  if (option.needsDate) {
+    const next = nextDateOf(d);
+    if (!next || next <= now) {
+      return next ? 'The next date and time must be in the future.' : 'Choose the next date and time.';
+    }
   }
-  const next = nextDateOf(d);
-  return !next ? 'Choose the next date and time.' : next <= now ? 'The next date and time must be in the future.' : null;
+  return d.notes.trim() ? null : 'Write the notes of this call.';
 };
 
 export const toAnswer = (call: OpenCall, option: CallOutcomeOption, now = new Date()): CallAnswer => ({
@@ -68,6 +79,7 @@ export const toAnswer = (call: OpenCall, option: CallOutcomeOption, now = new Da
   outcome: option.key,
   notes: call.draft.notes.trim(),
   nextDate: option.needsDate ? nextDateOf(call.draft)?.toISOString() ?? null : null,
+  leadTemperature: option.needsDate ? temperatureOf(call.draft) : null,
   calledAt: call.calledAt,
   answeredAt: now.toISOString(),
 });

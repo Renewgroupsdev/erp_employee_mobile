@@ -1,10 +1,10 @@
-import { AccessData, accessAllows, ServerQuickAction, ServerWidget } from '../../../core/access/accessStore';
+import { AccessData, accessAllows, parseQuick, ServerQuickAction, ServerWidget } from '../../../core/access/accessStore';
 import { roleAllowed, RoleGroup } from '../model/roles';
 import { DashboardConfig, DashboardWidgetConfig, QuickAction, QuickActionTarget, WidgetPlacement, WidgetType } from '../types/DashboardTypes';
 
 const PLACEMENTS: readonly string[] = ['header', 'fixed', 'scroll', 'overlay', 'hidden'];
 const TINTS: readonly string[] = ['primary', 'blue', 'orange', 'purple', 'green', 'pink'];
-const ROUTES: readonly string[] = ['Notifications', 'Profile', 'AttendanceHistory', 'Approvals', 'Leads', 'FollowUps', 'Appointments', 'Customers', 'HRManagement', 'CallCenter', 'Branch', 'Franchise'];
+const ROUTES: readonly string[] = ['Notifications', 'Profile', 'AttendanceHistory', 'Approvals', 'Leads', 'FollowUps', 'Appointments', 'Customers', 'HRManagement', 'CallCenter', 'Branch', 'Franchise', 'AddLead', 'AddAppointment', 'EmployeeForm', 'Inventory', 'Treatments', 'Chat', 'Onboarding'];
 
 /**
  * Every widget type the app can draw. The mapped type fails the build when a widget type is added
@@ -29,8 +29,11 @@ const toTarget = (a: ServerQuickAction): QuickActionTarget => {
 };
 
 /** Server quick actions -> the app's QuickAction (only the ones this user's permissions allow) */
-export const serverQuickActions = (access: AccessData | null): readonly QuickAction[] =>
-  (access?.quickActions ?? [])
+export const serverQuickActions = (
+  access: AccessData | null,
+  list: readonly ServerQuickAction[] = access?.quickActions ?? [],
+): readonly QuickAction[] =>
+  list
     .filter(a => accessAllows(access, a.permission))
     .map(a => ({
       key: a.key,
@@ -39,6 +42,17 @@ export const serverQuickActions = (access: AccessData | null): readonly QuickAct
       tint: (TINTS.includes(a.tint ?? '') ? a.tint : 'primary') as QuickAction['tint'],
       target: toTarget(a),
     }));
+
+/**
+ * The quick actions to show. `sent` = `quick_actions` of GET dashboard: it decides, and an empty list means none.
+ * Not sent: the list of login / bootstrap. Not there either: `builtIn`.
+ */
+export const resolveQuickActions = (
+  sent: unknown,
+  access: AccessData | null,
+  builtIn: readonly QuickAction[],
+): readonly QuickAction[] =>
+  Array.isArray(sent) ? serverQuickActions(access, parseQuick(sent)) : access?.quickActions.length ? serverQuickActions(access) : builtIn;
 
 /**
  * The widgets of the dashboard.
@@ -73,11 +87,5 @@ export const resolveWidgets = (
     };
     built.push(widget as unknown as DashboardWidgetConfig);
   });
-  // A QUICK_ACTIONS widget with no actions of its own gets the server's quick action list
-  const quick = serverQuickActions(access);
-  return built.map(w =>
-    w.type === 'QUICK_ACTIONS' && (!Array.isArray(w.settings?.actions) || w.settings.actions.length === 0) && quick.length
-      ? ({ ...w, settings: { ...w.settings, actions: quick } } as DashboardWidgetConfig)
-      : w,
-  );
+  return built;
 };

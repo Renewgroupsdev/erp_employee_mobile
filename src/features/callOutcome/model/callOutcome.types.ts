@@ -9,6 +9,9 @@ export interface CallOutcomeOption {
   needsDate?: boolean | null;
 }
 
+/** How interested the lead is. Chosen together with the next date. */
+export type LeadTemperature = 'general' | 'cool' | 'hot';
+
 /** What the user has filled in so far. Kept on the phone, so nothing is lost when the app is closed. */
 export interface CallDraft {
   outcome: string;
@@ -17,6 +20,8 @@ export interface CallDraft {
   date: string;
   /** HH:mm (24 hours), '' = not chosen */
   time: string;
+  /** Not set = general */
+  temperature?: LeadTemperature;
   /** Recordings the user added / took away (ids) */
   picked?: string[];
   removed?: string[];
@@ -58,6 +63,8 @@ export interface CallAnswer {
   outcome: string;
   notes: string;
   nextDate: string | null;
+  /** Null when the outcome has no next date */
+  leadTemperature: LeadTemperature | null;
   calledAt: string;
   answeredAt: string;
 }

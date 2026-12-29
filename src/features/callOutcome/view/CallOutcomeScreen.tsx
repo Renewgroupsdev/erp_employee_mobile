@@ -11,9 +11,11 @@ import { PhoneIcon } from '../../../shared/icons/Icons';
 import { cardShadow } from '../../../shared/ui/tint';
 import { formatFullDate } from '../../followUps/model/followUps.utils';
 import { initialsOf } from '../../leads/model/leads.utils';
+import { temperatureOf } from '../model/callOutcome.utils';
 import { CallFlow } from '../service/callFlow';
 import { useCallRecordings } from '../viewmodel/useCallRecordings';
 import { useCallOutcome } from '../viewmodel/useCallOutcome';
+import LeadTemperaturePicker from './components/LeadTemperaturePicker';
 import NextDate from './components/NextDate';
 import RecordingCard from './components/RecordingCard';
 import OutcomeGrid from './components/OutcomeGrid';
@@ -113,14 +115,16 @@ const CallOutcomeScreen = () => {
           <View style={styles.next} onLayout={e => scroll.current?.scrollTo({ y: e.nativeEvent.layout.y - 160 })}>
             <Text style={styles.question}>{vm.option.icon === 'appointment' ? 'Appointment date and time' : 'When is the next call?'}</Text>
             <NextDate date={vm.draft.date} time={vm.draft.time} onChange={change} />
+            <LeadTemperaturePicker value={temperatureOf(vm.draft)} onChange={change} />
           </View>
         ) : null}
 
-        <Text style={styles.question}>Notes</Text>
+        <Text style={styles.question}>Notes <Text style={styles.required}>*</Text></Text>
         <TextInput
           value={vm.draft.notes}
           onChangeText={notes => change({ notes })}
           placeholder="Summary of the conversation"
+          accessibilityLabel="Notes, required"
           placeholderTextColor={colors.placeholder}
           multiline
           maxLength={2000}
@@ -170,6 +174,7 @@ const makeStyles = (c: ThemeColors) =>
     text: { fontSize: 14, lineHeight: 20, color: c.text },
     link: { fontSize: 13.5, fontWeight: '700', color: c.link },
     question: { marginTop: 6, fontSize: 15, fontWeight: '800', color: c.text },
+    required: { color: c.error },
     next: { gap: 12 },
     input: { minHeight: 100, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: c.inputBorder, backgroundColor: c.inputBackground, fontSize: 15, color: c.text, textAlignVertical: 'top' },
     footer: { gap: 8, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, backgroundColor: c.surface },

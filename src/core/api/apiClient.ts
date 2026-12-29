@@ -4,7 +4,8 @@ import { API_CONFIG } from './config';
 import { toApiError } from './apiError';
 import { TokenStorage } from './tokenStorage';
 
-type UnauthorizedHandler = () => void;
+/** suspended = the server's text when the account was suspended, once per session */
+type UnauthorizedHandler = (suspended?: string) => void;
 
 let onUnauthorized: UnauthorizedHandler | null = null;
 
@@ -100,9 +101,12 @@ apiClient.interceptors.response.use(
       );
     }
 
-    if (apiError.type === 'unauthorized') {
+    const suspended = (error?.response?.data as { code?: unknown } | undefined)?.code === 'ACCOUNT_SUSPENDED';
+    if (apiError.type === 'unauthorized' || suspended) {
+      // Several calls can fail together: only the first one still has the token, so the user gets one message
+      const message = suspended && TokenStorage.get() ? apiError.message : undefined;
       TokenStorage.clear();
-      onUnauthorized?.();
+      onUnauthorized?.(message);
     }
 
     return Promise.reject(apiError);

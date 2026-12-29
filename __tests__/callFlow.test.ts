@@ -117,14 +117,25 @@ it('a saved answer closes the call and tells the lists', async () => {
   expect(reload).toHaveBeenCalledTimes(1);
 });
 
-it('needs an outcome, and a date in the future for some', () => {
+it('needs an outcome, notes, and a date in the future for some', () => {
   const now = new Date(2026, 11, 26, 12);
-  const draft = { outcome: '', notes: '', date: '', time: '' };
+  const draft = { outcome: '', notes: 'Asked for the price', date: '', time: '' };
+  expect(missingIn({ ...draft, notes: ' \n' }, option('complaint'), now)).toMatch('notes');
+  expect(missingIn({ ...draft, notes: '', date: '26-12-2026', time: '15:00' }, option('busy_call_back'), now)).toMatch('notes');
   expect(missingIn(draft, undefined, now)).toMatch('Choose what happened');
   expect(missingIn(draft, option('complaint'), now)).toBeNull();
   expect(missingIn(draft, option('busy_call_back'), now)).toMatch('Choose the next');
   expect(missingIn({ ...draft, date: '26-12-2026', time: '11:00' }, option('busy_call_back'), now)).toMatch('future');
   expect(missingIn({ ...draft, date: '26-12-2026', time: '15:00' }, option('busy_call_back'), now)).toBeNull();
+});
+
+it('sends General, Cool or Hot together with the next date only', async () => {
+  await CallFlow.start(target);
+  const draft = { outcome: 'price_enquiry', notes: '', date: '30-12-2026', time: '10:00' };
+  const body = (key: string, temperature?: 'hot') => toAnswer({ ...CallFlow.current()!, draft: { ...draft, temperature } }, option(key)).leadTemperature;
+  expect(body('price_enquiry')).toBe('general');
+  expect(body('price_enquiry', 'hot')).toBe('hot');
+  expect(body('not_interested', 'hot')).toBeNull();
 });
 
 describe('call recordings', () => {

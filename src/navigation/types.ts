@@ -2,6 +2,7 @@ import { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/n
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Routes } from './routes';
+import type { FollowUpDateFilter } from '../features/followUps/model/followUps.types';
 import type { GmailMessage } from '../features/gmail/model/gmail.types';
 
 /** Tabs are dynamic: any tab key, optional params */
@@ -25,12 +26,16 @@ export type RootStackParamList = {
   [Routes.Leads]: undefined;
   /** leadId = open that lead (edit); none = add a new lead. readOnly = view only, no Save. */
   [Routes.AddLead]: { leadId?: string; readOnly?: boolean } | undefined;
-  [Routes.FollowUps]: undefined;
+  /** date = the date filter to start with */
+  [Routes.FollowUps]: { date?: FollowUpDateFilter } | undefined;
   [Routes.FollowUpDetail]: { followUpId: string };
-  [Routes.Appointments]: undefined;
+  /** today = start with the appointments of today */
+  [Routes.Appointments]: { today?: boolean } | undefined;
   /** appointmentId = edit that appointment; none = book a new one */
   [Routes.AddAppointment]: { appointmentId?: string } | undefined;
   [Routes.EmployeeForm]: { employeeId?: string } | undefined;
+  /** The employee's own KYC + bank details */
+  [Routes.Onboarding]: undefined;
   /** Consultation wizard of one appointment (5 steps) */
   [Routes.Consultation]: { appointmentId: string };
   [Routes.Customers]: undefined;
@@ -41,7 +46,7 @@ export type RootStackParamList = {
   /** moduleKey = a key of MODULES (features/modules/model/modules.ts) */
   [Routes.Module]: { moduleKey: string };
   /** tab = a key of HR_TABS (opened from the drawer sub menu) */
-  [Routes.HRManagement]: { tab?: string; at?: number } | undefined;
+  [Routes.HRManagement]: { tab?: string; at?: number; instant?: boolean } | undefined;
   [Routes.Inventory]: { tab?: string; at?: number; /** barcodes scanned on the scanner screen: opens Purchase Orders to pick the PO to inward */ scanned?: string[] } | undefined;
   [Routes.ProductForm]: { productId?: string } | undefined;
   [Routes.VendorForm]: { vendorId?: string } | undefined;

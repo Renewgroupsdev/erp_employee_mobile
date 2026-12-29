@@ -6,6 +6,7 @@ import { Routes } from '../../../navigation/routes';
 import { DetailSection } from '../model/dashboard.types';
 import { getGreeting, getInitials } from '../model/dashboard.utils';
 import { useNotificationsStore } from '../../notifications/model/notificationsStore';
+import { NotificationsService } from '../../notifications/service/notificationsService';
 import { useSessionUser } from '../../login/model/sessionUser';
 import { confirmLogout } from '../../login/service/confirmLogout';
 import { setSourceState, useAnySourceLoading } from '../model/sourceStore';
@@ -38,6 +39,12 @@ const loadSource = async (key: string) => {
   }
 };
 
+/** Real approvals for the dashboard hub + Approvals screen (the shared store) */
+const loadApprovals = () =>
+  ApprovalsService.list({ perPage: 100 })
+    .then(page => setApprovals(page.items))
+    .catch(() => undefined);
+
 const sourceOf = (widget: DashboardWidgetConfig) =>
   'source' in widget ? widget.source : undefined;
 
@@ -65,10 +72,17 @@ export const useDashboardViewModel = (config: DashboardConfig) => {
 
   const loading = useAnySourceLoading(sourceKeys);
 
+  /** Changes with every reload: widgets with their own API call load again */
+  const [reloads, setReloads] = useState(0);
+
+  /** Pull to refresh, and back from the background: everything the dashboard shows */
   const reload = useCallback(() => {
     if (__DEV__) {
       console.log('[dashboard] pull-to-refresh -> API CALL', sourceKeys.join(', '));
     }
+    setReloads(n => n + 1);
+    loadApprovals();
+    NotificationsService.load({ perPage: 50 }).catch(() => undefined); // bell badge
     return Promise.all(sourceKeys.map(loadSource)).then(() => undefined);
   }, [sourceKeys]);
 
@@ -79,10 +93,7 @@ export const useDashboardViewModel = (config: DashboardConfig) => {
         console.log('[dashboard] focus -> API CALL', sourceKeys.join(', '));
       }
       Promise.all(sourceKeys.map(loadSource));
-      // Real approvals for the dashboard hub + Approvals screen (the shared store)
-      ApprovalsService.list({ perPage: 100 })
-        .then(page => setApprovals(page.items))
-        .catch(() => undefined);
+      loadApprovals();
     }, [sourceKeys]),
   );
 
@@ -127,6 +138,7 @@ export const useDashboardViewModel = (config: DashboardConfig) => {
     menuOpen,
     loading,
     reload,
+    reloads,
     openMenu,
     closeMenu,
     openNotifications,

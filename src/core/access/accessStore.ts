@@ -136,7 +136,8 @@ const parseWidgets = (v: unknown): ServerWidget[] => {
   return out;
 };
 
-const parseQuick = (v: unknown): ServerQuickAction[] => {
+/** quick_actions of login / bootstrap and of GET dashboard: the same fields */
+export const parseQuick = (v: unknown): ServerQuickAction[] => {
   if (!Array.isArray(v)) {
     return [];
   }

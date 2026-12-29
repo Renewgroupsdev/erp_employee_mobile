@@ -1,4 +1,4 @@
-import { Api, apiGet, apiPost, apiPut, apiDelete, camelizeKeys, ENDPOINTS, rolePath } from '../../../core/api';
+import { Api, apiGet, apiPost, apiPut, camelizeKeys, ENDPOINTS, rolePath } from '../../../core/api';
 import {
   EmployeeForm,
   EmployeeLookups,
@@ -18,7 +18,7 @@ import {
 type Raw = Record<string, any>;
 
 const s = (v: unknown) => (v == null ? '' : String(v));
-const opts = (list: unknown): Opt[] => (Array.isArray(list) ? list : []).map((o: Raw) => ({ value: s(o.value), label: s(o.label ?? o.value) }));
+export const opts = (list: unknown): Opt[] => (Array.isArray(list) ? list : []).map((o: Raw) => ({ value: s(o.value), label: s(o.label ?? o.value) }));
 
 const lookups = (l: Raw = {}): EmployeeLookups => ({
   genders: opts(l.genders),
@@ -36,7 +36,7 @@ const lookups = (l: Raw = {}): EmployeeLookups => ({
   reportingTo: opts(l.reportingTo),
 });
 
-const doc = (d: Raw): KycDocument => ({
+export const kycDocument = (d: Raw): KycDocument => ({
   id: s(d.id),
   type: s(d.type),
   typeLabel: s(d.typeLabel ?? d.type),
@@ -72,7 +72,7 @@ export const employeeForm = (r: Raw = {}): EmployeeForm => {
       workMode: s(j.workMode), reportingTo: s(j.reportingTo), referralSource: s(j.referralSource),
       referredBy: s(j.referredBy), referrerMobile: s(j.referrerMobile),
     },
-    kyc: { documentType: s(k.documentType), documentNumber: s(k.documentNumber), documents: (k.documents ?? []).map(doc) },
+    kyc: { documentType: s(k.documentType), documentNumber: s(k.documentNumber), documents: (k.documents ?? []).map(kycDocument) },
     statutory: { pan: s(t.pan), aadhaar: s(t.aadhaar), uan: s(t.uan), bankName: s(t.bankName), accountNo: s(t.accountNo), ifsc: s(t.ifsc) },
     salary: {
       gross: num(m.gross), basic: num(m.basic), hra: num(m.hra), conveyance: num(m.conveyance),
@@ -119,20 +119,5 @@ export const EmployeeFormService = {
     const res = await Api.upload<{ data: Raw }>(rolePath(ENDPOINTS.hrEmployeePhoto(id)), form);
     const d = camelizeKeys<Raw>(res.data);
     return s(d.photoUrl ?? d.item?.photoUrl);
-  },
-
-  /** POST hr/employees/{id}/documents (multipart) */
-  async uploadDocument(id: string, type: string, number: string, f: { uri: string; name: string; type: string }): Promise<KycDocument> {
-    const form = new FormData();
-    form.append('type', type);
-    form.append('number', number);
-    form.append('file', f as unknown as Blob);
-    const res = await Api.upload<{ data: Raw }>(rolePath(ENDPOINTS.hrEmployeeDocuments(id)), form);
-    const d = camelizeKeys<Raw>(res.data);
-    return doc(d.item ?? d);
-  },
-
-  async removeDocument(id: string, docId: string): Promise<void> {
-    await apiDelete(ENDPOINTS.hrEmployeeDocument(id, docId));
   },
 };

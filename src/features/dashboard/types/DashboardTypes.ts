@@ -102,7 +102,7 @@ export interface LeadSourcesWidget extends BaseWidget {
  */
 export type QuickActionTarget =
   | { type: 'tab'; tab: string }
-  | { type: 'route'; route: 'Notifications' | 'Profile' | 'AttendanceHistory' | 'Approvals' | 'Leads' | 'FollowUps' | 'Appointments' | 'Customers' | 'HRManagement' | 'CallCenter' | 'Branch' | 'Franchise' }
+  | { type: 'route'; route: 'Notifications' | 'Profile' | 'AttendanceHistory' | 'Approvals' | 'Leads' | 'FollowUps' | 'Appointments' | 'Customers' | 'HRManagement' | 'CallCenter' | 'Branch' | 'Franchise' | 'AddLead' | 'AddAppointment' | 'EmployeeForm' | 'Inventory' | 'Treatments' | 'Chat' | 'Onboarding' }
   | { type: 'soon' };
 
 export interface QuickAction {
@@ -119,6 +119,7 @@ export interface QuickAction {
 export interface QuickActionsWidget extends BaseWidget {
   type: 'QUICK_ACTIONS';
   settings: {
+    /** Built-in tiles. Used only when the server sends no quick actions: see useQuickActions. */
     actions: readonly QuickAction[];
     /** 2 (default): wide tiles. 3 or 4: small icon-over-label tiles. */
     columns?: 2 | 3 | 4;

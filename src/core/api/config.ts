@@ -21,6 +21,12 @@ export class Endpoints {
   /* ---------- Profile ---------- */
   static readonly PROFILE = 'profile'; //        GET  | PUT (update editable fields)
 
+  /* ---------- Own KYC + bank details (contract: docs/EMPLOYEE_ONBOARDING_API.md) ---------- */
+  static readonly ONBOARDING = 'profile/onboarding'; //                    GET
+  static onboardingStep = (step: string) => `profile/onboarding/steps/${step}`; // PUT (kyc | statutory)
+  static readonly ONBOARDING_DOCUMENTS = 'profile/onboarding/documents'; // POST (multipart)
+  static onboardingDocument = (id: string) => `profile/onboarding/documents/${id}`; // DELETE
+
   /* ---------- Leads ---------- */
   static readonly LEADS = 'leads'; //                   GET (list) | POST (create)
   static readonly LEAD_OPTIONS = 'leads/options'; //    GET (dropdown lists)
@@ -121,8 +127,6 @@ export class Endpoints {
   static readonly HR_SALARY_PREVIEW = 'hr/employees/salary-preview'; // POST
   static hrEmployeeStep = (id: string | number, step: string) => `hr/employees/${id}/steps/${step}`; // PUT
   static hrEmployeePhoto = (id: string | number) => `hr/employees/${id}/photo`; // POST (multipart)
-  static hrEmployeeDocuments = (id: string | number) => `hr/employees/${id}/documents`; // POST (multipart)
-  static hrEmployeeDocument = (id: string | number, docId: string | number) => `hr/employees/${id}/documents/${docId}`; // DELETE
   static readonly HR_EMPLOYEES = 'hr/employees'; //               GET
   static hrEmployee = (id: string | number) => `hr/employees/${id}`; // GET
   static hrEmployeePart = (id: string | number, part: 'profile' | 'attendance' | 'payslips' | 'leaves' | 'appraisals' | 'tasks') =>

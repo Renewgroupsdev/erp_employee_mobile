@@ -2,15 +2,12 @@ import { AxiosRequestConfig } from 'axios';
 
 import { apiClient, TokenStorage } from '../src/core/api';
 import { ChatApi } from '../src/features/chat/service/chatApi';
+import chatExamples from './fixtures/chatExamples.json';
 
-/** The answers are the examples of docs/CHAT_API.md, so the document and the app cannot drift apart */
-const doc: string = jest.requireActual('fs').readFileSync('docs/CHAT_API.md', 'utf8'); // jest runs in the project folder
-const examples = (section: string): Record<string, any>[] => {
-  const part = doc.split(`\n### ${section} `)[1].split(/\n##+ /)[0];
-  return [...part.matchAll(/```json\n([\s\S]*?)```/g)].map(m => JSON.parse(m[1]));
-};
-const answerOf = (section: string) => examples(section).find(e => 'success' in e);
-const bodyOf = (section: string) => examples(section).find(e => !('success' in e));
+/** Example bodies and answers of the chat API */
+const examples = (name: string): Record<string, any>[] => (chatExamples as Record<string, Record<string, any>[]>)[name];
+const answerOf = (name: string) => examples(name).find(e => 'success' in e);
+const bodyOf = (name: string) => examples(name).find(e => !('success' in e));
 
 let sent: AxiosRequestConfig;
 const answer = (data: unknown) => {
@@ -29,7 +26,7 @@ beforeAll(() => {
 });
 
 it('home, also with numbers as ids', async () => {
-  answer(answerOf('3.1'));
+  answer(answerOf('home'));
   const home = await ChatApi.home();
   expect(call()).toBe('GET 8/chat/home');
   expect(home).toMatchObject({ me: '17', defaultBranchId: '1' });
@@ -39,22 +36,22 @@ it('home, also with numbers as ids', async () => {
 });
 
 it('members, people to tag, and pinning a person', async () => {
-  answer(answerOf('3.2'));
+  answer(answerOf('members'));
   const [priya, arun] = await ChatApi.people('1');
   expect(call()).toBe('GET 8/chat/branches/1/members');
   expect(priya).toMatchObject({ canChat: true, unread: 1, lastMessage: { text: 'Please call me' }, pinnedAt: '2026-12-26T08:00:00Z' });
   expect(arun).toMatchObject({ canChat: false, lastMessage: undefined, pinnedAt: undefined });
-  answer(answerOf('3.4'));
+  answer(answerOf('taggable'));
   expect(await ChatApi.taggable('1')).toHaveLength(2);
   expect(call()).toBe('GET 8/chat/branches/1/taggable');
-  answer(answerOf('3.3'));
+  answer(answerOf('pinPerson'));
   await ChatApi.pinPerson('42', true);
   expect(call()).toBe('PUT 8/chat/members/42/pin');
-  expect(body()).toEqual(bodyOf('3.3'));
+  expect(body()).toEqual(bodyOf('pinPerson'));
 });
 
 it('messages: newest page and older ones', async () => {
-  answer(answerOf('3.5'));
+  answer(answerOf('messages'));
   const page = await ChatApi.messages(blr);
   expect(call()).toBe('GET 8/chat/threads/branch/1/messages');
   expect(sent.params).toEqual({ limit: 20 });
@@ -70,12 +67,12 @@ it('messages: newest page and older ones', async () => {
 });
 
 it('sends text as JSON and files as a form', async () => {
-  answer(answerOf('3.6'));
+  answer(answerOf('send'));
   const mentions = [{ id: '43', name: 'Arun Kumar' }];
   const message = { clientId: 'c-1798277400000-1', text: '@Arun Kumar please check room 2', files: [], mentions };
   expect(await ChatApi.send(blr, message)).toMatchObject({ id: '504', clientId: message.clientId });
   expect(call()).toBe('POST 8/chat/threads/branch/1/messages');
-  expect(body()).toEqual(bodyOf('3.6'));
+  expect(body()).toEqual(bodyOf('send'));
 
   const append = jest.spyOn(FormData.prototype, 'append').mockImplementation(() => undefined);
   await ChatApi.send({ kind: 'person', id: '42' }, { ...message, files: [{ kind: 'image', name: 'a.jpg', mime: 'image/jpeg', size: 9, uri: 'file:///a.jpg' }] });
@@ -90,15 +87,15 @@ it('sends text as JSON and files as a form', async () => {
 });
 
 it('edits, deletes and pins', async () => {
-  answer(answerOf('3.7'));
+  answer(answerOf('edit'));
   await ChatApi.edit(blr, '504', { text: 'Room 2 is ready now', mentions: [] });
   expect(call()).toBe('PATCH 8/chat/threads/branch/1/messages/504');
-  expect(body()).toEqual(bodyOf('3.7'));
-  answer(answerOf('3.8'));
+  expect(body()).toEqual(bodyOf('edit'));
+  answer(answerOf('remove'));
   await ChatApi.remove(blr, '504');
   expect(call()).toBe('DELETE 8/chat/threads/branch/1/messages/504');
-  answer(answerOf('3.9'));
+  answer(answerOf('pinMessage'));
   await ChatApi.pin(blr, '480', true);
   expect(call()).toBe('PUT 8/chat/threads/branch/1/messages/480/pin');
-  expect(body()).toEqual(bodyOf('3.9'));
+  expect(body()).toEqual(bodyOf('pinMessage'));
 });

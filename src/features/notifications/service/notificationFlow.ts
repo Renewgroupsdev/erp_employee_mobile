@@ -66,6 +66,9 @@ export const NotificationFlow = {
     NotificationFlow.afterOpen(info);
   },
 
+  /** Does it open another screen than the Notifications screen? */
+  hasScreen: (info: NotificationInfo): boolean => screenOf(info).route !== Routes.Notifications,
+
   /** Opens the right screen. instant = without the slide animation (push taps). */
   open(info: NotificationInfo, instant = false) {
     const target = screenOf(info);

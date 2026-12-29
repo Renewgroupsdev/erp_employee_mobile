@@ -60,11 +60,11 @@ const PILL_ICONS = {
  * View opens the follow-up details screen. Edit opens the lead form (Add Lead screen).
  * Data comes from FollowUpsService (real API: server paging, search and filters).
  */
-const FollowUpsScreen = ({ navigation }: ScreenProps<'FollowUps'>) => {
+const FollowUpsScreen = ({ navigation, route }: ScreenProps<'FollowUps'>) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
-  const vm = useFollowUpsViewModel();
+  const vm = useFollowUpsViewModel(route.params?.date);
   const [picker, setPicker] = useState<FilterKey | null>(null);
 
   const onView = useCallback(

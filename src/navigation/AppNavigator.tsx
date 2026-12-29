@@ -7,6 +7,7 @@ import {
 
 import { useAppThemeContext } from '../core/theme/useAppTheme';
 import { setUnauthorizedHandler } from '../core/api';
+import { AppAlert } from '../shared/alert';
 import { PushService } from '../core/push/pushService';
 import { SessionStorage } from '../core/storage/sessionStorage';
 import { RootStackParamList } from './types';
@@ -48,12 +49,15 @@ const AppNavigator = () => {
 
   // Session expired (401) on any API -> back to Login
   useEffect(() => {
-    setUnauthorizedHandler(() => {
+    setUnauthorizedHandler(suspended => {
       SessionStorage.clearSession();
       const current = navigationRef.getCurrentRoute()?.name;
       // On Login, a 401 just means wrong password: stay there
       if (current !== Routes.Login && current !== Routes.Splash) {
         NavigationService.reset(Routes.Login);
+      }
+      if (suspended) {
+        AppAlert.show('Account suspended', suspended, undefined, { tone: 'danger' });
       }
     });
     return () => setUnauthorizedHandler(null);

@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BottomTabBarProps, BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,19 +6,20 @@ import Svg, { Path } from 'react-native-svg';
 
 import useAppTheme from '../../core/theme/useAppTheme';
 import { ThemeColors } from '../../core/theme/colors';
-import { getDashboardQuickActions } from '../../features/dashboard/registry/dashboardRegistry';
 import { useAccess } from '../../core/access/accessStore';
-import { useRoleGroup } from '../../features/dashboard/model/roles';
 import { QuickAction } from '../../features/dashboard/types/DashboardTypes';
 import { runQuickAction } from '../../features/dashboard/utils/runQuickAction';
+import { useQuickActions } from '../../features/dashboard/viewmodel/useQuickActions';
 import { serverModules } from '../../features/modules/model/modules';
 import { BoltIcon } from '../../shared/icons/Icons';
 import QrIcon from '../../shared/icons/QrIcon';
 import { Routes } from '../routes';
 import { NavigationService } from '../navigationRef';
-import { useNavConfig } from '../dynamic/navConfigStore';
 import QuickActionFan, { FanAnchor } from './QuickActionFan';
 import { QUICK_SLOT } from './quickFanLayout';
+
+/** The scanner button is hidden for every role for now. Set to true to show it again (menus with Inventory). */
+const SHOW_SCANNER: boolean = false;
 
 const ICON_SIZE = 19;
 const BAR_HEIGHT = 60; // icon row (without the bottom safe area)
@@ -137,17 +138,12 @@ const AppTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
 
   // Quick button: loads the quick actions of the dashboard, as many as the curve holds.
   // No actions (or only one tab = no bar) -> no Quick button.
-  const { dashboard } = useNavConfig();
-  const role = useRoleGroup();
   const access = useAccess();
-  const quickActions = useMemo(
-    () => getDashboardQuickActions(dashboard, Number.MAX_SAFE_INTEGER, role, access),
-    [dashboard, role, access],
-  );
+  const quickActions = useQuickActions();
   const hasQuick = count > 1 && quickActions.length > 0;
   // Bottom bar order: Home, Quick, then the other tabs (Attendance, Profile)
   // Scanner button at the end of the bar, only when the server menu has Inventory
-  const hasScan = count > 1 && !!serverModules(access)?.some(m => m.route === 'Inventory');
+  const hasScan = SHOW_SCANNER && count > 1 && !!serverModules(access)?.some(m => m.route === 'Inventory');
   // Bar order: the tabs, Quick after the first one, and the Scan button in the exact middle
   const order: (number | 'quick' | 'scan')[] = state.routes.map((_, i) => i);
   if (hasQuick) {

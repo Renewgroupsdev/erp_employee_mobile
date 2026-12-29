@@ -1,3 +1,4 @@
+import type { ServerPopup } from '../../dailyBrief/model/serverBrief';
 import type { RevenuePoint } from './chart';
 
 /** Everything the dashboard shows about the manager */
@@ -227,7 +228,11 @@ export interface DashboardData {
   kpis?: { title?: string; items: DashboardKpi[] };
   stats?: DashboardStats;
   pendingApprovals?: number;
+  /** Popup after the app opens. Contract: docs/EMPLOYEE_ONBOARDING_API.md */
+  popup?: ServerPopup | null;
   unreadNotifications?: number;
+  /** Tiles of the dashboard and icons of the Quick button. An empty list = none. */
+  quickActions?: unknown;
 }
 
 export type DetailIconName =

@@ -12,9 +12,13 @@ import { GridIcon } from '../../../../shared/icons/Icons';
 import { cardShadow, getTint } from '../common/styleUtils';
 import { QuickAction, WidgetProps } from '../../types/DashboardTypes';
 import { runQuickAction } from '../../utils/runQuickAction';
+import { useQuickActions } from '../../viewmodel/useQuickActions';
+
+/** Two lines at the normal size would break a word like "appointment" in the middle */
+const hasLongWord = (label: string) => label.includes(' ') && label.split(' ').some(w => w.length > 9);
 
 /**
- * QUICK_ACTIONS: colored tiles that open a tab or a screen (settings.actions).
+ * QUICK_ACTIONS: colored tiles that open a tab or a screen. The list comes from the dashboard API (useQuickActions).
  * Each tile: glowing icon badge, label, chevron dot, soft tinted corner.
  */
 const QuickActionsWidget = ({ widget }: WidgetProps<'QUICK_ACTIONS'>) => {
@@ -27,7 +31,7 @@ const QuickActionsWidget = ({ widget }: WidgetProps<'QUICK_ACTIONS'>) => {
     [navigation],
   );
 
-  const actions = widget.settings.actions;
+  const actions = useQuickActions();
   const columns = widget.settings.columns ?? 2;
   const compact = columns > 2;
   const basis = columns === 4 ? styles.basis4 : columns === 3 ? styles.basis3 : styles.basis2;
@@ -86,7 +90,7 @@ const QuickActionsWidget = ({ widget }: WidgetProps<'QUICK_ACTIONS'>) => {
               >
                 <Icon color={colors.card} size={20} strokeWidth={2.2} />
               </View>
-              <Text style={styles.label} numberOfLines={1} adjustsFontSizeToFit>
+              <Text style={[styles.label, hasLongWord(action.label) && styles.labelSmall]} numberOfLines={action.label.includes(' ') ? 2 : 1} adjustsFontSizeToFit>
                 {action.label}
               </Text>
               <View style={[styles.dot, { backgroundColor: tint.bg }]}>
@@ -99,7 +103,7 @@ const QuickActionsWidget = ({ widget }: WidgetProps<'QUICK_ACTIONS'>) => {
     </>
   );
 
-  if (!widget.settings.scrollable) {
+  if (!widget.settings.scrollable || !actions.length) {
     return tiles;
   }
 
@@ -177,6 +181,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
       elevation: isDark ? 0 : 3,
     },
     label: { flex: 1, fontSize: 14, fontWeight: '700', color: c.text },
+    labelSmall: { fontSize: 12 },
     dot: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     chevron: { fontSize: 16, fontWeight: '800', lineHeight: 17, marginLeft: 1 },
   });

@@ -13,6 +13,7 @@ import { HrService } from '../../../hr/service/hrService';
 import { useCanOr } from '../../../../core/access/accessStore';
 import { useRoleGroup } from '../../model/roles';
 import { WidgetProps } from '../../types/DashboardTypes';
+import { useDashboardContext } from '../../viewmodel/DashboardContext';
 
 const ROWS: { s: AttendanceStatus; label: string; tint: Tint }[] = [
   { s: 'Present', label: 'Present', tint: 'green' },
@@ -28,12 +29,14 @@ const TeamAttendanceWidget = (_props: WidgetProps<'TEAM_ATTENDANCE'>) => {
   const role = useRoleGroup();
   // Today's team attendance from the HR attendance API
   const [list, setList] = useState<DayAttendance[] | null>(null);
+  const { reloads } = useDashboardContext();
   useFocusEffect(
     useCallback(() => {
       HrService.teamAttendance(0, { perPage: 100 })
         .then(page => setList(page.items))
-        .catch(() => setList(null));
-    }, []),
+        .catch(() => undefined); // the last numbers stay
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- reloads: load again after pull to refresh
+    }, [reloads]),
   );
   const rows = useMemo(() => list ?? [], [list]);
   const n = (s: AttendanceStatus) => rows.filter(r => r.status === s).length;

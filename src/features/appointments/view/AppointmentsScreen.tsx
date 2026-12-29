@@ -79,14 +79,14 @@ const call = (phone: string) => {
  * Appointments: count cards, search and status chips.
  * Calendar = a week strip + that day's visits. List = every visit in order. No export.
  */
-const AppointmentsScreen = ({ navigation }: ScreenProps<'Appointments'>) => {
+const AppointmentsScreen = ({ navigation, route }: ScreenProps<'Appointments'>) => {
   const { colors, isDark } = useAppThemeContext();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('');
   const [branch, setBranch] = useState('');
-  const [dateF, setDateF] = useState<DateFilter>('all');
+  const [dateF, setDateF] = useState<DateFilter>(route.params?.today ? 'today' : 'all');
   const [picker, setPicker] = useState<PillKey | null>(null);
   const [search, setSearch] = useState('');
 

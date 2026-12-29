@@ -7,6 +7,7 @@ import { useApi } from '../../../core/hooks/useApi';
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
+import { AppAlert } from '../../../shared/alert';
 import { parseRow } from '../model/notificationTarget';
 import { useNotificationsStore } from '../model/notificationsStore';
 import { NotificationFlow } from '../service/notificationFlow';
@@ -39,8 +40,10 @@ const NotificationsScreen = () => {
     // service updates the store only after the API call succeeds
     NotificationsService.markRead(id).catch(() => undefined);
     const info = row && parseRow(row);
-    if (info && info.flag !== 'notification') {
+    if (info && NotificationFlow.hasScreen(info)) {
       NotificationFlow.open(info);
+    } else if (row) {
+      AppAlert.show(row.title, row.body); // nothing to open: the full text
     }
   }, [notifications]);
 

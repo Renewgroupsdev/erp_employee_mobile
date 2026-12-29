@@ -12,6 +12,16 @@ it('opens the screen of the flag', () => {
   expect(open({ approval_type: 'bill' })).toEqual({ route: 'Approvals', params: { type: 'bill' } });
 });
 
+it('opens the screen of the event names the server sends as type', () => {
+  expect(open({ type: 'permission_request', approval_type: 'leave' }, access('approvals.approve'))).toEqual({ route: 'Approvals', params: { type: 'leave' } });
+  expect(open({ type: 'permission_request', approval_type: 'leave' }, access('leads.list')).route).toBe('Notifications');
+  for (const type of ['manpower_request', 'manpower_approved']) {
+    expect(open({ type, approval_type: null }, access('hr.manpower_requests.list'))).toEqual({ route: 'HRManagement', params: { tab: 'recruitment' } });
+    expect(open({ type, approval_type: null }, access('leads.list')).route).toBe('Notifications');
+  }
+  expect(open({ type: 'task_logged', approval_type: null }).route).toBe('Notifications');
+});
+
 it('falls back to Notifications for a missing or unknown flag', () => {
   expect(open(undefined)).toEqual({ route: 'Notifications' });
   expect(open({ type: 'something' })).toEqual({ route: 'Notifications' });

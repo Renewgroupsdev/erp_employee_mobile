@@ -7,6 +7,7 @@ import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { NavigationService } from '../../../navigation/navigationRef';
 import { Routes } from '../../../navigation/routes';
 import ChatFab, { CHAT_FAB_SPACE } from '../../chat/view/components/ChatFab';
+import DailyBriefPopup from '../../dailyBrief/view/DailyBriefPopup';
 import { getModule, HOME_KEY } from '../../modules/model/modules';
 import DashboardBackdrop from '../components/common/DashboardBackdrop';
 import { AppAlert } from '../../../shared/alert';
@@ -112,6 +113,9 @@ const DashboardScreen = ({ config }: Props) => {
         />
 
         <DashboardRenderer placement="overlay" />
+
+        {/* What needs the user today, after the app opens */}
+        <DailyBriefPopup />
       </View>
     </DashboardContext.Provider>
   );

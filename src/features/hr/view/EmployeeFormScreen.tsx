@@ -5,10 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeColors } from '../../../core/theme/colors';
 import { useAppThemeContext } from '../../../core/theme/useAppTheme';
 import useThemedStyles from '../../../core/theme/useThemedStyles';
-import { ICON_REGISTRY } from '../../../navigation/dynamic/iconRegistry';
 import { ScreenProps } from '../../../navigation/types';
 import { AppAlert } from '../../../shared/alert';
-import { CheckIcon, CloseIcon, UserIcon } from '../../../shared/icons/Icons';
+import { CloseIcon, UserIcon } from '../../../shared/icons/Icons';
 import { PickerSheet } from '../../../shared/ui/PickerSheet';
 import { Card, Chips, DateBox, IconInput, Labeled, SectionTitle, SelectBox } from '../../consultation/view/components/ui';
 import { pickFile, PickedFile } from '../../consultation/service/filePicker';
@@ -27,6 +26,7 @@ import {
   SalarySummary,
 } from '../model/employeeForm';
 import { EmployeeFormService } from '../service/employeeFormService';
+import FormStepper from './components/FormStepper';
 import MultiSelectSheet from './components/MultiSelectSheet';
 
 type Errors = Record<string, string>;
@@ -37,7 +37,8 @@ const orNull = (t: string) => (t.trim() ? t.trim() : null);
 const numOrNull = (t: string) => (t.trim() === '' || Number.isNaN(Number(t)) ? null : Number(t));
 
 /**
- * Add / Edit Employee: Personal -> Job -> KYC -> Bank -> Salary.
+ * Add / Edit Employee for HR: Personal -> Job -> Salary.
+ * KYC and bank details are added by the employee (features/onboarding).
  * "Save & next" sends the step to the API (the first one creates the employee, the rest update it).
  * Dropdown lists, saved values and the salary split / totals all come from the server.
  */
@@ -101,7 +102,7 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
     return () => c.abort();
   }, [editId, attempt]);
 
-  const setSec = useCallback(<K extends 'personal' | 'job' | 'kyc' | 'statutory' | 'salary'>(sec: K, patch: Partial<EmployeeForm[K]>) => {
+  const setSec = useCallback(<K extends 'personal' | 'job' | 'salary'>(sec: K, patch: Partial<EmployeeForm[K]>) => {
     setForm(prev => ({ ...prev, [sec]: { ...prev[sec], ...patch } }));
     setErrors(prev => {
       const next = { ...prev };
@@ -146,7 +147,7 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
   /* ------- validation of the step on screen ------- */
   const validate = useCallback((): Errors => {
     const e: Errors = {};
-    const { personal: p, job: j, kyc: k, statutory: t, salary: s } = form;
+    const { personal: p, job: j, salary: s } = form;
     switch (step) {
       case 'personal':
         if (!p.name.trim()) {
@@ -190,24 +191,6 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
           e.referrerMobile = 'Enter 10 digits';
         }
         break;
-      case 'kyc':
-        if (!k.documentType) {
-          e.documentType = 'Select a document type';
-        }
-        if (k.documentType === 'aadhaar' && k.documentNumber.length !== 12) {
-          e.documentNumber = 'Aadhaar is 12 digits';
-        } else if (!k.documentNumber.trim()) {
-          e.documentNumber = 'Enter the document number';
-        }
-        break;
-      case 'statutory':
-        if (t.uan && t.uan.length !== 12) {
-          e.uan = 'UAN is 12 digits';
-        }
-        if (t.ifsc && !/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/.test(t.ifsc)) {
-          e.ifsc = 'Invalid IFSC';
-        }
-        break;
       case 'salary':
         if (!(Number(s.gross) > 0)) {
           e.gross = 'Enter the monthly gross';
@@ -218,7 +201,7 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
   }, [form, step]);
 
   const bodyOf = (): unknown => {
-    const { personal: p, job: j, kyc: k, statutory: t, salary: s } = form;
+    const { personal: p, job: j, salary: s } = form;
     switch (step) {
       case 'personal':
         return {
@@ -248,10 +231,6 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
           referredBy: orNull(j.referredBy),
           referrerMobile: orNull(j.referrerMobile),
         };
-      case 'kyc':
-        return { documentType: k.documentType, documentNumber: k.documentNumber.trim() };
-      case 'statutory':
-        return { uan: orNull(t.uan), bankName: orNull(t.bankName), accountNo: orNull(t.accountNo), ifsc: orNull(t.ifsc.toUpperCase()) };
       default:
         return {
           gross: numOrNull(s.gross),
@@ -307,7 +286,8 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
       setSummary(r.summary);
       const i = EMP_STEPS.findIndex(x => x.key === step);
       if (i === EMP_STEPS.length - 1) {
-        AppAlert.show(editId ? 'Employee updated' : 'Employee added', `${saved.personal.name}${saved.code ? ` · ${saved.code}` : ''}`, [
+        const who = `${saved.personal.name}${saved.code ? ` · ${saved.code}` : ''}`;
+        AppAlert.show(editId ? 'Employee updated' : 'Employee added', editId ? who : `${who}\n\nThey log in with this employee ID and the password you set. The app then asks them for their KYC and bank details.`, [
           { text: 'Done', onPress: () => navigation.goBack() },
         ]);
       } else {
@@ -344,53 +324,9 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
     }
   };
 
-  const chooseDocument = async () => {
-    const errs: Errors = {};
-    if (!form.kyc.documentType) {
-      errs.documentType = 'Select a document type';
-    }
-    if (!form.kyc.documentNumber.trim()) {
-      errs.documentNumber = 'Enter the document number first';
-    }
-    if (Object.keys(errs).length) {
-      setErrors(errs);
-      return;
-    }
-    const f = await pickFile('history_document');
-    if (!f) {
-      return;
-    }
-    setBusy(true);
-    try {
-      const d = await EmployeeFormService.uploadDocument(form.id, form.kyc.documentType, form.kyc.documentNumber.trim(), f);
-      setForm(prev => ({ ...prev, kyc: { ...prev.kyc, documents: [...prev.kyc.documents, d] } }));
-    } catch (e) {
-      AppAlert.show('Could not upload', e instanceof Error ? e.message : 'Try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const removeDocument = (id: string) =>
-    AppAlert.show('Remove document?', 'It will be deleted from this employee.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await EmployeeFormService.removeDocument(form.id, id);
-            setForm(prev => ({ ...prev, kyc: { ...prev.kyc, documents: prev.kyc.documents.filter(d => d.id !== id) } }));
-          } catch (e) {
-            AppAlert.show('Could not remove', e instanceof Error ? e.message : 'Try again.');
-          }
-        },
-      },
-    ]);
-
   /* ------- dropdown sheet ------- */
   const sheets = useMemo<Record<string, { title: string; options: Opt[]; value: string; set: (v: string) => void }>>(() => {
-    const { personal: p, job: j, kyc: k } = form;
+    const { personal: p, job: j } = form;
     return {
       type: { title: 'Employee type', options: lookups.employeeTypes, value: p.type, set: v => setSec('personal', { type: v }) },
       gender: { title: 'Gender', options: lookups.genders, value: p.gender, set: v => setSec('personal', { gender: v }) },
@@ -400,7 +336,6 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
       employmentType: { title: 'Employment type', options: lookups.employmentTypes, value: j.employmentType, set: v => setSec('job', { employmentType: v }) },
       reportingTo: { title: 'Reporting to', options: lookups.reportingTo, value: j.reportingTo, set: v => setSec('job', { reportingTo: v }) },
       referralSource: { title: 'Referral source', options: lookups.referralSources, value: j.referralSource, set: v => setSec('job', { referralSource: v }) },
-      documentType: { title: 'Document type', options: lookups.kycTypes, value: k.documentType, set: v => setSec('kyc', { documentType: v }) },
     };
   }, [form, lookups, setSec]);
 
@@ -426,7 +361,7 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
     );
   }
 
-  const { personal: p, job: j, kyc: k, statutory: t, salary: s } = form;
+  const { personal: p, job: j, salary: s } = form;
   const stepIndex = EMP_STEPS.findIndex(x => x.key === step);
   const isLast = stepIndex === EMP_STEPS.length - 1;
   const locations = j.belongsTo === 'franchise' ? lookups.franchises : lookups.branches;
@@ -549,81 +484,6 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
             </Card>
           </>
         );
-      case 'kyc':
-        return (
-          <>
-            <SectionTitle icon="idCard" title="KYC documents" />
-            <Card>
-              <Labeled label="Document type" required error={errors.documentType}>
-                {select('documentType', 'Select', 'idCard')}
-              </Labeled>
-              <Labeled
-                label={k.documentType === 'aadhaar' ? 'Aadhaar no (12 digits)' : 'Document number'}
-                required
-                error={errors.documentNumber}
-                hint={k.documentType === 'aadhaar' ? 'Statutory & Bank is filled from this.' : undefined}
-              >
-                <IconInput
-                  value={k.documentNumber}
-                  onChangeText={v => setSec('kyc', { documentNumber: k.documentType === 'aadhaar' ? digits(v, 12) : v })}
-                  placeholder={k.documentType === 'aadhaar' ? '123456789012' : 'Number'}
-                  keyboardType={k.documentType === 'aadhaar' ? 'number-pad' : 'default'}
-                  autoCapitalize="characters"
-                  invalid={!!errors.documentNumber}
-                />
-              </Labeled>
-              <Pressable onPress={chooseDocument} disabled={busy} accessibilityRole="button" style={styles.uploadBtn}>
-                {busy ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.outlineText}>Choose file (image or PDF, max 1 MB)</Text>}
-              </Pressable>
-            </Card>
-            {k.documents.length === 0 ? <Text style={styles.hint}>No KYC documents uploaded yet.</Text> : null}
-            {k.documents.map(d => (
-              <View key={d.id} style={styles.docRow}>
-                <View style={styles.flex}>
-                  <Text style={styles.docTitle} numberOfLines={1}>
-                    {d.typeLabel}
-                    {d.number ? ` · ${d.number}` : ''}
-                  </Text>
-                  <Text style={styles.hint} numberOfLines={1}>
-                    {d.name}
-                    {d.size ? ` · ${d.size}` : ''}
-                  </Text>
-                </View>
-                <Pressable onPress={() => removeDocument(d.id)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove ${d.name}`}>
-                  <CloseIcon color={colors.error} size={18} />
-                </Pressable>
-              </View>
-            ))}
-          </>
-        );
-      case 'statutory':
-        return (
-          <>
-            <SectionTitle icon="receipt" title="Statutory & bank" />
-            <Card>
-              {pair(
-                <Labeled label="PAN" hint="From KYC documents">
-                  <IconInput icon="idCard" value={t.pan} locked placeholder="From KYC documents" />
-                </Labeled>,
-                <Labeled label="Aadhaar" hint="From KYC documents">
-                  <IconInput icon="idCard" value={t.aadhaar} locked placeholder="From KYC documents" />
-                </Labeled>,
-              )}
-              <Labeled label="UAN (PF)" error={errors.uan}>
-                <IconInput value={t.uan} onChangeText={v => setSec('statutory', { uan: digits(v, 12) })} placeholder="12-digit UAN" keyboardType="number-pad" invalid={!!errors.uan} />
-              </Labeled>
-              <Labeled label="Bank name">
-                <IconInput icon="building" value={t.bankName} onChangeText={v => setSec('statutory', { bankName: v })} placeholder="Bank" />
-              </Labeled>
-              <Labeled label="Account no">
-                <IconInput value={t.accountNo} onChangeText={v => setSec('statutory', { accountNo: digits(v, 20) })} placeholder="Account number" keyboardType="number-pad" />
-              </Labeled>
-              <Labeled label="IFSC" error={errors.ifsc}>
-                <IconInput value={t.ifsc} onChangeText={v => setSec('statutory', { ifsc: v.toUpperCase().slice(0, 11) })} placeholder="HDFC0001234" autoCapitalize="characters" invalid={!!errors.ifsc} />
-              </Labeled>
-            </Card>
-          </>
-        );
       default: {
         const field = (label: string, key: SalaryKey, error?: string, required?: boolean) => (
           <Labeled label={label} required={required} error={error}>
@@ -685,26 +545,7 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
         </Pressable>
       </View>
 
-      <View style={styles.stepper}>
-        {EMP_STEPS.map((x, i) => {
-          const on = x.key === step;
-          const done = i <= reached && !on;
-          const Icon = ICON_REGISTRY[x.icon] ?? UserIcon;
-          return (
-            <React.Fragment key={x.key}>
-              {i > 0 ? <View style={[styles.line, i <= reached && styles.lineOn]} /> : null}
-              <Pressable onPress={() => goTo(x.key)} disabled={i > reached} accessibilityRole="button" accessibilityLabel={x.label} style={styles.stepItem}>
-                <View style={[styles.dot, done && styles.dotDone, on && styles.dotOn]}>
-                  {done ? <CheckIcon color={colors.onPrimary} size={16} strokeWidth={3} /> : <Icon color={on ? colors.primary : colors.textSecondary} size={16} />}
-                </View>
-                <Text style={[styles.stepLabel, (on || done) && styles.stepLabelOn]} numberOfLines={1}>
-                  {x.label}
-                </Text>
-              </Pressable>
-            </React.Fragment>
-          );
-        })}
-      </View>
+      <FormStepper steps={EMP_STEPS} step={step} reached={reached} onStep={goTo} />
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} showsVerticalScrollIndicator={false}>
@@ -751,15 +592,6 @@ const makeStyles = (c: ThemeColors) =>
     headIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' },
     title: { fontSize: 17, fontWeight: '800', color: c.text },
     subtitle: { fontSize: 12, color: c.textSecondary, marginTop: 1 },
-    stepper: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 10, paddingTop: 12, paddingBottom: 8, backgroundColor: c.surface },
-    stepItem: { width: 58, alignItems: 'center', gap: 5 },
-    dot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: c.mutedChip, borderWidth: 2, borderColor: 'transparent' },
-    dotDone: { backgroundColor: c.primary },
-    dotOn: { backgroundColor: c.surface, borderColor: c.primary },
-    line: { flex: 1, height: 2, marginTop: 16, backgroundColor: c.mutedChip },
-    lineOn: { backgroundColor: c.primary },
-    stepLabel: { fontSize: 10.5, fontWeight: '700', color: c.textSecondary },
-    stepLabelOn: { color: c.primary },
     content: { padding: 16, paddingBottom: 28, gap: 12 },
     pair: { flexDirection: 'row', gap: 10 },
     photoRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
@@ -767,10 +599,7 @@ const makeStyles = (c: ThemeColors) =>
     avatarImg: { width: 76, height: 76 },
     outlineBtn: { alignSelf: 'flex-start', minHeight: 40, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
     outlineText: { fontSize: 13.5, fontWeight: '800', color: c.primary },
-    uploadBtn: { minHeight: 46, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.primary, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primarySoft },
     hint: { fontSize: 12, color: c.textSecondary, marginTop: 4 },
-    docRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
-    docTitle: { fontSize: 13.5, fontWeight: '800', color: c.text },
     totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     totalItem: { flexGrow: 1, flexBasis: '30%', padding: 12, borderRadius: 14, backgroundColor: c.primarySoft },
     totalLabel: { fontSize: 11, fontWeight: '700', color: c.textSecondary },

@@ -2,12 +2,23 @@
 
 export type EmpStepKey = 'personal' | 'job' | 'kyc' | 'statutory' | 'salary';
 
-export const EMP_STEPS: { key: EmpStepKey; label: string; icon: string }[] = [
+export interface EmpStep {
+  key: EmpStepKey;
+  label: string;
+  icon: string;
+}
+
+/** The steps HR fills in */
+export const EMP_STEPS: readonly EmpStep[] = [
   { key: 'personal', label: 'Personal', icon: 'user' },
   { key: 'job', label: 'Job', icon: 'building' },
+  { key: 'salary', label: 'Salary', icon: 'chart' },
+];
+
+/** The steps the employee fills in after the first login (features/onboarding) */
+export const OWN_STEPS: readonly EmpStep[] = [
   { key: 'kyc', label: 'KYC', icon: 'idCard' },
   { key: 'statutory', label: 'Bank', icon: 'receipt' },
-  { key: 'salary', label: 'Salary', icon: 'chart' },
 ];
 
 export interface Opt {
