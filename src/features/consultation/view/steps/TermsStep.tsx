@@ -136,7 +136,7 @@ const makeStyles = (c: ThemeColors) =>
     btnPrimary: { backgroundColor: c.primary, borderColor: c.primary },
     btnPrimaryText: { color: c.onPrimary },
     linkRow: { fontSize: 12.5, color: c.textSecondary, lineHeight: 18 },
-    link: { color: c.primary, textDecorationLine: 'underline' },
+    link: { color: c.link, textDecorationLine: 'underline' },
     nill: { padding: 16, gap: 6, borderRadius: 16, backgroundColor: c.successSoft },
     nillTitle: { fontSize: 15, fontWeight: '800', color: c.successText },
     nillText: { fontSize: 13, color: c.successText, lineHeight: 19 },

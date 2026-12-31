@@ -111,7 +111,7 @@ const ChatScreen = ({ route }: ScreenProps<'Chat'>) => {
               <AppButton title="Retry" onPress={vm.refresh} />
             </>
           ) : (
-            <ActivityIndicator size="large" color={colors.primary} />
+            <ActivityIndicator size="large" color={colors.link} />
           )}
         </View>
       ) : (

@@ -231,7 +231,7 @@ const AddLeadScreen = ({ route, navigation }: ScreenProps<'AddLead'>) => {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.link} />
       </View>
     );
   }
@@ -471,7 +471,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: c.border,
     },
-    cardTitle: { fontSize: 15, fontWeight: '800', color: c.primary },
+    cardTitle: { fontSize: 15, fontWeight: '800', color: c.link },
     input: {
       minHeight: 46,
       paddingHorizontal: 12,

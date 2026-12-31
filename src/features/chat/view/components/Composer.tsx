@@ -265,7 +265,7 @@ const Composer = ({ placeholder, hint, visible, branchId, onSend, editing, onEdi
       {panel === 'emoji' ? <EmojiPanel onPick={addEmoji} onBackspace={backspace} /> : null}
       {panel === 'attach' ? (
         <View style={styles.sources}>
-          {picking ? <ActivityIndicator size="large" color={colors.primary} /> : SOURCES.map(({ key, label, Icon, color }) => (
+          {picking ? <ActivityIndicator size="large" color={colors.link} /> : SOURCES.map(({ key, label, Icon, color }) => (
             <Pressable key={key} onPress={() => attach(key)} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.source, pressed && styles.dim]}>
               <View style={[styles.sourceIcon, { backgroundColor: color }]}><Icon color="#FFFFFF" size={26} /></View>
               <Text style={styles.sourceText}>{label}</Text>

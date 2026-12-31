@@ -149,7 +149,7 @@ const PayrollTab = () => {
       </View>
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
-        <View style={styles.searchBadge}><SearchIcon color={colors.primary} size={17} /></View>
+        <View style={styles.searchBadge}><SearchIcon color={colors.link} size={17} /></View>
         <TextInput value={query} onChangeText={setQuery} placeholder="Search by employee or code" placeholderTextColor={colors.placeholder} style={styles.searchInput} autoCorrect={false} />
         {query ? <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search"><CloseIcon color={colors.textSecondary} size={18} /></Pressable> : null}
       </View>
@@ -191,7 +191,7 @@ const makeStyles = (c: ThemeColors) =>
     header: { gap: 12 },
     topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
     monthBox: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 42, paddingHorizontal: 16, borderRadius: 21, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
-    chev: { fontSize: 24, fontWeight: '700', color: c.primary, lineHeight: 26 },
+    chev: { fontSize: 24, fontWeight: '700', color: c.link, lineHeight: 26 },
     monthText: { fontSize: 14, fontWeight: '800', color: c.text },
     run: { height: 42, paddingHorizontal: 18, borderRadius: 21, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' },
     runDone: { backgroundColor: c.successSoft },
@@ -227,7 +227,7 @@ const makeStyles = (c: ThemeColors) =>
     netBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, borderRadius: 14, backgroundColor: c.primarySoft },
     net: { fontSize: 24, fontWeight: '800', color: c.primarySoftText },
     daysChip: { paddingHorizontal: 12, height: 28, borderRadius: 14, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
-    daysText: { fontSize: 12, fontWeight: '800', color: c.primary },
+    daysText: { fontSize: 12, fontWeight: '800', color: c.link },
     grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
     cell: { width: '48%', borderLeftWidth: 3, borderLeftColor: c.primarySoft, paddingLeft: 10 },
     label: { fontSize: 10, fontWeight: '700', color: c.textSecondary, textTransform: 'uppercase', letterSpacing: 0.3 },

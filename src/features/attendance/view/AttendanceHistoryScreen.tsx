@@ -111,11 +111,11 @@ const AttendanceHistoryScreen = () => {
         showsVerticalScrollIndicator={false}
         initialNumToRender={12}
         windowSize={7}
-        ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footer} color={colors.primary} /> : undefined}
+        ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footer} color={colors.link} /> : undefined}
         ListEmptyComponent={
           loading ? (
             <View style={styles.empty}>
-              <ActivityIndicator color={colors.primary} />
+              <ActivityIndicator color={colors.link} />
             </View>
           ) : error ? (
             <View style={styles.empty}>

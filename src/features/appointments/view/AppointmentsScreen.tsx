@@ -145,12 +145,12 @@ const AppointmentsScreen = ({ navigation, route }: ScreenProps<'Appointments'>) 
           accessibilityLabel="Add appointment"
           style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
         >
-          <PlusIcon color={colors.primary} size={15} strokeWidth={2.8} />
+          <PlusIcon color={colors.link} size={15} strokeWidth={2.8} />
           <Text style={styles.addText}>Add</Text>
         </Pressable>
       ),
     });
-  }, [navigation, openAdd, styles, colors.primary]);
+  }, [navigation, openAdd, styles, colors.link]);
 
   const sheet = useMemo(() => {
     switch (picker) {
@@ -214,7 +214,7 @@ const AppointmentsScreen = ({ navigation, route }: ScreenProps<'Appointments'>) 
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
         <View style={styles.searchBadge}>
-          <SearchIcon color={colors.primary} size={17} />
+          <SearchIcon color={colors.link} size={17} />
         </View>
         <TextInput
           value={query}
@@ -241,7 +241,7 @@ const AppointmentsScreen = ({ navigation, route }: ScreenProps<'Appointments'>) 
             accessibilityLabel={`Filter: ${p.label}`}
             style={({ pressed }) => [styles.pill, p.active ? styles.pillActive : cardShadow(colors, isDark, false), pressed && styles.pressed]}
           >
-            <p.Icon color={p.active ? colors.buttonText : colors.primary} size={15} />
+            <p.Icon color={p.active ? colors.buttonText : colors.link} size={15} />
             <Text style={[styles.pillText2, p.active && styles.pillTextActive]} numberOfLines={1}>
               {p.label}
             </Text>
@@ -263,7 +263,7 @@ const AppointmentsScreen = ({ navigation, route }: ScreenProps<'Appointments'>) 
         refreshControl={<RefreshControl refreshing={loading && all.length > 0} onRefresh={reload} />}
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator color={colors.primary} style={styles.empty} />
+            <ActivityIndicator color={colors.link} style={styles.empty} />
           ) : error ? (
             <Pressable style={styles.empty} onPress={reload} accessibilityRole="button">
               <Text style={styles.emptyTitle}>Could not load appointments</Text>
@@ -442,7 +442,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
     emptyText: { fontSize: 13, color: c.textSecondary, textAlign: 'center' },
 
     addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: c.surface },
-    addText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    addText: { fontSize: 13, fontWeight: '800', color: c.link },
     search: {
       flexDirection: 'row',
       alignItems: 'center',

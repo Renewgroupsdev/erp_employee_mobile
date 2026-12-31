@@ -12,7 +12,7 @@ const HrStatus = ({ loading, error, onRetry }: { loading: boolean; error: string
   if (loading) {
     return (
       <View style={styles.box}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.link} />
       </View>
     );
   }

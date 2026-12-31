@@ -112,7 +112,7 @@ const makeStyles = (c: ThemeColors) =>
     headIcon: { width: 32, height: 32, borderRadius: 11, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' },
     title: { fontSize: 15, fontWeight: '800', color: c.text },
     sub: { fontSize: 11, color: c.textSecondary, fontWeight: '600', marginTop: 1 },
-    link: { fontSize: 13, fontWeight: '800', color: c.primary },
+    link: { fontSize: 13, fontWeight: '800', color: c.link },
     types: { flexDirection: 'row', gap: 8 },
     type: { flex: 1, paddingVertical: 10, borderRadius: 14, alignItems: 'center' },
     typeValue: { fontSize: 22, fontWeight: '800' },

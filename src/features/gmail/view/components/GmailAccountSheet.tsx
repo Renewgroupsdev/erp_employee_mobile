@@ -84,7 +84,7 @@ const makeStyles = (c: ThemeColors) =>
     email: { fontSize: 12, color: c.textSecondary },
     badge: { fontSize: 12, fontWeight: '700', color: c.successText, backgroundColor: c.successSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, overflow: 'hidden' },
     action: { minHeight: 48, justifyContent: 'center' },
-    actionText: { fontSize: 14, fontWeight: '600', color: c.primary },
+    actionText: { fontSize: 14, fontWeight: '600', color: c.link },
     danger: { color: c.error },
   });
 

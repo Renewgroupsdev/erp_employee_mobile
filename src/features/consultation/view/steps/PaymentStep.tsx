@@ -267,7 +267,7 @@ const makeStyles = (c: ThemeColors) =>
     sumLabel: { fontSize: 14, color: c.text },
     sumValue: { fontSize: 14, fontWeight: '800', color: c.text },
     sumStrong: { fontSize: 15.5, fontWeight: '800', color: c.primarySoftText },
-    sumAccent: { color: c.primary },
+    sumAccent: { color: c.link },
     sep: { height: StyleSheet.hairlineWidth, backgroundColor: c.border },
     note: { fontSize: 12, color: c.textSecondary, lineHeight: 17 },
   });

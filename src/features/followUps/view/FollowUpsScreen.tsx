@@ -165,7 +165,7 @@ const FollowUpsScreen = ({ navigation, route }: ScreenProps<'FollowUps'>) => {
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
         <View style={styles.searchBadge}>
-          <SearchIcon color={colors.primary} size={17} />
+          <SearchIcon color={colors.link} size={17} />
         </View>
         <TextInput
           value={f.query}
@@ -203,7 +203,7 @@ const FollowUpsScreen = ({ navigation, route }: ScreenProps<'FollowUps'>) => {
                 pressed && styles.pressed,
               ]}
             >
-              <Icon color={p.active ? colors.buttonText : colors.primary} size={15} />
+              <Icon color={p.active ? colors.buttonText : colors.link} size={15} />
               <Text style={[styles.pillText, p.active && styles.pillTextActive]} numberOfLines={1}>
                 {p.label}
               </Text>
@@ -240,7 +240,7 @@ const FollowUpsScreen = ({ navigation, route }: ScreenProps<'FollowUps'>) => {
         ListHeaderComponent={header}
         ListEmptyComponent={
           vm.loading ? (
-            <ActivityIndicator style={styles.loader} color={colors.primary} />
+            <ActivityIndicator style={styles.loader} color={colors.link} />
           ) : (
             <View style={styles.empty}>
               <Text style={styles.emptyTitle}>
@@ -260,7 +260,7 @@ const FollowUpsScreen = ({ navigation, route }: ScreenProps<'FollowUps'>) => {
         refreshControl={<RefreshControl refreshing={vm.refreshing} onRefresh={vm.refresh} />}
         onEndReached={vm.loadMore}
         onEndReachedThreshold={0.4}
-        ListFooterComponent={vm.loadingMore ? <ActivityIndicator style={styles.loader} color={colors.primary} /> : undefined}
+        ListFooterComponent={vm.loadingMore ? <ActivityIndicator style={styles.loader} color={colors.link} /> : undefined}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
@@ -329,7 +329,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
     pillTextActive: { color: c.buttonText },
     countRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20 },
     count: { fontSize: 12, color: c.textSecondary },
-    clear: { fontSize: 12, fontWeight: '700', color: c.primary },
+    clear: { fontSize: 12, fontWeight: '700', color: c.link },
     loader: { paddingVertical: 48 },
     empty: { alignItems: 'center', gap: 6, paddingVertical: 48, paddingHorizontal: 32 },
     emptyTitle: { fontSize: 16, fontWeight: '800', color: c.text },

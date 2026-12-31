@@ -143,6 +143,9 @@ export class Endpoints {
   static readonly HR_PAYROLL_PROCESS = 'hr/payroll/process'; //   POST
   static readonly HR_APPRAISALS = 'hr/appraisals'; //             GET | POST
   static hrAppraisalAction = (id: string | number, action: 'approve' | 'release') => `hr/appraisals/${id}/${action}`; // POST
+  static readonly HR_TASKS = 'hr/tasks'; //                       GET ?month= | POST
+  static hrTask = (id: string | number) => `hr/tasks/${id}`; // PUT { status }
+  static readonly HR_TASK_FORM = 'hr/tasks/form'; //              GET
   static readonly HR_BONUSES = 'hr/bonuses'; //                   GET | POST
   static hrBonusApprove = (id: string | number) => `hr/bonuses/${id}/approve`; // POST
 }

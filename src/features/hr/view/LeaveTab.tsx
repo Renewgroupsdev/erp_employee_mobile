@@ -76,7 +76,7 @@ const RequestCard = memo(
 
         <View style={styles.detail}>
           <View style={styles.typeRow}>
-            <Icon color={colors.primary} size={15} />
+            <Icon color={colors.link} size={15} />
             <Text style={styles.type}>{r.type}</Text>
             <View style={styles.duration}><Text style={styles.durationText}>{r.duration}</Text></View>
           </View>
@@ -223,7 +223,7 @@ const LeaveTab = ({ onOpen }: { onOpen: (e: Employee) => void }) => {
       </View>
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
-        <View style={styles.searchBadge}><SearchIcon color={colors.primary} size={17} /></View>
+        <View style={styles.searchBadge}><SearchIcon color={colors.link} size={17} /></View>
         <TextInput value={query} onChangeText={setQuery} placeholder="Search employee, request no or reason" placeholderTextColor={colors.placeholder} style={styles.searchInput} autoCorrect={false} />
         {query ? (
           <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">
@@ -235,8 +235,8 @@ const LeaveTab = ({ onOpen }: { onOpen: (e: Employee) => void }) => {
       <View style={styles.filterRow}>
         {mode !== 'Balance' ? (
           <Pressable onPress={() => setPicker(true)} style={[styles.pillBtn, !!status && styles.pillBtnOn]} accessibilityRole="button">
-            <Text style={[styles.pillBtnText, { color: status ? colors.buttonText : colors.primary }]}>{status || 'All Status'}</Text>
-            <ChevronDownIcon color={status ? colors.buttonText : colors.primary} size={14} />
+            <Text style={[styles.pillBtnText, { color: status ? colors.buttonText : colors.link }]}>{status || 'All Status'}</Text>
+            <ChevronDownIcon color={status ? colors.buttonText : colors.link} size={14} />
           </Pressable>
         ) : (
           <View />
@@ -301,7 +301,7 @@ const makeStyles = (c: ThemeColors) =>
     seg: { flex: 1, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     segOn: { backgroundColor: c.surface, elevation: 2, shadowColor: c.shadow, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
     segText: { fontSize: 12, fontWeight: '700', color: c.textSecondary },
-    segTextOn: { color: c.primary },
+    segTextOn: { color: c.link },
 
     tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
     tile: { width: '48%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16 },

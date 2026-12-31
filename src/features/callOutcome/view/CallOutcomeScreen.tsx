@@ -11,7 +11,7 @@ import { PhoneIcon } from '../../../shared/icons/Icons';
 import { cardShadow } from '../../../shared/ui/tint';
 import { formatFullDate } from '../../followUps/model/followUps.utils';
 import { initialsOf } from '../../leads/model/leads.utils';
-import { temperatureOf } from '../model/callOutcome.utils';
+import { fieldErrors, temperatureOf } from '../model/callOutcome.utils';
 import { CallFlow } from '../service/callFlow';
 import { useCallRecordings } from '../viewmodel/useCallRecordings';
 import { useCallOutcome } from '../viewmodel/useCallOutcome';
@@ -31,6 +31,8 @@ const CallOutcomeScreen = () => {
   const recordings = useCallRecordings(vm.call, vm.draft, vm.change);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [showNotes, setShowNotes] = useState(false);
+  /** Errors show only after Save was pressed, and clear as the fields are filled */
+  const [tried, setTried] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -46,6 +48,8 @@ const CallOutcomeScreen = () => {
     return <View style={styles.screen} />;
   }
   const { target, calledAt } = vm.call;
+  const errors = tried ? fieldErrors(vm.draft, vm.option) : {};
+  const save = () => (vm.missing ? setTried(true) : vm.submit());
   const facts = [
     ['Service category', target.serviceCategory],
     ['Service request', target.serviceRequest],
@@ -108,13 +112,19 @@ const CallOutcomeScreen = () => {
         </View>
 
         <Text style={styles.question}>What happened on this call?</Text>
-        <OutcomeGrid options={vm.options} selected={vm.draft.outcome} onSelect={selectOutcome} />
+        <View style={errors.outcome ? styles.errorBox : undefined}>
+          <OutcomeGrid options={vm.options} selected={vm.draft.outcome} onSelect={selectOutcome} />
+        </View>
+        {errors.outcome ? <Text style={styles.errorText}>{errors.outcome}</Text> : null}
 
         {vm.option?.needsDate ? (
           // Shown under the answers, often outside the screen: scroll to it
           <View style={styles.next} onLayout={e => scroll.current?.scrollTo({ y: e.nativeEvent.layout.y - 160 })}>
             <Text style={styles.question}>{vm.option.icon === 'appointment' ? 'Appointment date and time' : 'When is the next call?'}</Text>
-            <NextDate date={vm.draft.date} time={vm.draft.time} onChange={change} />
+            <View style={errors.date ? styles.errorBox : undefined}>
+              <NextDate date={vm.draft.date} time={vm.draft.time} onChange={change} />
+            </View>
+            {errors.date ? <Text style={styles.errorText}>{errors.date}</Text> : null}
             <LeadTemperaturePicker value={temperatureOf(vm.draft)} onChange={change} />
           </View>
         ) : null}
@@ -128,8 +138,9 @@ const CallOutcomeScreen = () => {
           placeholderTextColor={colors.placeholder}
           multiline
           maxLength={2000}
-          style={styles.input}
+          style={[styles.input, errors.notes && styles.inputError]}
         />
+        {errors.notes ? <Text style={styles.errorText}>{errors.notes}</Text> : null}
 
         {recordings.allowed !== null ? (
           <>
@@ -140,8 +151,8 @@ const CallOutcomeScreen = () => {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <Text style={styles.hint}>{vm.missing ?? 'Ready to save.'}</Text>
-        {vm.saving ? <ActivityIndicator color={colors.primary} style={styles.spinner} /> : <AppButton title="Save & close" disabled={!!vm.missing} onPress={vm.submit} />}
+        <Text style={[styles.hint, tried && !!vm.missing && styles.required]}>{vm.missing ?? 'Ready to save.'}</Text>
+        {vm.saving ? <ActivityIndicator color={colors.link} style={styles.spinner} /> : <AppButton title="Save & close" onPress={save} />}
       </View>
     </KeyboardAvoidingView>
   );
@@ -175,6 +186,9 @@ const makeStyles = (c: ThemeColors) =>
     link: { fontSize: 13.5, fontWeight: '700', color: c.link },
     question: { marginTop: 6, fontSize: 15, fontWeight: '800', color: c.text },
     required: { color: c.error },
+    errorBox: { padding: 8, borderRadius: 18, borderWidth: 1, borderColor: c.error, backgroundColor: c.errorBackground },
+    inputError: { borderColor: c.error, backgroundColor: c.errorBackground },
+    errorText: { marginTop: -6, fontSize: 12.5, fontWeight: '600', color: c.error },
     next: { gap: 12 },
     input: { minHeight: 100, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: c.inputBorder, backgroundColor: c.inputBackground, fontSize: 15, color: c.text, textAlignVertical: 'top' },
     footer: { gap: 8, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, backgroundColor: c.surface },

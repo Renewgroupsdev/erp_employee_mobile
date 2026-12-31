@@ -220,7 +220,7 @@ const ConsultationScreen = ({ route, navigation }: ScreenProps<'Consultation'>) 
   if (vm.loading) {
     return (
       <SafeAreaView style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.link} />
       </SafeAreaView>
     );
   }

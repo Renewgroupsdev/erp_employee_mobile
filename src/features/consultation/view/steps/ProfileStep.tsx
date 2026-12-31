@@ -70,7 +70,7 @@ const ProfileStep = ({ appointmentId, profile, lookups, onChange, errors }: Prop
         </View>
         <View style={styles.flex}>
           <Pressable onPress={() => upload('photo')} disabled={busy === 'photo'} accessibilityRole="button" style={styles.outlineBtn}>
-            {busy === 'photo' ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.outlineText}>{profile.photo ? 'Change photo' : 'Add profile photo'}</Text>}
+            {busy === 'photo' ? <ActivityIndicator color={colors.link} /> : <Text style={styles.outlineText}>{profile.photo ? 'Change photo' : 'Add profile photo'}</Text>}
           </Pressable>
           {profile.photo ? (
             <Pressable onPress={() => remove(profile.photo as FileItem)} hitSlop={8} accessibilityRole="button">
@@ -118,7 +118,7 @@ const ProfileStep = ({ appointmentId, profile, lookups, onChange, errors }: Prop
         </View>
       ))}
       <Pressable onPress={() => upload('history_document')} disabled={busy === 'history_document'} accessibilityRole="button" style={styles.uploadBtn}>
-        {busy === 'history_document' ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.outlineText}>Upload reports / prescriptions</Text>}
+        {busy === 'history_document' ? <ActivityIndicator color={colors.link} /> : <Text style={styles.outlineText}>Upload reports / prescriptions</Text>}
       </Pressable>
       <Text style={styles.hint}>PDF, JPG or PNG, up to 5 MB each. Lab reports, earlier prescriptions, scans.</Text>
 

@@ -94,8 +94,8 @@ const Body = ({ f }: { f: Franchise }) => {
             <Text style={styles.rowLabel}>Owner</Text>
           </View>
         </View>
-        <View style={styles.contact}><PhoneIcon color={colors.primary} size={16} /><Text style={styles.rowValue}>{f.phone}</Text></View>
-        <View style={styles.contact}><MailIcon color={colors.primary} size={16} /><Text style={styles.rowValue}>{f.email}</Text></View>
+        <View style={styles.contact}><PhoneIcon color={colors.link} size={16} /><Text style={styles.rowValue}>{f.phone}</Text></View>
+        <View style={styles.contact}><MailIcon color={colors.link} size={16} /><Text style={styles.rowValue}>{f.email}</Text></View>
       </Card>
 
       <Card title="Share Configuration">
@@ -130,7 +130,7 @@ const FranchiseDetailScreen = ({ route }: ScreenProps<'FranchiseDetail'>) => {
   return (
     <View style={styles.center}>
       {detail.loading ? (
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.link} />
       ) : detail.error ? (
         <Pressable onPress={() => execute(id)} accessibilityRole="button">
           <Text style={styles.rowLabel}>{detail.error.message} Tap to retry.</Text>
@@ -170,7 +170,7 @@ const makeStyles = (c: ThemeColors) =>
 
     owner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     ownerAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },
-    ownerAvatarText: { fontSize: 18, fontWeight: '800', color: c.primary },
+    ownerAvatarText: { fontSize: 18, fontWeight: '800', color: c.link },
     ownerName: { fontSize: 15, fontWeight: '800', color: c.text },
     contact: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.subtleBackground },
 

@@ -31,7 +31,7 @@ const FormStepper = ({ steps, step, reached, onStep }: Props) => {
             {i > 0 ? <View style={[styles.line, i <= reached && styles.lineOn]} /> : null}
             <Pressable onPress={() => onStep(x.key)} disabled={i > reached} accessibilityRole="button" accessibilityLabel={x.label} style={styles.stepItem}>
               <View style={[styles.dot, done && styles.dotDone, on && styles.dotOn]}>
-                {done ? <CheckIcon color={colors.onPrimary} size={16} strokeWidth={3} /> : <Icon color={on ? colors.primary : colors.textSecondary} size={16} />}
+                {done ? <CheckIcon color={colors.onPrimary} size={16} strokeWidth={3} /> : <Icon color={on ? colors.link : colors.textSecondary} size={16} />}
               </View>
               <Text style={[styles.stepLabel, (on || done) && styles.stepLabelOn]} numberOfLines={1}>
                 {x.label}
@@ -54,7 +54,7 @@ const makeStyles = (c: ThemeColors) =>
     line: { flex: 1, height: 2, marginTop: 16, backgroundColor: c.mutedChip },
     lineOn: { backgroundColor: c.primary },
     stepLabel: { fontSize: 10.5, fontWeight: '700', color: c.textSecondary },
-    stepLabelOn: { color: c.primary },
+    stepLabelOn: { color: c.link },
   });
 
 export default memo(FormStepper);

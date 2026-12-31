@@ -130,7 +130,7 @@ const PurchaseManagement = ({ onAction, scanned, onClearScanned }: Props) => {
   };
 
   if (loading) {
-    return <ActivityIndicator style={styles.loader} color={colors.primary} />;
+    return <ActivityIndicator style={styles.loader} color={colors.link} />;
   }
   if (error || !tab || !api) {
     return (
@@ -234,7 +234,7 @@ const makeStyles = (c: ThemeColors) =>
     tabOn: { backgroundColor: c.primary },
     tabNo: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface },
     tabNoOn: { backgroundColor: 'rgba(255,255,255,0.25)' },
-    tabNoText: { fontSize: 11, fontWeight: '800', color: c.primary },
+    tabNoText: { fontSize: 11, fontWeight: '800', color: c.link },
     tabNoTextOn: { color: c.onPrimary },
     tabText: { fontSize: 13.5, fontWeight: '800', color: c.textSecondary },
     tabTextOn: { color: c.onPrimary },
@@ -244,9 +244,9 @@ const makeStyles = (c: ThemeColors) =>
     segItem: { minWidth: 96, height: 34, paddingHorizontal: 16, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     segItemOn: { backgroundColor: c.surface },
     segText: { fontSize: 13, fontWeight: '800', color: c.textSecondary },
-    segTextOn: { color: c.primary },
+    segTextOn: { color: c.link },
     scanBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: c.primarySoft, borderWidth: 1, borderColor: c.primary },
-    scanTitle: { fontSize: 13.5, fontWeight: '800', color: c.primary },
+    scanTitle: { fontSize: 13.5, fontWeight: '800', color: c.link },
     scanSub: { fontSize: 12, color: c.textSecondary, marginTop: 2 },
     scanClear: { fontSize: 13, fontWeight: '800', color: c.error },
     modalWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: c.overlay },

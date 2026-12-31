@@ -198,7 +198,7 @@ const AddTreatmentScreen = ({ navigation }: ScreenProps<'AddTreatment'>) => {
                   {/* New course */}
                   <View style={[styles.card, cardShadow(colors, isDark, false)]}>
                     <View style={styles.titleRow}>
-                      <StethoscopeIcon color={colors.primary} size={17} />
+                      <StethoscopeIcon color={colors.link} size={17} />
                       <Text style={styles.cardTitle}>Add a treatment</Text>
                     </View>
 
@@ -328,7 +328,7 @@ const CurrentCard = memo(
     return (
       <Card>
         <View style={styles.titleRow}>
-          <StethoscopeIcon color={colors.primary} size={17} />
+          <StethoscopeIcon color={colors.link} size={17} />
           <Text style={[styles.cardTitle, styles.flex]}>Current treatment</Text>
           <View style={styles.badge}>
             <Text style={styles.badgeText}>In progress</Text>
@@ -470,7 +470,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
       borderWidth: 1,
       borderColor: c.primary,
     },
-    reschedText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    reschedText: { fontSize: 13, fontWeight: '800', color: c.link },
 
     input: {
       minHeight: 50,
@@ -517,7 +517,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
       borderWidth: 1.5,
       borderColor: c.primary,
     },
-    outlineText: { fontSize: 15, fontWeight: '800', color: c.primary },
+    outlineText: { fontSize: 15, fontWeight: '800', color: c.link },
   });
 
 export default memo(AddTreatmentScreen);

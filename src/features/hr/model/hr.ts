@@ -222,6 +222,7 @@ export interface AppraisalRecord {
   incrementPct: number;
   effective: string;
   status: FlowStatus;
+  createdAt?: string;
 }
 export interface BonusRecord {
   id: string;
@@ -231,6 +232,7 @@ export interface BonusRecord {
   payMonth: string;
   amount: number;
   status: FlowStatus;
+  createdAt?: string;
 }
 
 /* ---------- Server-driven create form (GET hr/<resource>/form) ---------- */

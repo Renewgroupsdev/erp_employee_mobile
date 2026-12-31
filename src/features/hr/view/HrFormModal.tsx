@@ -173,7 +173,7 @@ const HrFormModal = ({ visible, title, loadForm, onSubmit, onClose, employees }:
         <SafeAreaView edges={['bottom']} style={styles.sheet}>
           <Text style={styles.title}>{title}</Text>
           {loading ? (
-            <ActivityIndicator color={colors.primary} style={styles.pad} />
+            <ActivityIndicator color={colors.link} style={styles.pad} />
           ) : loadError ? (
             <View style={styles.pad}>
               <Text style={styles.error}>{loadError}</Text>

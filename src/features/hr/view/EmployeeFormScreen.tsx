@@ -343,7 +343,7 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
   if (loading) {
     return (
       <SafeAreaView style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.link} />
       </SafeAreaView>
     );
   }
@@ -387,11 +387,11 @@ const EmployeeFormScreen = ({ route, navigation }: ScreenProps<'EmployeeForm'>) 
             <SectionTitle icon="user" title="Personal details" />
             <View style={styles.photoRow}>
               <View style={styles.avatar}>
-                {photoUri ? <Image source={{ uri: photoUri }} style={styles.avatarImg} /> : <UserIcon color={colors.primary} size={34} />}
+                {photoUri ? <Image source={{ uri: photoUri }} style={styles.avatarImg} /> : <UserIcon color={colors.link} size={34} />}
               </View>
               <View style={styles.flex}>
                 <Pressable onPress={choosePhoto} disabled={busy} accessibilityRole="button" style={styles.outlineBtn}>
-                  {busy ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.outlineText}>{photoUri ? 'Change photo' : 'Upload photo'}</Text>}
+                  {busy ? <ActivityIndicator color={colors.link} /> : <Text style={styles.outlineText}>{photoUri ? 'Change photo' : 'Upload photo'}</Text>}
                 </Pressable>
                 <Text style={styles.hint}>JPG, PNG or WebP, up to 1 MB.</Text>
               </View>
@@ -598,7 +598,7 @@ const makeStyles = (c: ThemeColors) =>
     avatar: { width: 76, height: 76, borderRadius: 38, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.primarySoft },
     avatarImg: { width: 76, height: 76 },
     outlineBtn: { alignSelf: 'flex-start', minHeight: 40, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
-    outlineText: { fontSize: 13.5, fontWeight: '800', color: c.primary },
+    outlineText: { fontSize: 13.5, fontWeight: '800', color: c.link },
     hint: { fontSize: 12, color: c.textSecondary, marginTop: 4 },
     totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     totalItem: { flexGrow: 1, flexBasis: '30%', padding: 12, borderRadius: 14, backgroundColor: c.primarySoft },

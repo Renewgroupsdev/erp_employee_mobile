@@ -106,7 +106,7 @@ const makeStyles = (c: ThemeColors) =>
     sender: { flex: 1, fontSize: 15, color: c.text },
     bold: { fontWeight: '700' },
     date: { fontSize: 12, color: c.textSecondary },
-    dateUnread: { color: c.primary, fontWeight: '700' },
+    dateUnread: { color: c.link, fontWeight: '700' },
     email: { fontSize: 12, color: c.textSecondary },
     draft: { fontSize: 12, fontWeight: '600', color: c.error },
     subject: { fontSize: 14, color: c.text },

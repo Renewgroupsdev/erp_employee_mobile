@@ -134,7 +134,7 @@ const SideMenu = ({ visible, manager, initials, activeTab, onClose, onNavigate, 
                     style={({ pressed }) => [styles.item, (active || pressed) && styles.itemActive]}
                   >
                     <View style={[styles.iconTile, expanded && styles.iconTileOn]}>
-                      <Icon color={expanded ? colors.onPrimary : colors.primary} size={20} strokeWidth={1.8} />
+                      <Icon color={expanded ? colors.onPrimary : colors.link} size={20} strokeWidth={1.8} />
                     </View>
                     <Text
                       style={[styles.itemLabel, styles.flex, expanded && styles.itemLabelOn]}
@@ -171,7 +171,7 @@ const SideMenu = ({ visible, manager, initials, activeTab, onClose, onNavigate, 
                                 y1={0}
                                 x2={KID_X}
                                 y2={last ? KID_H / 2 : KID_H}
-                                stroke={colors.primary}
+                                stroke={colors.link}
                                 strokeWidth={1.2}
                                 strokeDasharray="2,3"
                               />
@@ -180,7 +180,7 @@ const SideMenu = ({ visible, manager, initials, activeTab, onClose, onNavigate, 
                                 y1={KID_H / 2}
                                 x2={KID_LINE_W - 4}
                                 y2={KID_H / 2}
-                                stroke={colors.primary}
+                                stroke={colors.link}
                                 strokeWidth={1.2}
                                 strokeDasharray="2,3"
                               />
@@ -201,7 +201,7 @@ const SideMenu = ({ visible, manager, initials, activeTab, onClose, onNavigate, 
           {/* Logout */}
           <View style={styles.footer}>
             <Pressable onPress={onLogout} accessibilityRole="button" style={styles.logoutRow}>
-              <LogoutIcon color={colors.primary} size={20} />
+              <LogoutIcon color={colors.link} size={20} />
               <Text style={styles.logoutText}>Log out</Text>
             </Pressable>
           </View>
@@ -257,7 +257,7 @@ const makeStyles = (c: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { color: c.primary, fontSize: 20, fontWeight: '800' },
+    avatarText: { color: c.link, fontSize: 20, fontWeight: '800' },
     name: { marginTop: 14, fontSize: 17, fontWeight: '700', color: c.onPrimary },
     rolePill: {
       alignSelf: 'flex-start',
@@ -297,7 +297,7 @@ const makeStyles = (c: ThemeColors) =>
     },
     iconTileOn: { backgroundColor: c.primary },
     itemLabel: { fontSize: 15, fontWeight: '600', color: c.text },
-    itemLabelOn: { color: c.primary, fontWeight: '700' },
+    itemLabelOn: { color: c.link, fontWeight: '700' },
     kid: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -318,7 +318,7 @@ const makeStyles = (c: ThemeColors) =>
       gap: 14,
       minHeight: 56,
     },
-    logoutText: { fontSize: 15, fontWeight: '600', color: c.primary },
+    logoutText: { fontSize: 15, fontWeight: '600', color: c.link },
   });
 
 export default memo(SideMenu);

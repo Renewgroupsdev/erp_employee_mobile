@@ -201,7 +201,7 @@ const StatusCard = ({ vm }: Props) => {
   if (!vm.currentCoords) {
     return (
       <View style={[styles.card, styles.center]}>
-        <ActivityIndicator color={colors.primary} size="large" />
+        <ActivityIndicator color={colors.link} size="large" />
         <Text style={[styles.title, styles.spaced]}>Finding your location…</Text>
         <Text style={styles.message}>Make sure location (GPS) is turned on.</Text>
       </View>

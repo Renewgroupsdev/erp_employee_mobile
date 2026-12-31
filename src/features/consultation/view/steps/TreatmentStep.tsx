@@ -50,7 +50,7 @@ const TreatmentStep = ({ treatment, lookups, onChange, errors }: Props) => {
         title="Treatment Details"
         right={
           <Pressable onPress={add} accessibilityRole="button" style={styles.addBtn}>
-            <PlusIcon color={colors.primary} size={13} strokeWidth={2.6} />
+            <PlusIcon color={colors.link} size={13} strokeWidth={2.6} />
             <Text style={styles.addText}>Add treatment</Text>
           </Pressable>
         }
@@ -140,7 +140,7 @@ const makeStyles = (c: ThemeColors) =>
     flex: { flex: 1 },
     wrap: { gap: 14 },
     addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: c.primary, backgroundColor: c.primarySoft },
-    addText: { fontSize: 12.5, fontWeight: '800', color: c.primary },
+    addText: { fontSize: 12.5, fontWeight: '800', color: c.link },
     cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     cardTitle: { fontSize: 13.5, fontWeight: '800', color: c.text },
     price: { fontSize: 12, color: c.textSecondary, marginTop: -6 },

@@ -39,7 +39,7 @@ const makeStyles = (c: ThemeColors) =>
     off: { opacity: 0.5 },
     btn: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
     btnOff: { opacity: 0.35 },
-    btnText: { fontSize: 18, fontWeight: '800', color: c.primary },
+    btnText: { fontSize: 18, fontWeight: '800', color: c.link },
     value: { minWidth: 30, textAlign: 'center', fontSize: 15, fontWeight: '800', color: c.text },
   });
 

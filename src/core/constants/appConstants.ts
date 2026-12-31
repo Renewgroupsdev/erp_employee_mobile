@@ -15,7 +15,7 @@ export const LOGIN_DEVICE_INFO = {
  */
 export const ATTENDANCE_CONFIG = {
   /** User must stay within this distance (meters) of the spot where attendance was marked */
-  ALLOWED_RADIUS_M: 10,
+  ALLOWED_RADIUS_M: 50,
 
   /** Time the user gets to come back in range before automatic logout */
   OUT_OF_RANGE_GRACE_MS: 2 * 60 * 1000, // 2 minutes

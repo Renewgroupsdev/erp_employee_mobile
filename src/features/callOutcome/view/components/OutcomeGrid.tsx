@@ -42,7 +42,7 @@ const OutcomeGrid = ({ options, selected, onSelect }: Props) => {
             style={({ pressed }) => [styles.item, on && styles.itemOn, pressed && styles.pressed]}
           >
             <View style={[styles.icon, on && styles.iconOn]}>
-              <Icon color={on ? colors.onPrimary : colors.primary} size={16} />
+              <Icon color={on ? colors.onPrimary : colors.link} size={16} />
             </View>
             <Text style={[styles.label, on && styles.labelOn]} numberOfLines={3}>{o.label}</Text>
           </Pressable>

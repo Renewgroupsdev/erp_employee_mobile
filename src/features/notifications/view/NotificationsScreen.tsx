@@ -55,7 +55,7 @@ const NotificationsScreen = () => {
     <SafeAreaView edges={['bottom']} style={styles.screen}>
       <View style={styles.body}>
         {loading && notifications.length === 0 ? (
-          <ActivityIndicator style={styles.state} color={colors.primary} />
+          <ActivityIndicator style={styles.state} color={colors.link} />
         ) : error && notifications.length === 0 ? (
           <Pressable onPress={load} accessibilityRole="button">
             <Text style={styles.stateText}>{error.message} Tap to retry.</Text>

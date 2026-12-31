@@ -142,7 +142,7 @@ const ChatThread = ({ kind, id, me, placeholder, hint, emptyText, visible = true
             maintainVisibleContentPosition={{ minIndexForVisible: 1, autoscrollToTopThreshold: 80 }}
             ListFooterComponent={
               vm.loadingOlder ? (
-                <ActivityIndicator color={colors.primary} style={styles.older} />
+                <ActivityIndicator color={colors.link} style={styles.older} />
               ) : vm.olderFailed ? (
                 <Pressable onPress={vm.loadOlder} accessibilityRole="button" style={styles.older}>
                   <Text style={styles.retry}>Could not load older messages. Tap to try again.</Text>
@@ -168,7 +168,7 @@ const ChatThread = ({ kind, id, me, placeholder, hint, emptyText, visible = true
             </>
           ) : vm.loaded ? (
             <>
-              <View style={styles.emptyIcon}><ChatIcon color={colors.primary} size={44} /></View>
+              <View style={styles.emptyIcon}><ChatIcon color={colors.link} size={44} /></View>
               <Text style={styles.emptyText}>{emptyText}</Text>
               {/* Not for all branches: one wrong tap would reach the whole company */}
               {kind === 'all' ? null : (
@@ -178,7 +178,7 @@ const ChatThread = ({ kind, id, me, placeholder, hint, emptyText, visible = true
               )}
             </>
           ) : (
-            <ActivityIndicator size="large" color={colors.primary} />
+            <ActivityIndicator size="large" color={colors.link} />
           )}
         </View>
       )}

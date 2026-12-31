@@ -160,7 +160,7 @@ const makeStyles = (c: ThemeColors) =>
     title: { fontSize: 16, fontWeight: '800', color: c.text, paddingVertical: 12 },
     monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
     nav: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primarySoft },
-    navText: { fontSize: 22, fontWeight: '800', color: c.primary, marginTop: -2 },
+    navText: { fontSize: 22, fontWeight: '800', color: c.link, marginTop: -2 },
     month: { fontSize: 15.5, fontWeight: '800', color: c.text },
     week: { flexDirection: 'row' },
     weekDay: { width: '14.2857%', textAlign: 'center', fontSize: 12, fontWeight: '700', color: c.textSecondary, paddingVertical: 6 },
@@ -176,6 +176,6 @@ const makeStyles = (c: ThemeColors) =>
     yearGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
     year: { width: '25%', height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
     footer: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 10, paddingHorizontal: 4 },
-    link: { fontSize: 14, fontWeight: '800', color: c.primary },
+    link: { fontSize: 14, fontWeight: '800', color: c.link },
     linkMuted: { fontSize: 14, fontWeight: '700', color: c.textSecondary },
   });

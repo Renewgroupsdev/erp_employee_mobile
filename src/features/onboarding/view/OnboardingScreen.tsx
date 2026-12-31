@@ -77,7 +77,7 @@ const OnboardingScreen = ({ navigation }: ScreenProps<'Onboarding'>) => {
             <Pressable onPress={close} accessibilityRole="button" hitSlop={10}><Text style={styles.link}>Close</Text></Pressable>
           </>
         ) : (
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={colors.link} />
         )}
       </SafeAreaView>
     );
@@ -207,7 +207,7 @@ const OnboardingScreen = ({ navigation }: ScreenProps<'Onboarding'>) => {
           />
         </Labeled>
         <Pressable onPress={upload} disabled={busy} accessibilityRole="button" style={[styles.uploadBtn, !!errors.file && styles.uploadBad]}>
-          {uploading ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.uploadText}>Choose file (image or PDF, max 1 MB)</Text>}
+          {uploading ? <ActivityIndicator color={colors.link} /> : <Text style={styles.uploadText}>Choose file (image or PDF, max 1 MB)</Text>}
         </Pressable>
         {errors.file ? <Text style={styles.error}>{errors.file}</Text> : null}
       </Card>

@@ -39,7 +39,7 @@ const DashboardBackdrop = () => {
       <Circle cx="-8%" cy="88%" r="130" fill={c.brandGreen} fillOpacity={o} />
 
       {/* Thin ring */}
-      <Circle cx="12%" cy="40%" r="46" fill="none" stroke={c.primary} strokeOpacity={o * 1.6} strokeWidth={1.5} />
+      <Circle cx="12%" cy="40%" r="46" fill="none" stroke={c.link} strokeOpacity={o * 1.6} strokeWidth={1.5} />
 
       {/* Leaf motif (like the logo leaves), bottom-right */}
       <G opacity={o * 2.2}>

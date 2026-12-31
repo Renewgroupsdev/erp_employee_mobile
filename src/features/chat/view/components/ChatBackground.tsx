@@ -15,7 +15,7 @@ const ChatBackground = () => {
           <Stop offset="1" stopColor={colors.backdropBottom} />
         </LinearGradient>
         <Pattern id="doodle" width="150" height="150" patternUnits="userSpaceOnUse">
-          <G stroke={colors.primary} strokeOpacity={isDark ? 0.22 : 0.1} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <G stroke={colors.link} strokeOpacity={isDark ? 0.22 : 0.1} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none">
             <Path d="M18 34c0-12 9-19 22-19 0 13-8 21-20 21M18 40c2-8 7-13 13-16" />
             <Path d="M98 18c6 8 9 12 9 17a9 9 0 0 1-18 0c0-5 3-9 9-17z" />
             <Path d="M66 74c9 0 15 5 15 12s-6 12-15 12l-4 0-7 5 2-7c-4-2-6-6-6-10 0-7 6-12 15-12z" />

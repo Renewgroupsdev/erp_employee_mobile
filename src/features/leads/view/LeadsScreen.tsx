@@ -63,12 +63,12 @@ const LeadsScreen = ({ navigation }: ScreenProps<'Leads'>) => {
           accessibilityLabel="Add lead"
           style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
         >
-          <PlusIcon color={colors.primary} size={15} strokeWidth={2.8} />
+          <PlusIcon color={colors.link} size={15} strokeWidth={2.8} />
           <Text style={styles.addText}>Add Lead</Text>
         </Pressable>
       ),
     });
-  }, [navigation, openAdd, styles, colors.primary]);
+  }, [navigation, openAdd, styles, colors.link]);
 
   const sheet = useMemo(() => {
     const opt = (all: string, list: readonly string[]): PickerOption[] => [
@@ -119,7 +119,7 @@ const LeadsScreen = ({ navigation }: ScreenProps<'Leads'>) => {
       {/* Floating search pill */}
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
         <View style={styles.searchBadge}>
-          <SearchIcon color={colors.primary} size={17} />
+          <SearchIcon color={colors.link} size={17} />
         </View>
         <TextInput
           value={vm.filters.query}
@@ -172,7 +172,7 @@ const LeadsScreen = ({ navigation }: ScreenProps<'Leads'>) => {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
         {pills.map(p => {
           const Icon = PILL_ICONS[p.key];
-          const fg = p.active ? colors.buttonText : colors.primary;
+          const fg = p.active ? colors.buttonText : colors.link;
           return (
             <Pressable
               key={p.key}
@@ -224,7 +224,7 @@ const LeadsScreen = ({ navigation }: ScreenProps<'Leads'>) => {
         ListHeaderComponent={header}
         ListEmptyComponent={
           vm.loading ? (
-            <ActivityIndicator style={styles.loader} color={colors.primary} />
+            <ActivityIndicator style={styles.loader} color={colors.link} />
           ) : (
             <View style={styles.empty}>
               <Text style={styles.emptyTitle}>{vm.error ? 'Could not load leads' : 'No leads found'}</Text>
@@ -243,7 +243,7 @@ const LeadsScreen = ({ navigation }: ScreenProps<'Leads'>) => {
         // Bottom space = phone's bottom bar / gesture area + room, so the last card is never cut off
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 32 }]}
         ListFooterComponent={
-          vm.loadingMore ? <ActivityIndicator style={styles.loader} color={colors.primary} /> : undefined
+          vm.loadingMore ? <ActivityIndicator style={styles.loader} color={colors.link} /> : undefined
         }
         onEndReached={vm.loadMore}
         onEndReachedThreshold={0.4}
@@ -284,7 +284,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
       borderRadius: 17,
       backgroundColor: c.surface,
     },
-    addText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    addText: { fontSize: 13, fontWeight: '800', color: c.link },
     pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
     search: {
       flexDirection: 'row',
@@ -352,7 +352,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
     pillTextActive: { color: c.buttonText },
     countRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20 },
     count: { fontSize: 12, color: c.textSecondary },
-    clear: { fontSize: 12, fontWeight: '700', color: c.primary },
+    clear: { fontSize: 12, fontWeight: '700', color: c.link },
     loader: { paddingVertical: 48 },
     empty: { alignItems: 'center', gap: 6, paddingVertical: 48, paddingHorizontal: 32 },
     emptyTitle: { fontSize: 16, fontWeight: '800', color: c.text },

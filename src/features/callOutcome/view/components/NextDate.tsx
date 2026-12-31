@@ -48,11 +48,11 @@ const NextDate = ({ date, time, onChange }: Props) => {
       </View>
       <View style={styles.row}>
         <Pressable onPress={() => setSheet('date')} accessibilityRole="button" accessibilityLabel={`Date: ${date || 'not chosen'}`} style={styles.field}>
-          <CalendarIcon color={colors.primary} size={18} />
+          <CalendarIcon color={colors.link} size={18} />
           <Text style={[styles.value, !date && styles.empty]}>{date || 'Date'}</Text>
         </Pressable>
         <Pressable onPress={() => setSheet('time')} accessibilityRole="button" accessibilityLabel={`Time: ${time ? timeLabel(time) : 'not chosen'}`} style={styles.field}>
-          <ClockIcon color={colors.primary} size={18} />
+          <ClockIcon color={colors.link} size={18} />
           <Text style={[styles.value, !time && styles.empty]}>{time ? timeLabel(time) : 'Time'}</Text>
         </Pressable>
       </View>

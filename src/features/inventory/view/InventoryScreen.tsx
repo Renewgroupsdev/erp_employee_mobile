@@ -68,20 +68,20 @@ const InventoryScreen = ({ route, navigation }: ScreenProps<'Inventory'>) => {
         active.kind === 'purchases' && purchaseAction
           ? () => (
               <Pressable onPress={() => (navigation.navigate as (r: string) => void)(purchaseAction.route)} accessibilityRole="button" accessibilityLabel={purchaseAction.label} hitSlop={8} style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}>
-                <PlusIcon color={colors.primary} size={15} strokeWidth={2.8} />
+                <PlusIcon color={colors.link} size={15} strokeWidth={2.8} />
                 <Text style={styles.addText}>{purchaseAction.shortLabel}</Text>
               </Pressable>
             )
           : (active.kind === 'products' || active.kind === 'vendors') && canCreate
             ? () => (
               <Pressable onPress={() => navigation.navigate(active.kind === 'vendors' ? 'VendorForm' : 'ProductForm')} accessibilityRole="button" accessibilityLabel={active.kind === 'vendors' ? 'Add vendor' : 'Add product'} hitSlop={8} style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}>
-                <PlusIcon color={colors.primary} size={15} strokeWidth={2.8} />
+                <PlusIcon color={colors.link} size={15} strokeWidth={2.8} />
                 <Text style={styles.addText}>Add</Text>
               </Pressable>
             )
           : undefined,
     });
-  }, [navigation, active.label, active.kind, canCreate, purchaseAction, styles, colors.primary]);
+  }, [navigation, active.label, active.kind, canCreate, purchaseAction, styles, colors.link]);
 
   return (
     <View style={styles.screen}>
@@ -100,7 +100,7 @@ const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.background },
     addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 10, borderRadius: 16, backgroundColor: c.surface },
-    addText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    addText: { fontSize: 13, fontWeight: '800', color: c.link },
     pressed: { opacity: 0.85 },
   });
 

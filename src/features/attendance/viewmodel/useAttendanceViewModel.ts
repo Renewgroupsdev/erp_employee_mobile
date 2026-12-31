@@ -77,7 +77,7 @@ const useNow = (intervalMs: number) => {
  *  - Login / attendance / logout history
  */
 export const useAttendanceViewModel = () => {
-  const { loaded, active, history, geofence, radiusM, workedMinutes, checkOutAt, reference } = useAttendanceState();
+  const { loaded, active, history, geofence, workedMinutes, checkOutAt, reference } = useAttendanceState();
   const location = useCurrentLocation({ maxAgeMs: 30 * 1000 });
   const { load: loadLocation, error: locationError } = location;
   const now = useNow(1000);
@@ -182,8 +182,8 @@ export const useAttendanceViewModel = () => {
     }
   }, [locationError, refresh]);
 
-  // Allowed distance: allowed_radius_m from attendance/today (app default until it loads)
-  const radius = radiusM ?? ATTENDANCE_CONFIG.ALLOWED_RADIUS_M;
+  // Allowed distance: ATTENDANCE_CONFIG.ALLOWED_RADIUS_M (core/constants/appConstants.ts)
+  const radius = ATTENDANCE_CONFIG.ALLOWED_RADIUS_M;
   // BEFORE marking: is the phone inside the allowed range of the work location from attendance/today?
   const currentForArea: Coordinates | null = liveFix ?? location.coords ?? null;
   const areaDistance =

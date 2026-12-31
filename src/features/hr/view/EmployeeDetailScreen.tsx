@@ -324,7 +324,7 @@ const LeaveTab = ({ emp }: { emp: Employee }) => {
               {b.total - b.used}
               <Text style={styles.balanceTotal}> / {b.total}</Text>
             </Text>
-            <Bar pct={b.total ? ((b.total - b.used) / b.total) * 100 : 0} color={colors.primary} />
+            <Bar pct={b.total ? ((b.total - b.used) / b.total) * 100 : 0} color={colors.link} />
           </View>
         ))}
       </View>
@@ -338,7 +338,7 @@ const LeaveTab = ({ emp }: { emp: Employee }) => {
           </View>
           <View style={styles.between}>
             <View style={styles.inline}>
-              <CalendarIcon color={colors.primary} size={14} />
+              <CalendarIcon color={colors.link} size={14} />
               <Text style={styles.lineLabel}>{l.from}{l.to !== l.from ? `  →  ${l.to}` : ''}</Text>
             </View>
             {l.days > 0 ? <Text style={styles.daysTag}>{l.days} day{l.days > 1 ? 's' : ''}</Text> : null}
@@ -585,13 +585,13 @@ const EmployeeDetailScreen = ({ route, navigation }: ScreenProps<'EmployeeDetail
           <View style={styles.contactRow}>
             {emp.mobile ? (
               <Pressable style={styles.contact} onPress={() => Linking.openURL(`tel:${emp.mobile}`)} accessibilityRole="button">
-                <PhoneIcon color={colors.primary} size={16} />
+                <PhoneIcon color={colors.link} size={16} />
                 <Text style={styles.contactText}>Call {emp.mobile}</Text>
               </Pressable>
             ) : null}
             {p.email ? (
               <Pressable style={styles.contactRound} onPress={() => Linking.openURL(`mailto:${p.email}`)} accessibilityRole="button" accessibilityLabel="Email">
-                <MailIcon color={colors.primary} size={18} />
+                <MailIcon color={colors.link} size={18} />
               </Pressable>
             ) : null}
           </View>
@@ -673,7 +673,7 @@ const makeStyles = (c: ThemeColors) =>
     chipText: { fontSize: 11, fontWeight: '700', color: c.onPrimary },
     contactRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
     contact: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 38, borderRadius: 19, backgroundColor: c.surface },
-    contactText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    contactText: { fontSize: 13, fontWeight: '800', color: c.link },
     contactRound: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
 
     /* quick stats */
@@ -755,7 +755,7 @@ const makeStyles = (c: ThemeColors) =>
     balance: { width: '48%', padding: 12, borderRadius: 16, backgroundColor: c.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, gap: 6 },
     balanceValue: { fontSize: 22, fontWeight: '800', color: c.primarySoftText },
     balanceTotal: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
-    daysTag: { fontSize: 12, fontWeight: '800', color: c.primary },
+    daysTag: { fontSize: 12, fontWeight: '800', color: c.link },
     payNet: { fontSize: 26, fontWeight: '800', color: c.primarySoftText },
     slipRow: { flexDirection: 'row', gap: 8, padding: 10, borderRadius: 12, backgroundColor: c.subtleBackground },
 

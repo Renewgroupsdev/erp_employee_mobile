@@ -183,7 +183,8 @@ export const AttendanceStore = {
 };
 
 /** Allowed distance in meters: the server value (attendance/today) or the app default */
-export const getAllowedRadius = () => state.radiusM ?? ATTENDANCE_CONFIG.ALLOWED_RADIUS_M;
+// The app's own constant decides the range, not the server's allowed_radius_m
+export const getAllowedRadius = () => ATTENDANCE_CONFIG.ALLOWED_RADIUS_M;
 
 /** React hook: re-renders when attendance data changes */
 export const useAttendanceState = () =>

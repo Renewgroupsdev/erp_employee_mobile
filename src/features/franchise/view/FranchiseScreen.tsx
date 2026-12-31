@@ -56,7 +56,7 @@ const FranchiseCard = memo(({ f, onView, onDelete }: { f: Franchise; onView: (f:
       </View>
 
       <View style={styles.loc}>
-        <LocationIcon color={colors.primary} size={14} />
+        <LocationIcon color={colors.link} size={14} />
         <Text style={styles.locText}>{f.city}, {f.state}</Text>
       </View>
 
@@ -148,7 +148,7 @@ const FranchiseScreen = ({ navigation }: ScreenProps<'Franchise'>) => {
       </View>
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
-        <View style={styles.searchBadge}><SearchIcon color={colors.primary} size={17} /></View>
+        <View style={styles.searchBadge}><SearchIcon color={colors.link} size={17} /></View>
         <TextInput value={query} onChangeText={setQuery} placeholder="Search by name, owner or code" placeholderTextColor={colors.placeholder} style={styles.searchInput} autoCorrect={false} />
         {query ? <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search"><CloseIcon color={colors.textSecondary} size={18} /></Pressable> : null}
       </View>
@@ -156,7 +156,7 @@ const FranchiseScreen = ({ navigation }: ScreenProps<'Franchise'>) => {
       <View style={styles.filterRow}>
         {([['status', status || 'All Status'], ['city', city || 'All City']] as const).map(([k, label]) => {
           const on = k === 'status' ? !!status : !!city;
-          const fg = on ? colors.buttonText : colors.primary;
+          const fg = on ? colors.buttonText : colors.link;
           return (
             <Pressable key={k} onPress={() => setPicker(k)} style={[styles.pillBtn, on && styles.pillBtnOn]} accessibilityRole="button">
               <Text style={[styles.pillBtnText, { color: fg }]}>{label}</Text>
@@ -167,7 +167,7 @@ const FranchiseScreen = ({ navigation }: ScreenProps<'Franchise'>) => {
       </View>
 
       <View style={styles.countRow}>
-        <BuildingIcon color={colors.primary} size={16} />
+        <BuildingIcon color={colors.link} size={16} />
         <Text style={styles.countTitle}>Franchises</Text>
         <View style={styles.countBadge}><Text style={styles.countText}>{rows.length}</Text></View>
       </View>
@@ -184,7 +184,7 @@ const FranchiseScreen = ({ navigation }: ScreenProps<'Franchise'>) => {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         ListEmptyComponent={
           list.loading ? (
-            <ActivityIndicator style={styles.empty} color={colors.primary} />
+            <ActivityIndicator style={styles.empty} color={colors.link} />
           ) : list.error ? (
             <Pressable onPress={load} accessibilityRole="button">
               <Text style={styles.empty}>{list.error.message} Tap to retry.</Text>

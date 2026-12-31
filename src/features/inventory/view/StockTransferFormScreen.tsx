@@ -145,7 +145,7 @@ const StockTransferFormScreen = ({ navigation }: ScreenProps<'StockTransferForm'
             <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" hitSlop={10}><Text style={styles.closeLink}>Close</Text></Pressable>
           </>
         ) : (
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={colors.link} />
         )}
       </SafeAreaView>
     );
@@ -212,7 +212,7 @@ const StockTransferFormScreen = ({ navigation }: ScreenProps<'StockTransferForm'
               ))}
             </View>
             <Pressable onPress={mode === 'scan' ? scan : addLine} disabled={scanning} accessibilityRole="button" style={styles.addLine}>
-              {scanning ? <ActivityIndicator size="small" color={colors.primary} /> : <PlusIcon color={colors.primary} size={15} strokeWidth={2.8} />}
+              {scanning ? <ActivityIndicator size="small" color={colors.link} /> : <PlusIcon color={colors.link} size={15} strokeWidth={2.8} />}
               <Text style={styles.addLineText}>{mode === 'scan' ? 'Scan product' : 'Add product'}</Text>
             </Pressable>
           </View>
@@ -297,7 +297,7 @@ const makeStyles = (c: ThemeColors) =>
     stopName: { fontSize: 12.5, fontWeight: '800', color: c.text },
     dash: { flex: 1, borderTopWidth: 2, borderStyle: 'dashed', borderColor: c.primary },
     unitsPill: { position: 'absolute', alignSelf: 'center', left: '50%', marginLeft: -34, top: 8, paddingHorizontal: 10, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface },
-    unitsText: { fontSize: 11, fontWeight: '800', color: c.primary },
+    unitsText: { fontSize: 11, fontWeight: '800', color: c.link },
     modeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
     toggle: { flexDirection: 'row', padding: 3, borderRadius: 14, backgroundColor: c.subtleBackground, borderWidth: 1, borderColor: c.border },
     toggleBtn: { paddingHorizontal: 16, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
@@ -305,7 +305,7 @@ const makeStyles = (c: ThemeColors) =>
     toggleText: { fontSize: 13, fontWeight: '800', color: c.textSecondary },
     toggleTextOn: { color: c.onPrimary },
     addLine: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14, borderRadius: 19, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.primary, backgroundColor: c.primarySoft },
-    addLineText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    addLineText: { fontSize: 13, fontWeight: '800', color: c.link },
     hint: { fontSize: 12, color: c.textSecondary },
     line: { gap: 10, padding: 12, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
     lineTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -313,16 +313,16 @@ const makeStyles = (c: ThemeColors) =>
     lineRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     metaLabel: { fontSize: 10, fontWeight: '800', color: c.textSecondary, letterSpacing: 0.3 },
     batchBtn: { alignSelf: 'flex-start', marginTop: 2, paddingHorizontal: 10, height: 30, borderRadius: 10, justifyContent: 'center', backgroundColor: c.primarySoft },
-    batchText: { fontSize: 12.5, fontWeight: '800', color: c.primary },
+    batchText: { fontSize: 12.5, fontWeight: '800', color: c.link },
     batchPlain: { fontSize: 12.5, fontWeight: '800', color: c.text, marginTop: 4 },
     avail: { alignItems: 'center' },
     availValue: { fontSize: 16, fontWeight: '800', color: c.text, marginTop: 2 },
     error: { fontSize: 12, color: c.error },
     chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     sumChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 30, borderRadius: 15, backgroundColor: c.subtleBackground },
-    sumGreen: { backgroundColor: '#DCFCE7' },
+    sumGreen: { backgroundColor: c.successSoft },
     sumLabel: { fontSize: 12, color: c.textSecondary, fontWeight: '700' },
-    sumValueGreen: { color: '#15803D' },
+    sumValueGreen: { color: c.successText },
     sumValue: { fontSize: 13, fontWeight: '800', color: c.text },
     note: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: c.surface },
     noteText: { fontSize: 12, color: c.textSecondary },

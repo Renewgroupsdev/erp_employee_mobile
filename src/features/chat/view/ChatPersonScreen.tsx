@@ -70,7 +70,7 @@ const ChatPersonScreen = ({ route }: ScreenProps<'ChatPerson'>) => {
               <AppButton title="Retry" onPress={load} />
             </>
           ) : (
-            <ActivityIndicator size="large" color={colors.primary} />
+            <ActivityIndicator size="large" color={colors.link} />
           )}
         </View>
       )}

@@ -22,7 +22,8 @@ interface Props {
 
 const NativeStatusBar = StatusBar as React.ComponentType<any>;
 
-const STORAGE_KEY = '@app/theme_mode';
+// v2: the old key can hold 'light' from a build that had a theme switch; no screen can change it now
+const STORAGE_KEY = '@app/theme_mode_v2';
 
 const isThemeMode = (value: unknown): value is ThemeMode =>
   value === 'system' || value === 'light' || value === 'dark';

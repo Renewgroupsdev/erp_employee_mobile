@@ -172,7 +172,7 @@ const CallCenterScreen = ({ route }: ScreenProps<'CallCenter'>) => {
         <View><Text style={styles.secTitle}>Recent calls</Text><Text style={styles.sub}>Live call activity</Text></View>
         <Pressable onPress={() => setTab('history')} accessibilityRole="button"><Text style={styles.link}>View all</Text></Pressable>
       </View>
-      {loading && calls.length === 0 ? <ActivityIndicator color={colors.primary} /> : null}
+      {loading && calls.length === 0 ? <ActivityIndicator color={colors.link} /> : null}
       {error ? <Pressable onPress={refresh}><Text style={styles.empty}>{error} Tap to retry.</Text></Pressable> : null}
       {!loading && !error && calls.length === 0 ? <Text style={styles.empty}>No calls found.</Text> : null}
       {calls.slice(0, 3).map(c => <CallCard key={c.id} c={c} onPlay={onPlay} />)}
@@ -187,7 +187,7 @@ const CallCenterScreen = ({ route }: ScreenProps<'CallCenter'>) => {
       ListHeaderComponent={
         <View style={styles.header}>
           <View style={[styles.search, cardShadow(colors, isDark, true)]}>
-            <View style={styles.searchBadge}><SearchIcon color={colors.primary} size={17} /></View>
+            <View style={styles.searchBadge}><SearchIcon color={colors.link} size={17} /></View>
             <TextInput value={query} onChangeText={setQuery} placeholder="Search customer, phone or telecaller" placeholderTextColor={colors.placeholder} style={styles.searchInput} autoCorrect={false} />
             {query ? <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search"><CloseIcon color={colors.textSecondary} size={18} /></Pressable> : null}
           </View>
@@ -208,7 +208,7 @@ const CallCenterScreen = ({ route }: ScreenProps<'CallCenter'>) => {
         </View>
       }
       refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />}
-      ListEmptyComponent={error ? <Pressable onPress={refresh}><Text style={styles.empty}>{error} Tap to retry.</Text></Pressable> : loading ? <ActivityIndicator color={colors.primary} style={{ padding: 24 }} /> : <Text style={styles.empty}>No calls found.</Text>}
+      ListEmptyComponent={error ? <Pressable onPress={refresh}><Text style={styles.empty}>{error} Tap to retry.</Text></Pressable> : loading ? <ActivityIndicator color={colors.link} style={{ padding: 24 }} /> : <Text style={styles.empty}>No calls found.</Text>}
       contentContainerStyle={pad}
       showsVerticalScrollIndicator={false}
     />
@@ -255,7 +255,7 @@ const makeStyles = (c: ThemeColors) =>
 
     secRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
     secTitle: { fontSize: 16, fontWeight: '800', color: c.text },
-    link: { fontSize: 13, fontWeight: '800', color: c.primary },
+    link: { fontSize: 13, fontWeight: '800', color: c.link },
 
     header: { gap: 12, marginBottom: 2 },
     search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 8, borderRadius: 24, backgroundColor: c.surface },
@@ -264,7 +264,7 @@ const makeStyles = (c: ThemeColors) =>
     chipsRow: { flexDirection: 'row', gap: 8 },
     chip: { paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center' },
     chipOn: { backgroundColor: c.primary, borderColor: c.primary },
-    chipText: { fontSize: 13, fontWeight: '600', color: c.primary },
+    chipText: { fontSize: 13, fontWeight: '600', color: c.link },
     chipTextOn: { color: c.onPrimary },
     countRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     countBadge: { minWidth: 26, height: 22, paddingHorizontal: 8, borderRadius: 11, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },

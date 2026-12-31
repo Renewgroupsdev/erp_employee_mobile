@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import useAppTheme from '../../core/theme/useAppTheme';
 
-const logo = require('../../../assets/images/app_logo/app_logo.png');
+const logo = require('../../../assets/images/app_logo/renew_plus_logo.png');
 
 /** Green top section with leaf shapes + logo */
 const LoginHero = () => {   

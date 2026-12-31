@@ -137,7 +137,7 @@ const PurchaseRequestFormScreen = ({ navigation }: ScreenProps<'PurchaseRequestF
   if (loading) {
     return (
       <SafeAreaView style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.link} />
       </SafeAreaView>
     );
   }
@@ -215,7 +215,7 @@ const PurchaseRequestFormScreen = ({ navigation }: ScreenProps<'PurchaseRequestF
               ))}
             </View>
             <Pressable onPress={mode === 'scan' ? scan : addItem} disabled={scanning} accessibilityRole="button" style={styles.addLine}>
-              {scanning ? <ActivityIndicator size="small" color={colors.primary} /> : <PlusIcon color={colors.primary} size={15} strokeWidth={2.8} />}
+              {scanning ? <ActivityIndicator size="small" color={colors.link} /> : <PlusIcon color={colors.link} size={15} strokeWidth={2.8} />}
               <Text style={styles.addLineText}>{mode === 'scan' ? 'Scan product' : 'Add product'}</Text>
             </Pressable>
           </View>
@@ -309,7 +309,7 @@ const makeStyles = (c: ThemeColors) =>
     lineRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     stepper: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: c.inputBorder, backgroundColor: c.inputBackground },
     stepBtn: { width: 36, height: 38, alignItems: 'center', justifyContent: 'center' },
-    stepText: { fontSize: 18, fontWeight: '800', color: c.primary },
+    stepText: { fontSize: 18, fontWeight: '800', color: c.link },
     qty: { minWidth: 32, textAlign: 'center', fontSize: 15, fontWeight: '800', color: c.text },
     meta: { fontSize: 11.5, color: c.textSecondary, fontWeight: '600' },
     amount: { fontSize: 15, fontWeight: '800', color: c.text },
@@ -322,14 +322,14 @@ const makeStyles = (c: ThemeColors) =>
     toggleTextOn: { color: c.onPrimary },
     hint: { fontSize: 12, color: c.textSecondary },
     addLine: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14, borderRadius: 19, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.primary, backgroundColor: c.primarySoft },
-    addLineText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    addLineText: { fontSize: 13, fontWeight: '800', color: c.link },
     totals: { gap: 6, padding: 14, borderRadius: 16, backgroundColor: c.subtleBackground },
     totalRow: { flexDirection: 'row', justifyContent: 'space-between' },
     totalLabel: { fontSize: 13, color: c.textSecondary },
     totalValue: { fontSize: 13, fontWeight: '700', color: c.text },
     grand: { marginTop: 4, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.border },
-    grandLabel: { fontSize: 14.5, fontWeight: '800', color: c.primary },
-    grandValue: { fontSize: 16, fontWeight: '800', color: c.primary },
+    grandLabel: { fontSize: 14.5, fontWeight: '800', color: c.link },
+    grandValue: { fontSize: 16, fontWeight: '800', color: c.link },
     note: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: c.surface },
     noteText: { fontSize: 12, color: c.textSecondary },
     footer: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },

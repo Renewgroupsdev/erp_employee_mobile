@@ -69,13 +69,13 @@ const GmailComposeScreen = ({ route }: ScreenProps<'GmailCompose'>) => {
               <TrashIcon color={colors.text} />
             </Pressable>
             <Pressable onPress={vm.send} disabled={busy !== null} accessibilityRole="button" accessibilityLabel="Send email" style={styles.btn}>
-              {busy ? <ActivityIndicator color={colors.primary} /> : <SendIcon color={colors.primary} size={24} />}
+              {busy ? <ActivityIndicator color={colors.link} /> : <SendIcon color={colors.link} size={24} />}
             </Pressable>
           </>
         ) : null}
       </View>
 
-      {vm.loading ? <ActivityIndicator style={styles.center} size="large" color={colors.primary} /> : null}
+      {vm.loading ? <ActivityIndicator style={styles.center} size="large" color={colors.link} /> : null}
       {vm.loadError ? (
         <View style={styles.center}>
           <Text style={styles.errorText}>{vm.loadError}</Text>
@@ -166,7 +166,7 @@ const makeStyles = (c: ThemeColors) =>
     file: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46, paddingLeft: 16, paddingRight: 8 },
     fileName: { flex: 1, fontSize: 14, color: c.text },
     cc: { minHeight: 44, justifyContent: 'center' },
-    ccText: { fontSize: 13, fontWeight: '600', color: c.primary },
+    ccText: { fontSize: 13, fontWeight: '600', color: c.link },
     body: { flex: 1, paddingHorizontal: 16, paddingTop: 14, fontSize: 15, lineHeight: 22, color: c.text },
   });
 

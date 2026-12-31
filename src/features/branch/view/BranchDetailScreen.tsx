@@ -101,9 +101,9 @@ const Body = ({ b }: { b: Branch }) => {
             <Text style={styles.rowLabel}>Branch Head</Text>
           </View>
         </View>
-        <View style={styles.contact}><PhoneIcon color={colors.primary} size={16} /><Text style={styles.rowValueLeft}>{b.phone}</Text></View>
-        <View style={styles.contact}><MailIcon color={colors.primary} size={16} /><Text style={styles.rowValueLeft}>{b.email}</Text></View>
-        <View style={styles.contact}><CalendarIcon color={colors.primary} size={16} /><Text style={styles.rowValueLeft}>Opened {b.opened}</Text></View>
+        <View style={styles.contact}><PhoneIcon color={colors.link} size={16} /><Text style={styles.rowValueLeft}>{b.phone}</Text></View>
+        <View style={styles.contact}><MailIcon color={colors.link} size={16} /><Text style={styles.rowValueLeft}>{b.email}</Text></View>
+        <View style={styles.contact}><CalendarIcon color={colors.link} size={16} /><Text style={styles.rowValueLeft}>Opened {b.opened}</Text></View>
       </Card>
     </ScrollView>
   );
@@ -126,7 +126,7 @@ const BranchDetailScreen = ({ route }: ScreenProps<'BranchDetail'>) => {
   return (
     <View style={styles.center}>
       {detail.loading ? (
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.link} />
       ) : detail.error ? (
         <Pressable onPress={() => execute(id)} accessibilityRole="button">
           <Text style={styles.rowLabel}>{detail.error.message} Tap to retry.</Text>
@@ -174,7 +174,7 @@ const makeStyles = (c: ThemeColors) =>
 
     owner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     ownerAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },
-    ownerAvatarText: { fontSize: 16, fontWeight: '800', color: c.primary },
+    ownerAvatarText: { fontSize: 16, fontWeight: '800', color: c.link },
     ownerName: { fontSize: 15, fontWeight: '800', color: c.text },
     contact: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.subtleBackground },
   });

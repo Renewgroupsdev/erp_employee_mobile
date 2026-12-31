@@ -66,7 +66,7 @@ const ResourceList = <T extends ResourceRow>({ api, noun, searchPlaceholder, ren
       ) : null}
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
-        <View style={styles.searchBadge}><SearchIcon color={colors.primary} size={17} /></View>
+        <View style={styles.searchBadge}><SearchIcon color={colors.link} size={17} /></View>
         <TextInput value={vm.query} onChangeText={vm.setQuery} placeholder={searchPlaceholder} placeholderTextColor={colors.placeholder} style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
         {vm.query ? (
           <Pressable onPress={() => vm.setQuery('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search">
@@ -117,7 +117,7 @@ const ResourceList = <T extends ResourceRow>({ api, noun, searchPlaceholder, ren
         ListHeaderComponent={header}
         ListEmptyComponent={
           vm.loading ? (
-            <ActivityIndicator style={styles.loader} color={colors.primary} />
+            <ActivityIndicator style={styles.loader} color={colors.link} />
           ) : (
             <View style={styles.empty}>
               <Text style={styles.emptyTitle}>{vm.error ? `Could not load ${noun}s` : `No ${noun}s found`}</Text>
@@ -130,7 +130,7 @@ const ResourceList = <T extends ResourceRow>({ api, noun, searchPlaceholder, ren
             </View>
           )
         }
-        ListFooterComponent={vm.loadingMore ? <ActivityIndicator style={styles.loader} color={colors.primary} /> : undefined}
+        ListFooterComponent={vm.loadingMore ? <ActivityIndicator style={styles.loader} color={colors.link} /> : undefined}
         ItemSeparatorComponent={Gap}
         onEndReached={vm.loadMore}
         onEndReachedThreshold={0.4}
@@ -177,7 +177,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
     pillTextOn: { color: c.buttonText },
     countRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20 },
     count: { fontSize: 12, color: c.textSecondary },
-    clear: { fontSize: 12, fontWeight: '700', color: c.primary },
+    clear: { fontSize: 12, fontWeight: '700', color: c.link },
     loader: { paddingVertical: 48 },
     empty: { alignItems: 'center', gap: 6, paddingVertical: 48, paddingHorizontal: 32 },
     emptyTitle: { fontSize: 16, fontWeight: '800', color: c.text },

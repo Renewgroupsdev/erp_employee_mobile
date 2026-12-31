@@ -151,7 +151,7 @@ const PurchaseApprovalScreen = ({ navigation, route }: ScreenProps<'PurchaseAppr
               <Pressable onPress={() => setAttempt(n => n + 1)} accessibilityRole="button" style={styles.retry}><Text style={styles.retryText}>Retry</Text></Pressable>
             </>
           ) : (
-            <ActivityIndicator color={colors.primary} />
+            <ActivityIndicator color={colors.link} />
           )}
         </View>
       ) : (
@@ -167,7 +167,7 @@ const PurchaseApprovalScreen = ({ navigation, route }: ScreenProps<'PurchaseAppr
             </View>
 
             <View style={styles.sectionRow}>
-              <BoxIcon color={colors.primary} size={16} />
+              <BoxIcon color={colors.link} size={16} />
               <Text style={styles.section}>Requested products</Text>
               {decidable ? (
                 <Pressable onPress={useLeast} accessibilityRole="button" style={styles.leastBtn}>
@@ -303,9 +303,9 @@ const makeStyles = (c: ThemeColors) =>
     infoLabel: { fontSize: 11, color: c.textSecondary },
     infoValue: { fontSize: 14.5, fontWeight: '800', color: c.text, marginTop: 1 },
     sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-    section: { flex: 1, fontSize: 15, fontWeight: '800', color: c.primary },
+    section: { flex: 1, fontSize: 15, fontWeight: '800', color: c.link },
     leastBtn: { paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.primary, backgroundColor: c.primarySoft },
-    leastBtnText: { fontSize: 12.5, fontWeight: '800', color: c.primary },
+    leastBtnText: { fontSize: 12.5, fontWeight: '800', color: c.link },
     hint: { fontSize: 12, color: c.textSecondary, lineHeight: 17 },
     item: { gap: 10, padding: 14, borderRadius: 18, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
     itemHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -313,7 +313,7 @@ const makeStyles = (c: ThemeColors) =>
     noText: { fontSize: 13, fontWeight: '800', color: c.onPrimary },
     itemName: { fontSize: 15, fontWeight: '800', color: c.text },
     itemMeta: { fontSize: 11.5, color: c.textSecondary, marginTop: 2 },
-    amount: { fontSize: 16, fontWeight: '800', color: c.primary },
+    amount: { fontSize: 16, fontWeight: '800', color: c.link },
     stockRow: { flexDirection: 'row', gap: 8, padding: 10, borderRadius: 12, backgroundColor: c.subtleBackground },
     stock: { flex: 1, gap: 2 },
     stockLabel: { fontSize: 10, fontWeight: '800', color: c.textSecondary, textTransform: 'uppercase', letterSpacing: 0.2 },
@@ -326,21 +326,21 @@ const makeStyles = (c: ThemeColors) =>
     vendorText: { flex: 1, fontSize: 14, fontWeight: '700', color: c.text },
     chev: { fontSize: 14, color: c.textSecondary },
     chipsRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-    leastChip: { paddingHorizontal: 10, height: 28, borderRadius: 14, justifyContent: 'center', backgroundColor: '#DCFCE7' },
-    leastChipText: { fontSize: 12, fontWeight: '800', color: '#15803D' },
+    leastChip: { paddingHorizontal: 10, height: 28, borderRadius: 14, justifyContent: 'center', backgroundColor: c.successSoft },
+    leastChipText: { fontSize: 12, fontWeight: '800', color: c.successText },
     proforma: { paddingHorizontal: 12, height: 28, borderRadius: 14, justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.primary, backgroundColor: c.primarySoft },
-    proformaText: { fontSize: 12, fontWeight: '800', color: c.primary },
+    proformaText: { fontSize: 12, fontWeight: '800', color: c.link },
     fileChip: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '70%', paddingHorizontal: 12, height: 28, borderRadius: 14, backgroundColor: c.primarySoft },
-    fileText: { flexShrink: 1, fontSize: 12, fontWeight: '700', color: c.primary },
+    fileText: { flexShrink: 1, fontSize: 12, fontWeight: '700', color: c.link },
     fileX: { fontSize: 12, fontWeight: '800', color: c.error },
     priceRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     price: { fontSize: 18, fontWeight: '800', color: c.text },
     delta: { paddingHorizontal: 10, height: 24, borderRadius: 12, justifyContent: 'center', backgroundColor: c.subtleBackground },
-    deltaUp: { backgroundColor: '#FEE2E2' },
-    deltaDown: { backgroundColor: '#DCFCE7' },
+    deltaUp: { backgroundColor: c.errorBackground },
+    deltaDown: { backgroundColor: c.successSoft },
     deltaText: { fontSize: 12, fontWeight: '800', color: c.textSecondary },
-    deltaTextUp: { color: '#DC2626' },
-    deltaTextDown: { color: '#15803D' },
+    deltaTextUp: { color: c.error },
+    deltaTextDown: { color: c.successText },
     priceNotes: { flex: 1, alignItems: 'flex-end', gap: 2 },
     note: { fontSize: 11.5, color: c.textSecondary },
     totals: { gap: 6, padding: 14, borderRadius: 16, backgroundColor: c.subtleBackground },

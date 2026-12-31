@@ -63,7 +63,7 @@ const PurchaseDetailScreen = ({ navigation, route }: ScreenProps<'PurchaseDetail
               </Pressable>
             </>
           ) : (
-            <ActivityIndicator color={colors.primary} />
+            <ActivityIndicator color={colors.link} />
           )}
         </View>
       ) : (
@@ -95,7 +95,7 @@ const PurchaseDetailScreen = ({ navigation, route }: ScreenProps<'PurchaseDetail
                 <View key={s.key} style={styles.stepWrap}>
                   {i > 0 ? <View style={[styles.link, s.state !== 'todo' && styles.linkOn]} /> : null}
                   <View style={[styles.circle, s.state === 'current' && styles.circleCurrent, s.state === 'done' && styles.circleDone, s.state === 'todo' && styles.circleTodo]}>
-                    {s.state === 'done' ? <CheckIcon color={colors.primary} size={16} /> : <Text style={[styles.circleNo, s.state === 'current' && { color: colors.onPrimary }]}>{i + 1}</Text>}
+                    {s.state === 'done' ? <CheckIcon color={colors.link} size={16} /> : <Text style={[styles.circleNo, s.state === 'current' && { color: colors.onPrimary }]}>{i + 1}</Text>}
                   </View>
                   <Text style={[styles.stepLabel, s.state === 'current' && styles.stepLabelOn]} numberOfLines={2}>{s.label}</Text>
                   {s.ref ? <Text style={[styles.ref, s.state === 'current' && styles.refOn]} numberOfLines={1}>{s.ref}</Text> : <Text style={styles.notYet}>Not yet</Text>}
@@ -198,7 +198,7 @@ const makeStyles = (c: ThemeColors) =>
     circleTodo: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.border },
     circleNo: { fontSize: 15, fontWeight: '800', color: c.textSecondary },
     stepLabel: { fontSize: 10.5, fontWeight: '800', color: c.textSecondary, textAlign: 'center', textTransform: 'uppercase' },
-    stepLabelOn: { color: c.primary },
+    stepLabelOn: { color: c.link },
     ref: { fontSize: 10, fontWeight: '700', color: c.textSecondary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: c.primarySoft, overflow: 'hidden' },
     refOn: { backgroundColor: c.text, color: c.surface },
     notYet: { fontSize: 11, fontStyle: 'italic', color: c.textSecondary },
@@ -208,7 +208,7 @@ const makeStyles = (c: ThemeColors) =>
     tileLabel: { fontSize: 10, fontWeight: '800', color: c.textSecondary, letterSpacing: 0.3 },
     tileValue: { fontSize: 14.5, fontWeight: '800', color: c.text },
     count: { minWidth: 24, height: 22, paddingHorizontal: 8, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primarySoft },
-    countText: { fontSize: 12, fontWeight: '800', color: c.primary },
+    countText: { fontSize: 12, fontWeight: '800', color: c.link },
     item: { padding: 14, gap: 12, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
     itemTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     itemName: { fontSize: 15, fontWeight: '800', color: c.text },

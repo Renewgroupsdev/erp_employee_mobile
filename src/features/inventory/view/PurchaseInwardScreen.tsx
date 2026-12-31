@@ -184,7 +184,7 @@ const PurchaseInwardScreen = ({ navigation, route }: ScreenProps<'PurchaseInward
             <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" hitSlop={10}><Text style={styles.closeLink}>Close</Text></Pressable>
           </>
         ) : (
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={colors.link} />
         )}
       </SafeAreaView>
     );
@@ -235,7 +235,7 @@ const PurchaseInwardScreen = ({ navigation, route }: ScreenProps<'PurchaseInward
             </View>
             {mode === 'scan' ? (
               <Pressable onPress={scan} disabled={scanning} accessibilityRole="button" style={styles.scanBtn}>
-                {scanning ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.scanText}>Scan product</Text>}
+                {scanning ? <ActivityIndicator size="small" color={colors.link} /> : <Text style={styles.scanText}>Scan product</Text>}
               </Pressable>
             ) : null}
           </View>
@@ -373,7 +373,8 @@ const PurchaseInwardScreen = ({ navigation, route }: ScreenProps<'PurchaseInward
 
 const Summary = memo(({ label, value, tone }: { label: string; value: number; tone?: 'red' | 'green' | 'orange' }) => {
   const styles = useThemedStyles(makeStyles);
-  const color = tone === 'red' ? '#DC2626' : tone === 'green' ? '#15803D' : tone === 'orange' ? '#B45309' : undefined;
+  const { colors } = useAppThemeContext();
+  const color = tone === 'red' ? colors.error : tone === 'green' ? colors.successText : tone === 'orange' ? colors.warningText : undefined;
   return (
     <View style={styles.sumChip}>
       <Text style={styles.sumLabel}>{label}</Text>
@@ -407,11 +408,11 @@ const makeStyles = (c: ThemeColors) =>
     subtitle: { fontSize: 12, color: c.textSecondary, marginTop: 1 },
     content: { padding: 16, paddingBottom: 28, gap: 12 },
     status: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 42, borderRadius: 12 },
-    statusFull: { backgroundColor: '#DCFCE7' },
-    statusPart: { backgroundColor: '#FEF3C7' },
+    statusFull: { backgroundColor: c.successSoft },
+    statusPart: { backgroundColor: c.warningBackground },
     statusText: { fontSize: 13.5, fontWeight: '800' },
-    statusTextFull: { color: '#15803D' },
-    statusTextPart: { color: '#B45309' },
+    statusTextFull: { color: c.successText },
+    statusTextPart: { color: c.warningText },
     modeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
     toggle: { flexDirection: 'row', padding: 3, borderRadius: 14, backgroundColor: c.subtleBackground, borderWidth: 1, borderColor: c.border },
     toggleBtn: { paddingHorizontal: 16, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
@@ -419,21 +420,21 @@ const makeStyles = (c: ThemeColors) =>
     toggleText: { fontSize: 13, fontWeight: '800', color: c.textSecondary },
     toggleTextOn: { color: c.onPrimary },
     scanBtn: { height: 38, paddingHorizontal: 16, borderRadius: 19, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.primary, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },
-    scanText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    scanText: { fontSize: 13, fontWeight: '800', color: c.link },
     hint: { fontSize: 12, color: c.textSecondary },
     line: { gap: 10, padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
     lineOn: { borderColor: c.primary },
     lineDone: { opacity: 0.55 },
     fields: { gap: 10 },
     selRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    selText: { fontSize: 12, fontWeight: '800', color: c.primary },
+    selText: { fontSize: 12, fontWeight: '800', color: c.link },
     selRemove: { fontSize: 12, fontWeight: '800', color: c.error },
     selHint: { fontSize: 12, fontWeight: '700', color: c.textSecondary },
     lineTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     lineName: { fontSize: 15.5, fontWeight: '800', color: c.text },
     lineMeta: { fontSize: 11.5, color: c.textSecondary },
-    pendingChip: { paddingHorizontal: 10, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FEF3C7' },
-    pendingText: { fontSize: 11.5, fontWeight: '800', color: '#B45309' },
+    pendingChip: { paddingHorizontal: 10, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.warningBackground },
+    pendingText: { fontSize: 11.5, fontWeight: '800', color: c.warningText },
     pair: { flexDirection: 'row', gap: 10 },
     qtyRow: { flexDirection: 'row', gap: 8 },
     qtyCell: { flex: 1, gap: 4, alignItems: 'flex-start' },
@@ -447,8 +448,8 @@ const makeStyles = (c: ThemeColors) =>
     sumRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     totalLabel: { fontSize: 13, color: c.textSecondary },
     totalValue: { fontSize: 13, fontWeight: '700', color: c.text },
-    grandLabel: { fontSize: 14.5, fontWeight: '800', color: c.primary },
-    grandValue: { fontSize: 17, fontWeight: '800', color: c.primary },
+    grandLabel: { fontSize: 14.5, fontWeight: '800', color: c.link },
+    grandValue: { fontSize: 17, fontWeight: '800', color: c.link },
     noteCard: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.border },
     noteCardOn: { borderStyle: 'solid', borderColor: c.primary, backgroundColor: c.primarySoft },
     checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: c.border, alignItems: 'center', justifyContent: 'center' },

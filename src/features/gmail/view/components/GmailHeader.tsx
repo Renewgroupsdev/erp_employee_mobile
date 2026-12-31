@@ -124,7 +124,7 @@ const makeStyles = (c: ThemeColors) =>
     },
     input: { flex: 1, fontSize: 14, color: c.text, paddingVertical: 0 },
     small: { minWidth: 28, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
-    go: { fontSize: 13, fontWeight: '700', color: c.primary },
+    go: { fontSize: 13, fontWeight: '700', color: c.link },
   });
 
 export default memo(GmailHeader);

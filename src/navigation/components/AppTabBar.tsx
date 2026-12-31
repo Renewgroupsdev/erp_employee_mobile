@@ -293,7 +293,7 @@ const AppTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
             { transform: [{ translateX: Animated.subtract(slide, CIRCLE / 2) }] },
           ]}
         >
-          {activeOptions.tabBarIcon?.({ focused: true, color: colors.primary, size: ICON_SIZE + 3 })}
+          {activeOptions.tabBarIcon?.({ focused: true, color: colors.link, size: ICON_SIZE + 3 })}
         </Animated.View>
       )}
 

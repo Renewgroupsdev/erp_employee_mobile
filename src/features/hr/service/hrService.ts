@@ -20,6 +20,7 @@ import {
   Payslip,
   Vacancy,
 } from '../model/hr';
+import { TaskStatus, TeamTask } from '../model/tasks';
 
 /** One row of the leave balance card */
 export type LeaveBalance = LeaveBalanceRow;
@@ -108,6 +109,24 @@ export const HrService = {
 
   async employeeTasks(id: string, signal?: AbortSignal): Promise<Page<EmployeeTask>> {
     return apiList<EmployeeTask>(ENDPOINTS.hrEmployeePart(id, 'tasks'), undefined, { signal });
+  },
+
+  /* ---------- Tasks & tracking ---------- */
+  /** month = "YYYY-MM", leave out for all months */
+  async tasks(month?: string, signal?: AbortSignal): Promise<Page<TeamTask>> {
+    return apiList<TeamTask>(ENDPOINTS.HR_TASKS, { month, perPage: 100 }, { signal });
+  },
+
+  async taskForm(signal?: AbortSignal): Promise<FormSchema> {
+    return apiGet<FormSchema>(ENDPOINTS.HR_TASK_FORM, { signal });
+  },
+
+  async createTask(body: Record<string, unknown>): Promise<void> {
+    await apiPost(ENDPOINTS.HR_TASKS, body);
+  },
+
+  async setTaskStatus(id: string, status: TaskStatus): Promise<void> {
+    await apiPut(ENDPOINTS.hrTask(id), { status });
   },
 
   /* ---------- Team attendance (dayOffset 0 = today, 1 = yesterday ...) ---------- */

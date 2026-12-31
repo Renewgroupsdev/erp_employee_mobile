@@ -22,7 +22,7 @@ export const makeCardStyles = (c: ThemeColors) =>
     factLabel: { fontSize: 10, fontWeight: '700', color: c.textSecondary, textTransform: 'uppercase', letterSpacing: 0.3 },
     factValue: { fontSize: 13, fontWeight: '800', color: c.text, marginTop: 2 },
     footer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    total: { fontSize: 18, fontWeight: '800', color: c.primary, marginTop: 1 },
+    total: { fontSize: 18, fontWeight: '800', color: c.link, marginTop: 1 },
     action: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
     factsCol: { gap: 6, padding: 10, borderRadius: 14, backgroundColor: c.subtleBackground },
     line: { flexDirection: 'row', alignItems: 'center', gap: 8 },

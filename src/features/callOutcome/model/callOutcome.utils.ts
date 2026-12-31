@@ -57,18 +57,30 @@ export const nextDateOf = (d: CallDraft): Date | null => {
   return day && time ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), Number(time[1]), Number(time[2])) : null;
 };
 
-/** What is still missing, as a sentence for the user. Null = the answer can be saved. */
-export const missingIn = (d: CallDraft, option: CallOutcomeOption | undefined, now = new Date()): string | null => {
+export type CallFormErrors = Partial<Record<'outcome' | 'date' | 'notes', string>>;
+
+/** Every field that is still missing, with a sentence for the user */
+export const fieldErrors = (d: CallDraft, option: CallOutcomeOption | undefined, now = new Date()): CallFormErrors => {
+  const errors: CallFormErrors = {};
   if (!option) {
-    return 'Choose what happened on this call.';
+    errors.outcome = 'Choose what happened on this call.';
   }
-  if (option.needsDate) {
+  if (option?.needsDate) {
     const next = nextDateOf(d);
     if (!next || next <= now) {
-      return next ? 'The next date and time must be in the future.' : 'Choose the next date and time.';
+      errors.date = next ? 'The next date and time must be in the future.' : 'Choose the next date and time.';
     }
   }
-  return d.notes.trim() ? null : 'Write the notes of this call.';
+  if (!d.notes.trim()) {
+    errors.notes = 'Write the notes of this call.';
+  }
+  return errors;
+};
+
+/** The first thing still missing. Null = the answer can be saved. */
+export const missingIn = (d: CallDraft, option: CallOutcomeOption | undefined, now = new Date()): string | null => {
+  const e = fieldErrors(d, option, now);
+  return e.outcome ?? e.date ?? e.notes ?? null;
 };
 
 export const toAnswer = (call: OpenCall, option: CallOutcomeOption, now = new Date()): CallAnswer => ({

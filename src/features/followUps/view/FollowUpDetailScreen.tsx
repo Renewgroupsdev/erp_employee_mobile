@@ -65,7 +65,7 @@ const FollowUpDetailScreen = ({ route, navigation }: ScreenProps<'FollowUpDetail
     return (
       <SafeAreaView style={styles.center}>
         {loading ? (
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={colors.link} />
         ) : (
           <>
             <Text style={styles.errorText}>{error ?? 'Follow-up not found.'}</Text>
@@ -118,7 +118,7 @@ const FollowUpDetailScreen = ({ route, navigation }: ScreenProps<'FollowUpDetail
                   <Text style={styles.chipText}># {detail.leadId}</Text>
                 </View>
                 <View style={[styles.chip, styles.chipSolid]}>
-                  <Text style={[styles.chipText, { color: colors.primary }]}>{detail.leadStatus}</Text>
+                  <Text style={[styles.chipText, { color: colors.link }]}>{detail.leadStatus}</Text>
                 </View>
               </View>
             </View>
@@ -234,7 +234,7 @@ const Summary = memo(
     const styles = useThemedStyles(makeStyles);
     return (
       <View style={styles.sumCard}>
-        <Icon color={colors.primary} size={17} />
+        <Icon color={colors.link} size={17} />
         <Text style={[styles.sumValue, small && styles.sumValueSmall]} numberOfLines={3}>
           {value}
         </Text>
@@ -250,7 +250,7 @@ const Section = memo(
     const styles = useThemedStyles(makeStyles);
     return (
       <View style={styles.section}>
-        <Icon color={colors.primary} size={16} />
+        <Icon color={colors.link} size={16} />
         <Text style={styles.sectionText}>{title}</Text>
         {badge !== undefined ? (
           <View style={styles.badge}>
@@ -269,7 +269,7 @@ const Info = memo(
     return (
       <View style={styles.info}>
         <View style={styles.infoIcon}>
-          <Icon color={colors.primary} size={17} />
+          <Icon color={colors.link} size={17} />
         </View>
         <View style={styles.infoText}>
           <Text style={styles.infoLabel}>{label}</Text>
@@ -320,7 +320,7 @@ const makeStyles = (c: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { fontSize: 22, fontWeight: '800', color: c.primary },
+    avatarText: { fontSize: 22, fontWeight: '800', color: c.link },
     headMain: { flex: 1, gap: 8 },
     name: { fontSize: 22, fontWeight: '800', color: c.onPrimary },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -358,7 +358,7 @@ const makeStyles = (c: ThemeColors) =>
     sumLabel: { fontSize: 12, color: c.textSecondary, marginTop: 'auto' },
 
     section: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, marginTop: 24, marginBottom: 10 },
-    sectionText: { fontSize: 13, fontWeight: '800', letterSpacing: 0.6, color: c.primary },
+    sectionText: { fontSize: 13, fontWeight: '800', letterSpacing: 0.6, color: c.link },
     badge: { minWidth: 22, height: 20, paddingHorizontal: 6, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primarySoft },
     badgeText: { fontSize: 11.5, fontWeight: '800', color: c.primarySoftText },
 

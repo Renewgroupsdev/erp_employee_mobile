@@ -98,7 +98,7 @@ const GmailDetailScreen = ({ route }: ScreenProps<'GmailDetail'>) => {
 
         <View style={styles.divider} />
 
-        {loading ? <ActivityIndicator style={styles.loader} color={colors.primary} /> : null}
+        {loading ? <ActivityIndicator style={styles.loader} color={colors.link} /> : null}
         {error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
@@ -121,7 +121,7 @@ const makeStyles = (c: ThemeColors) =>
     bar: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, paddingBottom: 4, backgroundColor: c.surface },
     back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     restore: { width: undefined, paddingHorizontal: 12 },
-    restoreText: { fontSize: 15, fontWeight: '700', color: c.primary },
+    restoreText: { fontSize: 15, fontWeight: '700', color: c.link },
     dim: { opacity: 0.4 },
     content: { padding: 16, paddingBottom: 40, gap: 10 },
     subject: { fontSize: 22, fontWeight: '700', color: c.text, lineHeight: 28 },

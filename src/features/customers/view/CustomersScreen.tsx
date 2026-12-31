@@ -168,12 +168,12 @@ const CustomersScreen = ({ navigation }: ScreenProps<'Customers'>) => {
           accessibilityLabel="Add treatment"
           style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
         >
-          <PlusIcon color={colors.primary} size={15} strokeWidth={2.8} />
+          <PlusIcon color={colors.link} size={15} strokeWidth={2.8} />
           <Text style={styles.addText}>Add Treatment</Text>
         </Pressable>
       ),
     });
-  }, [navigation, openAdd, styles, colors.primary]);
+  }, [navigation, openAdd, styles, colors.link]);
 
   // count cards come straight from the server response
   const cards: StatCardItem[] = useMemo(
@@ -272,7 +272,7 @@ const CustomersScreen = ({ navigation }: ScreenProps<'Customers'>) => {
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
         <View style={styles.searchBadge}>
-          <SearchIcon color={colors.primary} size={17} />
+          <SearchIcon color={colors.link} size={17} />
         </View>
         <TextInput
           value={query}
@@ -301,7 +301,7 @@ const CustomersScreen = ({ navigation }: ScreenProps<'Customers'>) => {
               accessibilityLabel={`Filter: ${p.label}`}
               style={({ pressed }) => [styles.pill, p.active ? styles.pillActive : cardShadow(colors, isDark, false), pressed && styles.pressed]}
             >
-              <Icon color={p.active ? colors.buttonText : colors.primary} size={15} />
+              <Icon color={p.active ? colors.buttonText : colors.link} size={15} />
               <Text style={[styles.pillText, p.active && styles.pillTextActive]} numberOfLines={1}>
                 {p.label}
               </Text>
@@ -336,7 +336,7 @@ const CustomersScreen = ({ navigation }: ScreenProps<'Customers'>) => {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(1, 'refresh')} />}
         onEndReached={onEnd}
         onEndReachedThreshold={0.4}
-        ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.more} color={colors.primary} /> : undefined}
+        ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.more} color={colors.link} /> : undefined}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>
@@ -443,7 +443,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
     header: { gap: 14, paddingTop: 12, paddingBottom: 16 },
     pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
     addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: c.surface },
-    addText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    addText: { fontSize: 13, fontWeight: '800', color: c.link },
     search: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -477,7 +477,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
     pillTextActive: { color: c.buttonText },
     countRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20 },
     count: { fontSize: 12, color: c.textSecondary },
-    clear: { fontSize: 12, fontWeight: '700', color: c.primary },
+    clear: { fontSize: 12, fontWeight: '700', color: c.link },
 
     card: {
       marginHorizontal: 16,

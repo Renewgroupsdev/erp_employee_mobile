@@ -58,7 +58,7 @@ const SectionHead = memo(({ Icon, title, sub }: { Icon: typeof BoxIcon; title: s
   return (
     <View style={styles.sectionHead}>
       <View style={styles.sectionIcon}>
-        <Icon color={colors.primary} size={20} />
+        <Icon color={colors.link} size={20} />
       </View>
       <View style={styles.flex}>
         <Text style={styles.sectionTitle}>{title}</Text>
@@ -229,7 +229,7 @@ const TreatmentFormScreen = ({ route, navigation }: ScreenProps<'TreatmentForm'>
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.link} />
       </View>
     );
   }
@@ -378,7 +378,7 @@ const TreatmentFormScreen = ({ route, navigation }: ScreenProps<'TreatmentForm'>
               {err(errors.materials) ? <Text style={styles.fieldError}>{err(errors.materials)}</Text> : null}
 
               <Pressable onPress={addMaterial} accessibilityRole="button" style={({ pressed }) => [styles.addMaterial, pressed && styles.pressed]}>
-                <PlusIcon color={colors.primary} size={16} strokeWidth={2.6} />
+                <PlusIcon color={colors.link} size={16} strokeWidth={2.6} />
                 <Text style={styles.addMaterialText}>Add material</Text>
               </Pressable>
             </View>
@@ -451,7 +451,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean) =>
     remove: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     fieldError: { fontSize: 12, color: c.error },
     addMaterial: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: c.primary },
-    addMaterialText: { fontSize: 14, fontWeight: '800', color: c.primary },
+    addMaterialText: { fontSize: 14, fontWeight: '800', color: c.link },
     preview: { borderRadius: 20, padding: 16, gap: 8 },
     previewTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     previewTag: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6, color: c.textSecondary },

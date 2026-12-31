@@ -56,8 +56,8 @@ const BranchCard = memo(({ b, onView, onDelete }: { b: Branch; onView: (b: Branc
       </View>
 
       <View style={styles.metaRow}>
-        <View style={styles.meta}><LocationIcon color={colors.primary} size={14} /><Text style={styles.metaText}>{b.city}, {b.state}</Text></View>
-        <View style={styles.meta}><PhoneIcon color={colors.primary} size={14} /><Text style={styles.metaText}>{b.phone}</Text></View>
+        <View style={styles.meta}><LocationIcon color={colors.link} size={14} /><Text style={styles.metaText}>{b.city}, {b.state}</Text></View>
+        <View style={styles.meta}><PhoneIcon color={colors.link} size={14} /><Text style={styles.metaText}>{b.phone}</Text></View>
       </View>
 
       <View style={styles.box}>
@@ -141,7 +141,7 @@ const BranchScreen = ({ navigation }: ScreenProps<'Branch'>) => {
       </View>
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
-        <View style={styles.searchBadge}><SearchIcon color={colors.primary} size={17} /></View>
+        <View style={styles.searchBadge}><SearchIcon color={colors.link} size={17} /></View>
         <TextInput value={query} onChangeText={setQuery} placeholder="Search by name, code or city" placeholderTextColor={colors.placeholder} style={styles.searchInput} autoCorrect={false} />
         {query ? <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search"><CloseIcon color={colors.textSecondary} size={18} /></Pressable> : null}
       </View>
@@ -149,7 +149,7 @@ const BranchScreen = ({ navigation }: ScreenProps<'Branch'>) => {
       <View style={styles.filterRow}>
         {([['status', status || 'All Status'], ['city', city || 'All City']] as const).map(([k, label]) => {
           const on = k === 'status' ? !!status : !!city;
-          const fg = on ? colors.buttonText : colors.primary;
+          const fg = on ? colors.buttonText : colors.link;
           return (
             <Pressable key={k} onPress={() => setPicker(k)} style={[styles.pillBtn, on && styles.pillBtnOn]} accessibilityRole="button">
               <Text style={[styles.pillBtnText, { color: fg }]}>{label}</Text>
@@ -176,7 +176,7 @@ const BranchScreen = ({ navigation }: ScreenProps<'Branch'>) => {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         ListEmptyComponent={
           list.loading ? (
-            <ActivityIndicator style={styles.empty} color={colors.primary} />
+            <ActivityIndicator style={styles.empty} color={colors.link} />
           ) : list.error ? (
             <Pressable onPress={load} accessibilityRole="button">
               <Text style={styles.empty}>{list.error.message} Tap to retry.</Text>

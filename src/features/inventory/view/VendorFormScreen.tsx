@@ -90,7 +90,7 @@ const VendorFormScreen = ({ route, navigation }: ScreenProps<'VendorForm'>) => {
   if (loading) {
     return (
       <SafeAreaView style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.link} />
       </SafeAreaView>
     );
   }

@@ -69,7 +69,7 @@ export const PickerSheet = memo(({ visible, title, options, selected, onSelect, 
                 style={({ pressed }) => [styles.row, (active || pressed) && styles.rowActive]}
               >
                 <Text style={[styles.rowText, active && styles.rowTextActive]}>{item.label}</Text>
-                {active ? <CheckIcon color={colors.primary} size={18} /> : null}
+                {active ? <CheckIcon color={colors.link} size={18} /> : null}
               </Pressable>
             );
           }}

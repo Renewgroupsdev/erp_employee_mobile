@@ -17,10 +17,10 @@ import { WidgetProps } from '../../types/DashboardTypes';
 
 /** "09:30:00" -> "09:30"; an ISO date-time -> local time; anything else as it came */
 const clock = (v: string) => {
-  if (/^d{4}-d{2}-d{2}T/.test(v)) {
+  if (/^\d{4}-\d{2}-\d{2}T/.test(v)) {
     return new Date(v).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
-  return /^d{2}:d{2}:d{2}$/.test(v) ? v.slice(0, 5) : v;
+  return /^\d{2}:\d{2}:\d{2}$/.test(v) ? v.slice(0, 5) : v;
 };
 
 /** MY_DAY: the signed-in user's own day from the dashboard API (my_day): attendance, plus follow-ups / appointments when the API sends them */
@@ -34,7 +34,8 @@ const MyDayWidget = (_props: WidgetProps<'MY_DAY'>) => {
   type Tile = { key: string; label: string; value: string; tint: Tint; icon: string; onPress: () => void };
   const tiles: Tile[] = [];
   if (d) {
-    const label = !d.marked ? 'Not checked in' : d.checkedOut ? 'Checked out' : 'Checked in';
+    // Wording only: chosen from the attendance state the API already sent
+    const label = !d.marked ? 'Awaiting check-in' : d.checkedOut ? 'Day complete' : 'Checked in at';
     const time = d.checkedOut ? d.checkOut : d.checkIn;
     tiles.push({
       key: 'att',
@@ -58,7 +59,9 @@ const MyDayWidget = (_props: WidgetProps<'MY_DAY'>) => {
 
   return (
     <View style={[styles.card, cardShadow(colors, isDark, false)]}>
-      <Text style={styles.title}>My day</Text>
+      <Text style={styles.title}>
+        {!d?.marked ? 'Ready for a productive day' : d.checkedOut ? 'Well done. Thank you for your effort' : 'Great start. Keep up the momentum'}
+      </Text>
       <View style={styles.row}>
         {tiles.map(t => {
           const tint = getTint(colors, t.tint);

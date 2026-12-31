@@ -42,7 +42,7 @@ const PeopleList = ({ people, error, onRetry, onOpen, onPin, emptyText = 'No mem
             <AppButton title="Retry" onPress={onRetry} />
           </>
         ) : (
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={colors.link} />
         )}
       </View>
     );

@@ -17,6 +17,7 @@ import LeaveTab from './LeaveTab';
 import AppraisalsTab from './AppraisalsTab';
 import PayrollTab from './PayrollTab';
 import RecruitmentTab from './RecruitmentTab';
+import TasksTab from './TasksTab';
 import {
   AttendanceStatus,
   dayLabel,
@@ -103,7 +104,7 @@ const EmployeeRecord = memo(({ item, onOpen, onEdit }: { item: Employee; onOpen:
           <Text style={styles.joined}>Joined {item.joined}</Text>
           <View style={styles.actions}>
             <Pressable onPress={() => Linking.openURL(`tel:${item.mobile}`)} hitSlop={6} style={styles.roundBtn} accessibilityLabel="Call">
-              <PhoneIcon color={colors.primary} size={16} />
+              <PhoneIcon color={colors.link} size={16} />
             </Pressable>
             <Pressable onPress={() => onEdit(item)} hitSlop={6} style={styles.editBtn} accessibilityRole="button" accessibilityLabel={'Edit ' + item.name}>
               <Text style={styles.editText}>Edit</Text>
@@ -277,7 +278,7 @@ const HRManagementScreen = ({ navigation, route }: ScreenProps<'HRManagement'>) 
 
   const searchBox = (placeholder: string) => (
     <View style={[styles.search, cardShadow(colors, isDark, true)]}>
-      <View style={styles.searchBadge}><SearchIcon color={colors.primary} size={17} /></View>
+      <View style={styles.searchBadge}><SearchIcon color={colors.link} size={17} /></View>
       <TextInput value={query} onChangeText={setQuery} placeholder={placeholder} placeholderTextColor={colors.placeholder} style={styles.searchInput} autoCorrect={false} />
       {query ? (
         <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">
@@ -294,7 +295,7 @@ const HRManagementScreen = ({ navigation, route }: ScreenProps<'HRManagement'>) 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
         {(['status', 'department', 'branch'] as FilterKey[]).map(k => {
           const on = !!filters[k];
-          const fg = on ? colors.buttonText : colors.primary;
+          const fg = on ? colors.buttonText : colors.link;
           return (
             <Pressable key={k} onPress={() => setPicker(k)} style={[styles.pill, on && styles.pillOn]} accessibilityRole="button">
               <Text style={[styles.pillText, { color: fg }]}>{filters[k] || allLabel[k]}</Text>
@@ -386,9 +387,6 @@ const HRManagementScreen = ({ navigation, route }: ScreenProps<'HRManagement'>) 
     </View>
   );
 
-  const activeTab = HR_TABS.find(t => t.key === tab)!;
-  const ActiveIcon = ICON_REGISTRY[activeTab.icon] ?? GridIcon;
-
   return (
     <View style={styles.screen}>
       <View style={styles.tabBar}>
@@ -458,11 +456,7 @@ const HRManagementScreen = ({ navigation, route }: ScreenProps<'HRManagement'>) 
       ) : tab === 'leave' ? (
         <LeaveTab onOpen={openEmployee} />
       ) : (
-        <View style={styles.soon}>
-          <View style={styles.soonIcon}><ActiveIcon color={colors.primary} size={32} /></View>
-          <Text style={styles.soonTitle}>{activeTab.label}</Text>
-          <Text style={styles.empty}>This section is not connected to the server yet.</Text>
-        </View>
+        <TasksTab />
       )}
 
       <PickerSheet
@@ -494,7 +488,7 @@ const makeStyles = (c: ThemeColors) =>
     tabOn: { backgroundColor: c.primary },
     tabNo: { width: 18, height: 18, borderRadius: 9, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },
     tabNoOn: { backgroundColor: 'rgba(255,255,255,0.25)' },
-    tabNoText: { fontSize: 10, fontWeight: '800', color: c.primary },
+    tabNoText: { fontSize: 10, fontWeight: '800', color: c.link },
     tabNoTextOn: { color: c.onPrimary },
     tabText: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
     tabTextOn: { color: c.onPrimary, fontWeight: '700' },
@@ -517,9 +511,9 @@ const makeStyles = (c: ThemeColors) =>
     pillOn: { backgroundColor: c.primary, borderColor: c.primary },
     pillText: { fontSize: 13, fontWeight: '600' },
     addBtn: { minHeight: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface },
-    addText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    addText: { fontSize: 13, fontWeight: '800', color: c.link },
     editBtn: { height: 34, borderRadius: 17, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },
-    editText: { fontSize: 12, fontWeight: '800', color: c.primary, paddingHorizontal: 10 },
+    editText: { fontSize: 12, fontWeight: '800', color: c.link, paddingHorizontal: 10 },
     countRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
     countTitle: { fontSize: 16, fontWeight: '800', color: c.text },
     countBadge: { minWidth: 26, height: 22, paddingHorizontal: 8, borderRadius: 11, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },
@@ -579,9 +573,6 @@ const makeStyles = (c: ThemeColors) =>
     hoursText: { fontSize: 12, fontWeight: '800' },
 
     empty: { fontSize: 14, color: c.textSecondary, textAlign: 'center', padding: 24 },
-    soon: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
-    soonIcon: { width: 72, height: 72, borderRadius: 24, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },
-    soonTitle: { fontSize: 18, fontWeight: '700', color: c.text },
   });
 
 export default memo(HRManagementScreen);

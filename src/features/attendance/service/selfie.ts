@@ -24,9 +24,11 @@ export const takeSelfie = async (): Promise<Selfie | null> => {
   const result = await launchCamera({
     mediaType: 'photo',
     cameraType: 'front',
-    quality: 0.7,
-    maxWidth: 1024,
-    maxHeight: 1024,
+    // Small on purpose: the server answered 413 (too large) to an 83 KB selfie.
+    // The phone shrinks the photo before upload; 640 px is still clear enough to see a face.
+    quality: 0.5,
+    maxWidth: 640,
+    maxHeight: 640,
     saveToPhotos: false,
     includeBase64: false,
   });

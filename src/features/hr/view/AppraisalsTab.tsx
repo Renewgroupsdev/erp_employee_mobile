@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeColors } from '../../../core/theme/colors';
@@ -8,6 +8,7 @@ import useThemedStyles from '../../../core/theme/useThemedStyles';
 import { ICON_REGISTRY } from '../../../navigation/dynamic/iconRegistry';
 import { CloseIcon, GridIcon } from '../../../shared/icons/Icons';
 import { PickerOption, PickerSheet } from '../../../shared/ui/PickerSheet';
+import { isoToDisplay } from '../../../core/api';
 import { cardShadow, getTint, Tint } from '../../../shared/ui/tint';
 import { ChevronDownIcon, PlusIcon, SearchIcon } from '../../leads/view/components/leadIcons';
 import {
@@ -17,16 +18,22 @@ import {
   FlowStatus,
   formatRupees,
 } from '../model/hr';
+import { monthLabel, toIsoDate } from '../model/appraisalForm';
 import { HrService } from '../service/hrService';
 import { useEmployeeDirectory, useHrLoad } from '../viewmodel/useHrLoad';
-import HrFormModal from './HrFormModal';
+import AppraisalFormModal from './AppraisalFormModal';
+import BonusFormModal from './BonusFormModal';
 import HrStatus from './HrStatus';
 
 type Mode = 'appraisals' | 'bonus';
+type FilterKey = 'status' | 'department' | 'branch';
+const ALL_LABEL: Record<FilterKey, string> = { status: 'All Status', department: 'All Department', branch: 'All Branch' };
 const STATUS_TINT: Record<FlowStatus, Tint> = { Submitted: 'orange', Approved: 'blue', Released: 'green', Rejected: 'pink' };
 const STATUS_LABEL: Record<FlowStatus, string> = { Submitted: 'Pending approval', Approved: 'Awaiting release', Released: 'Released', Rejected: 'Rejected' };
 const AVATAR_TINTS: Tint[] = ['primary', 'green', 'orange', 'purple', 'pink', 'blue'];
 const initialsOf = (n: string) => n.split(/[\s.]+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('');
+
+const created = (value?: string) => (toIsoDate(value) ? ` · Created ${isoToDisplay(toIsoDate(value))}` : '');
 
 const Tile = memo(({ label, value, tint, icon }: { label: string; value: string; tint: Tint; icon: string }) => {
   const { colors } = useAppThemeContext();
@@ -99,7 +106,7 @@ const AppraisalCard = memo(({ r, emp, onAct }: { r: AppraisalRecord; emp?: Emplo
         <View style={styles.flex}><Text style={styles.label}>Increment</Text><Text style={[styles.value, { color: r.incrementPct > 0 ? colors.successText : colors.text }]}>{r.incrementPct > 0 ? `+${r.incrementPct}%` : '0%'}</Text></View>
         {hasGross ? <View style={styles.flex2}><Text style={styles.label}>Old → new gross</Text><Text style={styles.value}>{formatRupees(emp.monthlyGross)} → {formatRupees(newGross)}</Text></View> : null}
       </View>
-      <Text style={styles.sub}>Effective {r.effective}</Text>
+      <Text style={styles.sub}>Effective {r.effective}{created(r.createdAt)}</Text>
       <Actions status={r.status} release="Release & revise salary" onAct={s => onAct(r.id, s)} />
     </View>
   );
@@ -116,10 +123,11 @@ const BonusCard = memo(({ r, emp, onAct }: { r: BonusRecord; emp?: Employee; onA
       <Head emp={emp} status={r.status} line={r.type} />
       <View style={styles.box}>
         <View style={styles.flex}><Text style={styles.label}>Amount</Text><Text style={styles.value}>{formatRupees(r.amount)}</Text></View>
-        <View style={styles.flex}><Text style={styles.label}>Pay month</Text><Text style={styles.value}>{r.payMonth}</Text></View>
+        <View style={styles.flex}><Text style={styles.label}>Pay month</Text><Text style={styles.value}>{monthLabel(r.payMonth)}</Text></View>
       </View>
       {r.reason ? <Text style={styles.reason}>“{r.reason}”</Text> : null}
-      <Actions status={r.status} release={`Release for ${r.payMonth}`} onAct={s => onAct(r.id, s)} />
+      {r.createdAt ? <Text style={styles.sub}>{created(r.createdAt).slice(3)}</Text> : null}
+      <Actions status={r.status} release={`Release for ${monthLabel(r.payMonth)}`} onAct={s => onAct(r.id, s)} />
     </View>
   );
 });
@@ -141,8 +149,8 @@ const AppraisalsTab = () => {
   const apps = useMemo(() => appLoad.data?.items ?? [], [appLoad.data]);
   const bonuses = useMemo(() => bonusLoad.data?.items ?? [], [bonusLoad.data]);
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('');
-  const [picker, setPicker] = useState(false);
+  const [filters, setFilters] = useState<Record<FilterKey, string>>({ status: '', department: '', branch: '' });
+  const [picker, setPicker] = useState<FilterKey | null>(null);
   const [adding, setAdding] = useState(false);
 
   // POST hr/appraisals/{id}/approve | release
@@ -173,14 +181,27 @@ const AppraisalsTab = () => {
   const all = [...apps, ...bonuses];
   const q = query.trim().toLowerCase();
   const match = (employeeId: string, extra: string, st: FlowStatus) => {
-    const name = dir.find(employeeId)?.name ?? '';
-    return (!status || st === status) && (!q || name.toLowerCase().includes(q) || extra.toLowerCase().includes(q));
+    const emp = dir.find(employeeId);
+    return (
+      (!filters.status || st === filters.status) &&
+      (!filters.department || emp?.department === filters.department) &&
+      (!filters.branch || emp?.branch === filters.branch) &&
+      (!q || (emp?.name ?? '').toLowerCase().includes(q) || extra.toLowerCase().includes(q))
+    );
   };
-  const appRows = useMemo(() => apps.filter(r => match(r.employeeId, r.cycle, r.status)), [apps, status, q, dir.list]); // eslint-disable-line react-hooks/exhaustive-deps
-  const bonusRows = useMemo(() => bonuses.filter(r => match(r.employeeId, `${r.type} ${r.reason}`, r.status)), [bonuses, status, q, dir.list]); // eslint-disable-line react-hooks/exhaustive-deps
+  const appRows = apps.filter(r => match(r.employeeId, r.cycle, r.status));
+  const bonusRows = bonuses.filter(r => match(r.employeeId, `${r.type} ${r.reason}`, r.status));
 
-  const sheet: PickerOption[] = [{ value: '', label: 'All Status' }, ...(['Submitted', 'Approved', 'Released', 'Rejected'] as const).map(v => ({ value: v, label: STATUS_LABEL[v] }))];
+  const unique = (list: string[]) => Array.from(new Set(list.filter(Boolean))).sort().map(v => ({ value: v, label: v }));
+  const choices: Record<FilterKey, PickerOption[]> = {
+    status: (['Submitted', 'Approved', 'Released', 'Rejected'] as const).map(v => ({ value: v, label: STATUS_LABEL[v] })),
+    department: unique(dir.list.map(e => e.department)),
+    branch: unique(dir.list.map(e => e.branch)),
+  };
+  const sheet: PickerOption[] = picker ? [{ value: '', label: ALL_LABEL[picker] }, ...choices[picker]] : [];
   const total = mode === 'appraisals' ? appRows.length : bonusRows.length;
+  const year = String(new Date().getFullYear());
+  const yearBonus = bonuses.filter(b => b.status === 'Released' && b.payMonth?.includes(year)).reduce((s, b) => s + b.amount, 0);
 
   const header = (
     <View style={styles.header}>
@@ -199,25 +220,31 @@ const AppraisalsTab = () => {
         <Tile label="Pending approval" value={String(all.filter(r => r.status === 'Submitted').length)} tint="orange" icon="clock" />
         <Tile label="Awaiting HR release" value={String(all.filter(r => r.status === 'Approved').length)} tint="blue" icon="refresh" />
         <Tile label="Released" value={String(all.filter(r => r.status === 'Released').length)} tint="green" icon="check" />
-        <Tile label="Bonus released" value={formatRupees(bonuses.filter(b => b.status === 'Released').reduce((s, b) => s + b.amount, 0))} tint="purple" icon="receipt" />
+        <Tile label={`Bonus ${year}`} value={formatRupees(yearBonus)} tint="purple" icon="receipt" />
       </View>
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
-        <View style={styles.searchBadge}><SearchIcon color={colors.primary} size={17} /></View>
+        <View style={styles.searchBadge}><SearchIcon color={colors.link} size={17} /></View>
         <TextInput value={query} onChangeText={setQuery} placeholder="Search employee, cycle or reason" placeholderTextColor={colors.placeholder} style={styles.searchInput} autoCorrect={false} />
         {query ? <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search"><CloseIcon color={colors.textSecondary} size={18} /></Pressable> : null}
       </View>
 
-      <View style={styles.filterRow}>
-        <Pressable onPress={() => setPicker(true)} style={[styles.pillBtn, !!status && styles.pillBtnOn]} accessibilityRole="button">
-          <Text style={[styles.pillBtnText, { color: status ? colors.buttonText : colors.primary }]}>{status ? STATUS_LABEL[status as FlowStatus] : 'All Status'}</Text>
-          <ChevronDownIcon color={status ? colors.buttonText : colors.primary} size={14} />
-        </Pressable>
-        <Pressable onPress={() => setAdding(true)} style={styles.apply} accessibilityRole="button">
-          <PlusIcon color={colors.onPrimary} size={14} strokeWidth={2.8} />
-          <Text style={styles.applyText}>{mode === 'appraisals' ? 'Add Appraisal' : 'Add Bonus'}</Text>
-        </Pressable>
-      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+        {(['status', 'department', 'branch'] as FilterKey[]).map(k => {
+          const on = !!filters[k];
+          const fg = on ? colors.buttonText : colors.link;
+          return (
+            <Pressable key={k} onPress={() => setPicker(k)} style={[styles.pillBtn, on && styles.pillBtnOn]} accessibilityRole="button">
+              <Text style={[styles.pillBtnText, { color: fg }]}>{choices[k].find(o => o.value === filters[k])?.label ?? ALL_LABEL[k]}</Text>
+              <ChevronDownIcon color={fg} size={14} />
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <Pressable onPress={() => setAdding(true)} style={styles.apply} accessibilityRole="button">
+        <PlusIcon color={colors.onPrimary} size={14} strokeWidth={2.8} />
+        <Text style={styles.applyText}>{mode === 'appraisals' ? 'Add Appraisal' : 'Add Bonus'}</Text>
+      </Pressable>
       <Text style={styles.count}>{total} records</Text>
     </View>
   );
@@ -238,24 +265,30 @@ const AppraisalsTab = () => {
       ) : (
         <FlatList data={bonusRows} keyExtractor={r => r.id} renderItem={({ item }) => <BonusCard r={item} emp={dir.find(item.employeeId)} onAct={actBonus} />} {...common} />
       )}
-      {/* GET hr/appraisals/form | hr/bonuses/form  +  POST hr/appraisals | hr/bonuses */}
-      <HrFormModal
-        visible={adding}
-        title={mode === 'appraisals' ? 'Add Appraisal' : 'Add Bonus'}
-        loadForm={mode === 'appraisals' ? HrService.appraisalForm : HrService.bonusForm}
-        onSubmit={async body => {
-          if (mode === 'appraisals') {
-            await HrService.createAppraisal(body);
-            appLoad.reload();
-          } else {
-            await HrService.createBonus(body);
-            bonusLoad.reload();
-          }
+      {/* POST hr/appraisals | hr/bonuses */}
+      <AppraisalFormModal
+        visible={adding && mode === 'appraisals'}
+        employees={dir.list}
+        onSaved={() => {
+          appLoad.refresh();
+          bonusLoad.refresh();
         }}
         onClose={() => setAdding(false)}
-        employees={dir.list}
       />
-      <PickerSheet visible={picker} title="Status" options={sheet} selected={status} onSelect={v => { setStatus(v); setPicker(false); }} onClose={() => setPicker(false)} />
+      <BonusFormModal visible={adding && mode === 'bonus'} employees={dir.list} onSaved={bonusLoad.refresh} onClose={() => setAdding(false)} />
+      <PickerSheet
+        visible={!!picker}
+        title={picker ? { status: 'Status', department: 'Department', branch: 'Branch' }[picker] : ''}
+        options={sheet}
+        selected={picker ? filters[picker] : ''}
+        onSelect={v => {
+          if (picker) {
+            setFilters(f => ({ ...f, [picker]: v }));
+          }
+          setPicker(null);
+        }}
+        onClose={() => setPicker(null)}
+      />
     </>
   );
 };
@@ -270,7 +303,7 @@ const makeStyles = (c: ThemeColors) =>
     seg: { flex: 1, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     segOn: { backgroundColor: c.surface, elevation: 2, shadowColor: c.shadow, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
     segText: { fontSize: 13, fontWeight: '700', color: c.textSecondary },
-    segTextOn: { color: c.primary },
+    segTextOn: { color: c.link },
 
     tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
     tile: { width: '48%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16 },
@@ -281,11 +314,11 @@ const makeStyles = (c: ThemeColors) =>
     search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 8, borderRadius: 24, backgroundColor: c.surface },
     searchBadge: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },
     searchInput: { flex: 1, fontSize: 14, color: c.text, paddingVertical: 0 },
-    filterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    filterRow: { gap: 8 },
     pillBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
     pillBtnOn: { backgroundColor: c.primary, borderColor: c.primary },
     pillBtnText: { fontSize: 13, fontWeight: '600' },
-    apply: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: c.primary },
+    apply: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 22, backgroundColor: c.primary },
     applyText: { fontSize: 13, fontWeight: '800', color: c.onPrimary },
     count: { fontSize: 12, fontWeight: '600', color: c.textSecondary },
 

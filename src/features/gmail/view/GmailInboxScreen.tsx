@@ -46,7 +46,7 @@ const GmailInboxScreen = () => {
 
   const empty = () => {
     if (vm.loading) {
-      return <ActivityIndicator style={styles.center} size="large" color={colors.primary} />;
+      return <ActivityIndicator style={styles.center} size="large" color={colors.link} />;
     }
     if (vm.error) {
       return (
@@ -82,7 +82,7 @@ const GmailInboxScreen = () => {
       />
 
       {vm.phase === 'init' ? (
-        <ActivityIndicator style={styles.center} size="large" color={colors.primary} />
+        <ActivityIndicator style={styles.center} size="large" color={colors.link} />
       ) : null}
 
       {vm.phase === 'signedOut' || vm.phase === 'reauth' ? (
@@ -110,10 +110,10 @@ const GmailInboxScreen = () => {
             keyExtractor={keyOf}
             renderItem={renderItem}
             ListEmptyComponent={empty}
-            ListFooterComponent={vm.loadingMore ? <ActivityIndicator style={styles.footer} color={colors.primary} /> : undefined}
+            ListFooterComponent={vm.loadingMore ? <ActivityIndicator style={styles.footer} color={colors.link} /> : undefined}
             onEndReached={vm.hasMore ? vm.loadMore : undefined}
             onEndReachedThreshold={0.5}
-            refreshControl={<RefreshControl refreshing={vm.refreshing} onRefresh={vm.refresh} colors={[colors.primary]} />}
+            refreshControl={<RefreshControl refreshing={vm.refreshing} onRefresh={vm.refresh} colors={[colors.link]} />}
             contentContainerStyle={vm.messages.length === 0 ? styles.emptyGrow : { paddingBottom: insets.bottom + 88 }}
             initialNumToRender={10}
             windowSize={9}

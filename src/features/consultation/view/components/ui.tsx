@@ -18,7 +18,7 @@ export const SectionTitle = memo(({ icon, title, right }: { icon?: string; title
   return (
     <View style={styles.sectionRow}>
       <View style={styles.sectionLeft}>
-        <Icon color={colors.primary} size={16} />
+        <Icon color={colors.link} size={16} />
         <Text style={styles.sectionTitle}>{title}</Text>
       </View>
       {right}
@@ -170,7 +170,7 @@ export const ChoiceCard = memo(
     return (
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.choice, on && styles.choiceOn]}>
         <View style={[styles.choiceIcon, on && styles.choiceIconOn]}>
-          <Icon color={on ? colors.onPrimary : colors.primary} size={20} />
+          <Icon color={on ? colors.onPrimary : colors.link} size={20} />
         </View>
         <View style={styles.flex}>
           <Text style={styles.choiceTitle}>{title}</Text>
@@ -191,7 +191,7 @@ const makeStyles = (c: ThemeColors) =>
     flex: { flex: 1 },
     sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
     sectionLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    sectionTitle: { fontSize: 14.5, fontWeight: '800', color: c.primary },
+    sectionTitle: { fontSize: 14.5, fontWeight: '800', color: c.link },
     labeled: { gap: 6 },
     label: { fontSize: 12.5, fontWeight: '700', color: c.text },
     star: { color: c.error },

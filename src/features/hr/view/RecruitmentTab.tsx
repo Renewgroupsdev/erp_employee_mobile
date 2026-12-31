@@ -82,7 +82,7 @@ const RequestCard = memo(({ r, onAct }: { r: ManpowerRequest; onAct: (id: string
       </View>
 
       <View style={styles.metaRow}>
-        <View style={styles.meta}><BuildingIcon color={colors.primary} size={13} /><Text style={styles.metaText}>{r.branch}</Text></View>
+        <View style={styles.meta}><BuildingIcon color={colors.link} size={13} /><Text style={styles.metaText}>{r.branch}</Text></View>
         <View style={styles.tag}><Text style={styles.tagText}>{r.department}</Text></View>
       </View>
 
@@ -110,7 +110,7 @@ const VacancyCard = memo(({ v }: { v: Vacancy }) => {
     <View style={[styles.card, cardShadow(colors, isDark, false)]}>
       <View style={styles.cardTop}>
         <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>
-          {React.createElement(ICON_REGISTRY.target ?? GridIcon, { color: colors.primary, size: 20 })}
+          {React.createElement(ICON_REGISTRY.target ?? GridIcon, { color: colors.link, size: 20 })}
         </View>
         <View style={styles.flex}>
           <Text style={styles.title} numberOfLines={1}>{v.title}</Text>
@@ -146,7 +146,7 @@ const CandidateCard = memo(({ c, onStage }: { c: Candidate; onStage: (c: Candida
       <View style={styles.footRow}>
         {c.source ? <View style={styles.tag}><Text style={styles.tagText}>via {c.source}</Text></View> : <View />}
         <Pressable onPress={() => Linking.openURL(`tel:${c.mobile}`)} style={styles.call} accessibilityRole="button">
-          <PhoneIcon color={colors.primary} size={14} />
+          <PhoneIcon color={colors.link} size={14} />
           <Text style={styles.callText}>{c.mobile}</Text>
         </Pressable>
       </View>
@@ -240,7 +240,7 @@ const RecruitmentTab = () => {
       </View>
 
       <View style={[styles.search, cardShadow(colors, isDark, true)]}>
-        <View style={styles.searchBadge}><SearchIcon color={colors.primary} size={17} /></View>
+        <View style={styles.searchBadge}><SearchIcon color={colors.link} size={17} /></View>
         <TextInput value={query} onChangeText={setQuery} placeholder="Search request no, designation or branch" placeholderTextColor={colors.placeholder} style={styles.searchInput} autoCorrect={false} />
         {query ? (
           <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search"><CloseIcon color={colors.textSecondary} size={18} /></Pressable>
@@ -250,8 +250,8 @@ const RecruitmentTab = () => {
       <View style={styles.filterRow}>
         {mode === 'requests' ? (
           <Pressable onPress={() => setPicker(true)} style={[styles.pillBtn, !!status && styles.pillBtnOn]} accessibilityRole="button">
-            <Text style={[styles.pillBtnText, { color: status ? colors.buttonText : colors.primary }]}>{status || 'All Status'}</Text>
-            <ChevronDownIcon color={status ? colors.buttonText : colors.primary} size={14} />
+            <Text style={[styles.pillBtnText, { color: status ? colors.buttonText : colors.link }]}>{status || 'All Status'}</Text>
+            <ChevronDownIcon color={status ? colors.buttonText : colors.link} size={14} />
           </Pressable>
         ) : <View />}
         {mode === 'requests' ? (
@@ -310,7 +310,7 @@ const makeStyles = (c: ThemeColors) =>
     seg: { flex: 1, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     segOn: { backgroundColor: c.surface, elevation: 2, shadowColor: c.shadow, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
     segText: { fontSize: 12, fontWeight: '700', color: c.textSecondary },
-    segTextOn: { color: c.primary },
+    segTextOn: { color: c.link },
 
     tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
     tile: { width: '48%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16 },

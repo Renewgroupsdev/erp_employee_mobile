@@ -111,7 +111,7 @@ const ProductFormScreen = ({ route, navigation }: ScreenProps<'ProductForm'>) =>
   if (loading) {
     return (
       <SafeAreaView style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.link} />
       </SafeAreaView>
     );
   }
@@ -172,7 +172,7 @@ const ProductFormScreen = ({ route, navigation }: ScreenProps<'ProductForm'>) =>
           <Card>
             <View style={styles.photoRow}>
               <View style={styles.photo}>
-                {photo ? <Image source={{ uri: photo }} style={styles.photoImg} /> : <BoxIcon color={colors.primary} size={30} />}
+                {photo ? <Image source={{ uri: photo }} style={styles.photoImg} /> : <BoxIcon color={colors.link} size={30} />}
               </View>
               <View style={styles.flex}>
                 <Pressable onPress={choosePhoto} accessibilityRole="button" style={styles.outlineBtn}>
@@ -278,7 +278,7 @@ const makeStyles = (c: ThemeColors) =>
     photo: { width: 76, height: 76, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.primarySoft },
     photoImg: { width: 76, height: 76 },
     outlineBtn: { alignSelf: 'flex-start', minHeight: 40, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
-    outlineText: { fontSize: 13.5, fontWeight: '800', color: c.primary },
+    outlineText: { fontSize: 13.5, fontWeight: '800', color: c.link },
     hint: { fontSize: 12, color: c.textSecondary, marginTop: 4 },
     footer: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
     ghost: { minHeight: 44, paddingHorizontal: 18, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },

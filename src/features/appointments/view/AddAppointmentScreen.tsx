@@ -325,7 +325,7 @@ const AddAppointmentScreen = ({ route, navigation }: ScreenProps<'AddAppointment
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.link} />
       </View>
     );
   }
@@ -459,7 +459,7 @@ const AddAppointmentScreen = ({ route, navigation }: ScreenProps<'AddAppointment
                   <Text style={styles.disabledText}>Pick the {kind} first</Text>
                 </View>
               ) : slotsLoading ? (
-                <ActivityIndicator color={colors.primary} style={styles.slotsLoader} />
+                <ActivityIndicator color={colors.link} style={styles.slotsLoader} />
               ) : slotsError ? (
                 <Pressable onPress={() => setAttempt(n => n + 1)} accessibilityRole="button" style={styles.disabledBox}>
                   <Text style={styles.disabledText}>{slotsError} Tap to retry.</Text>

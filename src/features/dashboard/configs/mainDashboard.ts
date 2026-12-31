@@ -25,7 +25,7 @@ export const mainDashboard: DashboardConfig = {
     { key: 'titleManager', type: 'SECTION_HEADER', placement: 'fixed', roles: ['manager'], settings: { title: 'Branch details', chip: 'Today' } },
     { key: 'titleHr', type: 'SECTION_HEADER', placement: 'fixed', roles: ['hr'], settings: { title: 'HR desk', chip: 'Today' } },
     { key: 'titleTele', type: 'SECTION_HEADER', placement: 'fixed', roles: ['telecaller'], settings: { title: 'My calls & leads', chip: 'Today' } },
-    { key: 'titleStaff', type: 'SECTION_HEADER', placement: 'fixed', roles: ['staff'], settings: { title: 'My day', chip: 'Today' } },
+    { key: 'titleStaff', type: 'SECTION_HEADER', placement: 'fixed', roles: ['staff'], settings: { title: 'Today at work', chip: 'Today' } },
 
     /* ---- 1. Approvals first (roles that can approve) ---- */
     { key: 'approvalHub', type: 'APPROVAL_HUB', placement: 'scroll', roles: ['admin', 'manager', 'hr'] },

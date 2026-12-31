@@ -100,7 +100,7 @@ const QrScannerScreen = () => {
   return (
     <View style={styles.screen}>
       <View style={styles.top}>
-        {scanning ? <ActivityIndicator style={styles.spinner} color={colors.primary} /> : null}
+        {scanning ? <ActivityIndicator style={styles.spinner} color={colors.link} /> : null}
         {message ? <Text style={styles.message}>{message}</Text> : null}
         <View style={styles.countRow}>
           <Text style={styles.count}>Scanned {label} Data ({items.length} · {units} units)</Text>
@@ -146,7 +146,7 @@ const makeStyles = (c: ThemeColors) =>
     screen: { flex: 1, backgroundColor: c.background },
     inward: { minWidth: 76, height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface },
     inwardOff: { opacity: 0.45 },
-    inwardText: { fontSize: 13, fontWeight: '800', color: c.primary },
+    inwardText: { fontSize: 13, fontWeight: '800', color: c.link },
     pressed: { opacity: 0.85 },
     top: { padding: 16, gap: 10 },
     spinner: { alignSelf: 'center' },
@@ -156,7 +156,7 @@ const makeStyles = (c: ThemeColors) =>
     links: { flexDirection: 'row', gap: 6 },
     clear: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 6 },
     clearText: { fontSize: 13.5, fontWeight: '700', color: c.error },
-    selectText: { fontSize: 13.5, fontWeight: '700', color: c.primary },
+    selectText: { fontSize: 13.5, fontWeight: '700', color: c.link },
     hint: { fontSize: 12.5, color: c.textSecondary },
     list: { paddingHorizontal: 16, paddingBottom: 24, gap: 10 },
     emptyGrow: { flexGrow: 1 },
@@ -165,7 +165,7 @@ const makeStyles = (c: ThemeColors) =>
     checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: c.border, alignItems: 'center', justifyContent: 'center' },
     checkboxOn: { backgroundColor: c.primary, borderColor: c.primary },
     cardBody: { flex: 1, gap: 4 },
-    cardTitle: { fontSize: 12, fontWeight: '700', color: c.primary },
+    cardTitle: { fontSize: 12, fontWeight: '700', color: c.link },
     cardValue: { fontSize: 15, color: c.text, lineHeight: 21 },
     delete: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 10 },
